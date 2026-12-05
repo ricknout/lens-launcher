@@ -8,10 +8,10 @@ import org.junit.Test
 class LensMotionTest {
 
     @Test
-    fun defaultDuration_isComposesDefaultSpring() {
+    fun defaultDuration_isComposesDefaultStiffness_withALittleBounce() {
         val spec = lensSpring<Float>(LauncherSettings.DEFAULT_ANIMATION_DURATION_MS)
         assertThat(spec.stiffness).isEqualTo(Spring.StiffnessMedium)
-        assertThat(spec.dampingRatio).isEqualTo(Spring.DampingRatioNoBouncy)
+        assertThat(spec.dampingRatio).isEqualTo(Spring.DampingRatioLowBouncy)
     }
 
     @Test

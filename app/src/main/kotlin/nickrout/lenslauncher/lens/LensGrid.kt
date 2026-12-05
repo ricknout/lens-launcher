@@ -92,7 +92,9 @@ fun LensGrid(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val state = remember { LensGestureState() }
-    val multiplier = remember { Animatable(0f) }
+    // Lower bound 0: the spring may overshoot above 1 (a little extra magnification) but must not go below 0, which
+    // would invert the lens. Lowering stops as soon as it reaches 0, so the app launches without waiting to settle.
+    val multiplier = remember { Animatable(0f).apply { updateBounds(lowerBound = 0f) } }
     val drawEngine = remember { LensEngine() }
     val touchEngine = remember { LensEngine() }
     val textMeasurer = rememberTextMeasurer()
