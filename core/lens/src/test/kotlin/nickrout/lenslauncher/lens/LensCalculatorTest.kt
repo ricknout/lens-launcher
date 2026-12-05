@@ -106,4 +106,37 @@ class LensCalculatorTest {
     private companion object {
         const val EPS = 1e-4f
     }
+
+    /** The furthest any item moves, as a fraction of the boundary, found by sampling [LensCalculator.shiftPoint]. */
+    private fun largestShift(distortion: Float): Float {
+        val boundary = 1000f
+        return (0..1000).maxOf { x -> LensCalculator.shiftPoint(0f, x.toFloat(), boundary, 1f, distortion) - x } /
+            boundary
+    }
+
+    @Test
+    fun distortionForProgress_endsAtNoneAndTheFullLens() {
+        for (distortion in listOf(0.5f, 2.5f, 5f)) {
+            assertThat(LensCalculator.distortionForProgress(0f, distortion)).isEqualTo(0f)
+            assertThat(LensCalculator.distortionForProgress(-0.1f, distortion)).isEqualTo(0f)
+            assertThat(LensCalculator.distortionForProgress(1f, distortion)).isWithin(1e-4f).of(distortion)
+        }
+        assertThat(LensCalculator.distortionForProgress(0.5f, 0f)).isEqualTo(0f)
+    }
+
+    @Test
+    fun distortionForProgress_movesIconsInProportionToProgress() {
+        for (distortion in listOf(0.5f, 2.5f, 5f)) {
+            val full = largestShift(distortion)
+            for (progress in listOf(0.1f, 0.25f, 0.5f, 0.75f, 1.03f, 1.2f)) {
+                val shift = largestShift(LensCalculator.distortionForProgress(progress, distortion))
+                assertWithMessage("D=$distortion p=$progress").that(shift).isWithin(0.002f).of(progress * full)
+            }
+        }
+    }
+
+    @Test
+    fun distortionForProgress_staysFiniteForLargeOvershoot() {
+        assertThat(LensCalculator.distortionForProgress(10f, 5f).isFinite()).isTrue()
+    }
 }

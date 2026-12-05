@@ -38,26 +38,45 @@ class LensEngine {
         }
     }
 
-    /** Lays every item out under the lens; returns the item under [touch], or -1. */
+    /**
+     * Lays every item out under the lens; returns the item under [touch], or -1.
+     *
+     * [progress] is how far the lens is shown, from 0 (none) to 1 (full), measured by how far it visibly moves
+     * icons rather than by raw strength, so an animation of it looks the same as one of the lens's position. The
+     * scale grows in proportion to it already; the distortion is converted by [LensCalculator.distortionForProgress].
+     */
     fun compute(
         count: Int,
         size: IntSize,
         insets: LensInsets,
         iconSizePx: Float,
         touch: Offset?,
-        multiplier: Float,
+        progress: Float,
         style: LensStyle,
-    ): Int = layout.compute(
-        grid = grid(count, size, insets, iconSizePx),
-        viewWidth = size.width.toFloat(),
-        viewHeight = size.height.toFloat(),
-        insetLeft = insets.left,
-        insetTop = insets.top,
-        touchX = touch?.x ?: NO_TOUCH,
-        touchY = touch?.y ?: NO_TOUCH,
-        multiplier = multiplier,
-        config = LensConfig(iconSizePx, style.distortionFactor, style.scaleFactor),
-    )
+    ): Int {
+        // At rest keep the layout's own no-lens path; otherwise apply progress through the config at full strength.
+        val shown = progress > 0f
+        val config = if (shown) {
+            LensConfig(
+                iconSizePx,
+                LensCalculator.distortionForProgress(progress, style.distortionFactor),
+                LensConfig.MIN_SCALE_FACTOR + (style.scaleFactor - LensConfig.MIN_SCALE_FACTOR) * progress,
+            )
+        } else {
+            LensConfig(iconSizePx, style.distortionFactor, style.scaleFactor)
+        }
+        return layout.compute(
+            grid = grid(count, size, insets, iconSizePx),
+            viewWidth = size.width.toFloat(),
+            viewHeight = size.height.toFloat(),
+            insetLeft = insets.left,
+            insetTop = insets.top,
+            touchX = touch?.x ?: NO_TOUCH,
+            touchY = touch?.y ?: NO_TOUCH,
+            multiplier = if (shown) 1f else 0f,
+            config = config,
+        )
+    }
 
     val itemCount: Int get() = layout.itemCount
 

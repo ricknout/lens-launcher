@@ -88,6 +88,26 @@ object LensCalculator {
         return shiftPoint(lensPosition, edge, boundary, multiplier, distortionFactor)
     }
 
+    /**
+     * The distortion that shows [progress] of a lens with [distortionFactor], measured by how far it moves icons.
+     *
+     * [shiftPoint] maps an item's relative distance x to (1 + d)x / (1 + dx), an effect that saturates in d: with a
+     * distortion of 2.5, half the distortion already moves icons two thirds of the way. The furthest any item moves
+     * is (√(1 + d) − 1) / (√(1 + d) + 1) of the boundary, so this inverts that, returning the d whose furthest
+     * shift is [progress] times the full lens's. Animating progress then moves icons in proportion, so a spring on
+     * it looks like a spring. Progress may overshoot 1 a little; 0 and 1 give 0 and [distortionFactor].
+     */
+    fun distortionForProgress(progress: Float, distortionFactor: Float): Float {
+        if (progress <= 0f || distortionFactor <= 0f) return 0f
+        val full = sqrt(1.0 + distortionFactor)
+        val shift = (progress * (full - 1) / (full + 1)).coerceAtMost(MAX_SHIFT)
+        val root = (1 + shift) / (1 - shift)
+        return (root * root - 1).toFloat()
+    }
+
+    /** Below 1, where the distortion for a shift becomes infinite; far beyond any real overshoot. */
+    private const val MAX_SHIFT = 0.99
+
     fun squareScaledSize(
         scaledPositionX: Float,
         shiftedPositionX: Float,
