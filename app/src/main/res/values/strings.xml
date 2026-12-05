@@ -14,7 +14,7 @@
     <string name="settings_title">Settings</string>
     <string name="show_apps">Show apps</string>
     <string name="navigate_back">Back</string>
-    <string name="set_default_title">Lens isn\'t your home app</string>
+    <string name="set_default_title">Lens Launcher isn\'t your home app</string>
     <string name="set_default_body">Make Lens Launcher your home app to browse every app with the lens.</string>
     <string name="set_default_action">Set as home app</string>
     <string name="category_lens">Lens</string>
