@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.data.settings.BackgroundMode
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 
 /** Everything the lens needs to draw, resolved from [LauncherSettings] and the current theme. */
@@ -23,6 +24,7 @@ data class LensStyle(
     val highlightColor: Color = Color(0xFFF50057),
     /** Solid background, or null to show the wallpaper. */
     val backgroundColor: Color? = null,
+    val iconShape: IconShape = IconShape.CIRCLE,
 )
 
 fun LauncherSettings.toLensStyle(colors: ColorScheme): LensStyle = LensStyle(
@@ -40,4 +42,5 @@ fun LauncherSettings.toLensStyle(colors: ColorScheme): LensStyle = LensStyle(
         BackgroundMode.WALLPAPER -> null
         BackgroundMode.COLOR -> backgroundColor?.let(::Color) ?: colors.surfaceContainer
     },
+    iconShape = iconShape,
 )

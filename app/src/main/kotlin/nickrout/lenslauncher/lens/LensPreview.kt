@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -21,9 +22,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.launch
+import nickrout.lenslauncher.data.settings.IconShape
 
 /**
- * A live preview of the lens over [itemCount] circles, with the lens fully raised. The lens rests in the
+ * A live preview of the lens over [itemCount] items in the chosen icon shape, with the lens fully raised. The lens rests in the
  * centre and follows a drag, springing back on release.
  */
 @Composable
@@ -39,6 +41,8 @@ fun LensPreview(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val offset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val iconSizePx = with(LocalDensity.current) { style.iconSize.toPx() }
+    // One path at the shape's native size, scaled into each item's rect so drawing allocates nothing per frame.
+    val shapePath = rememberShapePath(style.iconShape, IconShape.VIEWPORT)
 
     Canvas(
         modifier
@@ -62,8 +66,13 @@ fun LensPreview(
         val rects = engine.rects
         for (i in 0 until itemCount) {
             val o = i * 4
-            val radius = (rects[o + 2] - rects[o]) / 2f
-            drawCircle(color, radius, Offset(rects[o] + radius, rects[o + 1] + radius))
+            val scale = (rects[o + 2] - rects[o]) / IconShape.VIEWPORT
+            withTransform({
+                translate(rects[o], rects[o + 1])
+                scale(scale, scale, pivot = Offset.Zero)
+            }) {
+                drawPath(shapePath, color)
+            }
         }
     }
 }

@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -103,6 +104,8 @@ fun LensGrid(
     val currentInsets by rememberUpdatedState(insets)
     val currentOnLaunch by rememberUpdatedState(onLaunch)
     val iconSizePx = with(density) { style.iconSize.toPx() }
+    val touchSelectionSizePx = with(density) { TOUCH_SELECTION_SIZE.toPx() }
+    val touchSelectionPath = rememberShapePath(style.iconShape, touchSelectionSizePx)
     val currentIconSizePx by rememberUpdatedState(iconSizePx)
 
     fun selectionAt(touch: Offset?, m: Float): Int = touchEngine.compute(
@@ -232,12 +235,14 @@ fun LensGrid(
                 }
             }
             if (style.showTouchSelection && touch != null && m > 0f) {
-                drawCircle(
-                    color = style.highlightColor.copy(alpha = m),
-                    radius = 50.dp.toPx(),
-                    center = touch,
-                    style = Stroke(width = 3.dp.toPx()),
-                )
+                val half = touchSelectionSizePx / 2f
+                translate(touch.x - half, touch.y - half) {
+                    drawPath(
+                        touchSelectionPath,
+                        color = style.highlightColor.copy(alpha = m),
+                        style = Stroke(width = 3.dp.toPx()),
+                    )
+                }
             }
             if (style.showNameOnHover && state.moving && selected >= 0 && m > 0f) {
                 val layout = textMeasurer.measure(items[selected].label, labelStyle)
@@ -332,3 +337,6 @@ private fun View.confirmTick() {
     }
     performHapticFeedback(constant)
 }
+
+/** Size of the outline drawn around the finger when touch selection is shown. */
+private val TOUCH_SELECTION_SIZE = 100.dp

@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.fakeApp
 import org.junit.Rule
 import org.junit.Test
@@ -50,7 +51,7 @@ class LensGridTest {
     )
     private val launched = mutableListOf<Pair<LensItem, Rect>>()
 
-    private fun setContent() {
+    private fun setContent(style: LensStyle = this.style) {
         compose.setContent {
             LensGrid(
                 items = items,
@@ -114,8 +115,14 @@ class LensGridTest {
     }
 
     @Test
-    fun screenshot_lensRaised() {
-        setContent()
+    fun screenshot_lensRaised() = raiseLensAndCapture(style, "lens_raised")
+
+    @Test
+    fun screenshot_lensRaised_touchSelectionFollowsShape() =
+        raiseLensAndCapture(style.copy(iconShape = IconShape.SUNNY), "lens_raised_sunny")
+
+    private fun raiseLensAndCapture(style: LensStyle, name: String) {
+        setContent(style)
         val target = restingCenter(22)
         compose.mainClock.autoAdvance = false
         compose.onNodeWithTag("lens").performTouchInput {
@@ -124,7 +131,7 @@ class LensGridTest {
             moveTo(target)
         }
         compose.mainClock.advanceTimeBy(500)
-        compose.onRoot().captureRoboImage("src/test/screenshots/lens_raised.png")
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
     @Test
@@ -133,5 +140,18 @@ class LensGridTest {
             LensPreview(style, Color.Black, "preview", Modifier.fillMaxSize())
         }
         compose.onRoot().captureRoboImage("src/test/screenshots/lens_preview.png")
+    }
+
+    @Test
+    fun screenshot_preview_usesIconShape() {
+        compose.setContent {
+            LensPreview(
+                style.copy(iconShape = IconShape.FOUR_SIDED_COOKIE),
+                Color.Black,
+                "preview",
+                Modifier.fillMaxSize(),
+            )
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/lens_preview_four_sided_cookie.png")
     }
 }

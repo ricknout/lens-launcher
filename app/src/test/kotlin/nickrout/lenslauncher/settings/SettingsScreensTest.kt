@@ -131,6 +131,19 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun screenshot_lens_iconShape() {
+        themed {
+            LensSettingsScreen(
+                LauncherSettings(iconShape = IconShape.FOUR_SIDED_COOKIE),
+                onUpdate = {},
+                onReset = {},
+                onBack = {},
+            )
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_lens_four_sided_cookie.png")
+    }
+
+    @Test
     fun screenshot_appearance() {
         themed { AppearanceScreen(LauncherSettings(), {}, {}, {}) }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance.png")
