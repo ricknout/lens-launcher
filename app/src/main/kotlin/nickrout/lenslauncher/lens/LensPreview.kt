@@ -2,7 +2,7 @@ package nickrout.lenslauncher.lens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.runtime.Composable
@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -41,6 +42,8 @@ fun LensPreview(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val offset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     val iconSizePx = with(LocalDensity.current) { style.iconSize.toPx() }
+    val currentDuration by rememberUpdatedState(style.animationDurationMs)
+    fun returnSpec() = lensSpring(currentDuration, Offset.VisibilityThreshold)
     // One path at the shape's native size, scaled into each item's rect so drawing allocates nothing per frame.
     val shapePath = rememberShapePath(style.iconShape, IconShape.VIEWPORT)
 
@@ -50,8 +53,8 @@ fun LensPreview(
             .semantics { this.contentDescription = contentDescription }
             .pointerInput(Unit) {
                 detectDragGestures(
-                    onDragEnd = { scope.launch { offset.animateTo(Offset.Zero, spring()) } },
-                    onDragCancel = { scope.launch { offset.animateTo(Offset.Zero, spring()) } },
+                    onDragEnd = { scope.launch { offset.animateTo(Offset.Zero, returnSpec()) } },
+                    onDragCancel = { scope.launch { offset.animateTo(Offset.Zero, returnSpec()) } },
                 ) { change, drag ->
                     change.consume()
                     scope.launch { offset.snapTo(offset.value + drag) }

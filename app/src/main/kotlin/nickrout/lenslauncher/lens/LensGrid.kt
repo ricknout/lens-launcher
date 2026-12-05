@@ -8,8 +8,6 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -182,10 +180,7 @@ fun LensGrid(
                                 if (!state.moving && (position - origin).getDistance() > viewConfiguration.touchSlop) {
                                     state.moving = true
                                     scope.launch {
-                                        multiplier.animateTo(
-                                            1f,
-                                            tween(currentStyle.animationDurationMs, easing = FastOutSlowInEasing),
-                                        )
+                                        multiplier.animateTo(1f, lensSpring(currentStyle.animationDurationMs))
                                     }
                                 }
                                 if (state.moving) {
@@ -199,10 +194,7 @@ fun LensGrid(
                             if (state.moving) {
                                 state.hiding = true
                                 scope.launch {
-                                    multiplier.animateTo(
-                                        0f,
-                                        tween(currentStyle.animationDurationMs, easing = FastOutSlowInEasing),
-                                    )
+                                    multiplier.animateTo(0f, lensSpring(currentStyle.animationDurationMs))
                                     state.touch = null
                                     state.moving = false
                                     state.hiding = false
