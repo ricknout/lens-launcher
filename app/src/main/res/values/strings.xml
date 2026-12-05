@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Lens Launcher</string>
+    <!-- The name under the launcher icon and in the home app picker; debug builds override it. -->
+    <string name="launcher_label" translatable="false">@string/app_name</string>
 
     <!-- Home -->
     <string name="loading_apps">Loading apps</string>

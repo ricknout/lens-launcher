@@ -42,6 +42,9 @@ Requirements: the Android SDK (via Android Studio). Gradle runs on Java 21, pinn
 ./gradlew :app:assembleRelease     # minified, unsigned release APK
 ```
 
+Debug builds use the package `nickrout.lenslauncher.debug` and appear as "Lens Debug", so they install alongside the
+Google Play release.
+
 Release builds are signed only when `UPLOAD_KEYSTORE_PATH`, `UPLOAD_KEYSTORE_PASSWORD`, `UPLOAD_KEY_ALIAS` and
 `UPLOAD_KEY_PASSWORD` are set in the environment. `VERSION_CODE` and `VERSION_NAME` override the defaults.
 

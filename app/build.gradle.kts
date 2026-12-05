@@ -44,6 +44,11 @@ android {
     }
 
     buildTypes {
+        // A separate package, so a debug build installs alongside the Play release.
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             if (uploadKeystore != null) signingConfig = signingConfigs.getByName("upload")
             isMinifyEnabled = true
@@ -90,6 +95,38 @@ roborazzi {
 
 kotlin {
     jvmToolchain(21)
+}
+
+/** Writes res/xml/shortcuts.xml from [template], with `${applicationId}` replaced by [applicationId]. */
+abstract class GenerateShortcutsTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val template: RegularFileProperty
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        val xml = template.get().asFile.readText().replace("\${applicationId}", applicationId.get())
+        outputDir.get().dir("xml").asFile.apply { mkdirs() }.resolve("shortcuts.xml").writeText(xml)
+    }
+}
+
+androidComponents {
+    // Static shortcut intents need a literal package, which differs for debug builds (.debug).
+    onVariants { variant ->
+        val generate = tasks.register<GenerateShortcutsTask>(
+            "generate${variant.name.replaceFirstChar(Char::uppercase)}Shortcuts",
+        ) {
+            template.set(layout.projectDirectory.file("src/main/shortcuts/shortcuts.xml"))
+            applicationId.set(variant.applicationId)
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(generate, GenerateShortcutsTask::outputDir)
+    }
 }
 
 aboutLibraries {

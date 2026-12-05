@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcut icons and labels are referenced from res/xml/shortcuts.xml, which is generated per variant (see app/build.gradle.kts),
+     so lint and the resource shrinker can't see the references in the sources. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_shortcut_apps,@drawable/ic_shortcut_settings,@string/shortcut_apps,@string/shortcut_settings" />
