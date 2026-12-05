@@ -1,5 +1,9 @@
 package nickrout.lenslauncher.settings
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -12,6 +16,11 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import nickrout.lenslauncher.data.settings.IconShape
+
+private const val CROSSFADE_MS = 700
+
+/** Matches Navigation 3's default push/pop fade, so all three transitions look the same. */
+private fun crossfade(): ContentTransform = ContentTransform(fadeIn(tween(CROSSFADE_MS)), fadeOut(tween(CROSSFADE_MS)))
 
 /**
  * Settings navigation. [settingsViewModel] is the activity-scoped instance that also drives the theme, so
@@ -41,6 +50,11 @@ fun SettingsApp(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
+        // One crossfade for every navigation. The predictive back default (a fade plus scaling the old screen to
+        // 70%) differs from the push and pop fades, so a back gesture would animate differently to a back tap.
+        transitionSpec = { crossfade() },
+        popTransitionSpec = { crossfade() },
+        predictivePopTransitionSpec = { crossfade() },
         entryProvider = entryProvider {
             entry<SettingsHomeRoute> {
                 SettingsHomeScreen(
