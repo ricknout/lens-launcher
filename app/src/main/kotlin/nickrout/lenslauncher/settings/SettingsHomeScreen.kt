@@ -119,7 +119,7 @@ fun SettingsHomeScreen(
  */
 private data class Category(val route: Any, val title: Int, val summary: Int, val icon: ImageVector?)
 
-/** Invites making Lens Launcher the home app, with a large, softly rotated app icon for some character. */
+/** Invites making Lens Launcher the home app, with the logo large and softly rotated for some character. */
 @Composable
 private fun DefaultHomeBanner(onSetDefaultHome: () -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -132,13 +132,13 @@ private fun DefaultHomeBanner(onSetDefaultHome: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
     ) {
         Box {
-            AppIconSilhouette(
-                circleColor = colors.tertiary.copy(alpha = 0.14f),
-                dotColor = colors.tertiaryContainer,
+            LensLogo(
+                color = colors.tertiary.copy(alpha = 0.2f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = 36.dp, y = (-28).dp)
-                    .size(140.dp)
+                    // Centred about 45dp in from the right edge, so the centre dot and most of the logo show.
+                    .offset(x = 30.dp)
+                    .size(150.dp)
                     .rotate(-12f),
             )
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -178,18 +178,17 @@ private fun LensGlyph() {
 }
 
 /**
- * The app icon in two tones: a [circleColor] disc with the logo's dots in [dotColor], like the real icon's
- * white dots on a dark circle. An adaptive icon's visible circle is 72 of its 108 units, so the foreground is
- * drawn at 1.5 times the circle's size, centred, for the logo to sit in the circle as it does in the icon.
+ * The logo's dots, without the icon's circle, filling this composable's size. The logo spans 45 of the launcher
+ * foreground's 108 units, so the drawable is drawn at 2.4 times the size, centred.
  */
 @Composable
-private fun AppIconSilhouette(circleColor: Color, dotColor: Color, modifier: Modifier = Modifier) {
-    BoxWithConstraints(modifier.background(circleColor, CircleShape), contentAlignment = Alignment.Center) {
+private fun LensLogo(color: Color, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         Icon(
             painterResource(R.drawable.ic_launcher_foreground),
             contentDescription = null,
-            tint = dotColor,
-            modifier = Modifier.requiredSize(maxWidth * 1.5f),
+            tint = color,
+            modifier = Modifier.requiredSize(maxWidth * 2.4f),
         )
     }
 }
