@@ -2,6 +2,7 @@
 
 package nickrout.lenslauncher.settings
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -18,14 +19,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -89,13 +89,11 @@ fun AppsScreen(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(GridUnit),
-                modifier = Modifier.fillMaxWidth().padding(
-                    start = PageMargin,
-                    end = TrailingButtonInset,
-                    top =
-                        GridUnit * 2,
-                    bottom = GridUnit,
-                ),
+                // Always as tall as the Show all button, so it appearing doesn't shift the sort chip.
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = PageMargin, end = TrailingButtonInset, top = GridUnit * 2, bottom = GridUnit)
+                    .heightIn(min = GridUnit * 6),
             ) {
                 SortChip(state.sortType, onSortTypeChange)
                 Spacer(Modifier.weight(1f))
@@ -177,22 +175,23 @@ private fun SortChip(sortType: SortType, onChange: (SortType) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Box {
-        AssistChip(
+        // Spaced like the search field above: 16dp before the icon and 16dp between icon and label.
+        Surface(
             onClick = { expanded = true },
-            label = { Text(stringResource(sortType.labelRes)) },
-            leadingIcon = { Symbol(R.drawable.ic_sort, contentDescription = stringResource(R.string.sort_by)) },
             shape = CircleShape,
-            border = AssistChipDefaults.assistChipBorder(
-                enabled = true,
-                borderColor = colors.secondary,
-                borderWidth = StrokeWidth,
-            ),
-            colors = AssistChipDefaults.assistChipColors(
-                labelColor = colors.primary,
-                leadingIconContentColor = colors.primary,
-            ),
-            modifier = Modifier.height(GridUnit * 5),
-        )
+            color = colors.background,
+            contentColor = colors.primary,
+            border = BorderStroke(StrokeWidth, colors.secondary),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+                modifier = Modifier.height(GridUnit * 5).padding(start = GridUnit * 2, end = GridUnit * 3),
+            ) {
+                Symbol(R.drawable.ic_sort, contentDescription = stringResource(R.string.sort_by))
+                Text(stringResource(sortType.labelRes))
+            }
+        }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = colors.background) {
             SortType.entries.forEach { type ->
                 val selected = type == sortType
