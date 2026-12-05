@@ -1,26 +1,45 @@
 package nickrout.lenslauncher.lens
 
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import org.junit.Test
 
 class LensMotionTest {
 
-    @Test
-    fun defaultDuration_isComposesDefaultStiffness_withALittleBounce() {
-        val spec = lensSpring<Float>(LauncherSettings.DEFAULT_ANIMATION_DURATION_MS)
-        assertThat(spec.stiffness).isEqualTo(Spring.StiffnessMedium)
-        assertThat(spec.dampingRatio).isEqualTo(Spring.DampingRatioLowBouncy)
+    private val zero = AnimationVector1D(0f)
+    private val one = AnimationVector1D(1f)
+
+    /** Samples the lens spring from 0 to 1 every millisecond for two seconds. */
+    private fun trajectory(durationMs: Int): List<Float> {
+        val spec = lensSpring<Float>(durationMs).vectorize(Float.VectorConverter)
+        return (0..2000).map { ms -> spec.getValueFromNanos(ms * 1_000_000L, zero, one, zero).value }
     }
 
     @Test
-    fun longerDurations_giveSofterSprings() {
-        val fast = lensSpring<Float>(LauncherSettings.ANIMATION_DURATION_RANGE.first).stiffness
-        val slow = lensSpring<Float>(LauncherSettings.ANIMATION_DURATION_RANGE.last).stiffness
-        assertThat(fast).isGreaterThan(Spring.StiffnessMedium)
-        assertThat(slow).isLessThan(Spring.StiffnessMedium)
-        // Settle time scales with 1/√stiffness, so doubling the duration quarters the stiffness.
-        assertThat(lensSpring<Float>(400).stiffness).isWithin(0.01f).of(Spring.StiffnessMedium / 4)
+    fun arrivesAfterExactlyTheConfiguredDuration() {
+        val range = LauncherSettings.ANIMATION_DURATION_RANGE
+        for (duration in range.first..range.last step 50) {
+            val arrival = trajectory(duration).indexOfFirst { it >= 1f }
+            assertWithMessage("arrival for $duration ms").that(arrival).isIn(duration - 3..duration + 3)
+        }
+    }
+
+    @Test
+    fun overshootsALittleThenSettles() {
+        val path = trajectory(LauncherSettings.DEFAULT_ANIMATION_DURATION_MS)
+        assertThat(path.max()).isIn(com.google.common.collect.Range.open(1.01f, 1.05f))
+        assertThat(path.last()).isWithin(0.001f).of(1f)
+    }
+
+    @Test
+    fun keepsTheSameBounceAtEveryDuration() {
+        assertThat(lensSpring<Float>(100).dampingRatio).isEqualTo(Spring.DampingRatioLowBouncy)
+        assertThat(lensSpring<Float>(400).dampingRatio).isEqualTo(Spring.DampingRatioLowBouncy)
+        // Arrival time scales with 1/√stiffness, so doubling the duration quarters the stiffness.
+        assertThat(lensSpringStiffness(400)).isWithin(0.01f).of(lensSpringStiffness(200) / 4)
     }
 }
