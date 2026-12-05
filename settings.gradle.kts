@@ -19,7 +19,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "lens-launcher"
+rootProject.name = "Lens Launcher"
 
 include(":core:lens")
 include(":core:data")
