@@ -1,0 +1,87 @@
+package nickrout.lenslauncher.data.settings
+
+import android.graphics.Color
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class DataStoreSettingsRepositoryTest {
+
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val testScope = TestScope(UnconfinedTestDispatcher())
+    private val dataStore = PreferenceDataStoreFactory.create(scope = testScope.backgroundScope) {
+        tmp.newFile("settings.preferences_pb").also { it.delete() }
+    }
+    private val repository = DataStoreSettingsRepository(dataStore)
+
+    @Test
+    fun emptyStore_emitsDefaults() = testScope.runTest {
+        assertThat(repository.settings.first()).isEqualTo(LauncherSettings())
+    }
+
+    @Test
+    fun update_persistsValues() = testScope.runTest {
+        repository.update {
+            it.copy(
+                distortionFactor = 4f,
+                hapticOnHover = true,
+                background = BackgroundMode.COLOR,
+                backgroundColor = Color.RED,
+                iconPackPackage = "com.pack",
+                sortType = SortType.OPEN_COUNT_MOST_FIRST,
+                themeMode = ThemeMode.DARK,
+            )
+        }
+        val s = repository.settings.first()
+        assertThat(s.distortionFactor).isEqualTo(4f)
+        assertThat(s.hapticOnHover).isTrue()
+        assertThat(s.background).isEqualTo(BackgroundMode.COLOR)
+        assertThat(s.backgroundColor).isEqualTo(Color.RED)
+        assertThat(s.iconPackPackage).isEqualTo("com.pack")
+        assertThat(s.sortType).isEqualTo(SortType.OPEN_COUNT_MOST_FIRST)
+        assertThat(s.themeMode).isEqualTo(ThemeMode.DARK)
+    }
+
+    @Test
+    fun update_clampsOutOfRangeValues() = testScope.runTest {
+        repository.update { it.copy(iconSizeDp = 500f, distortionFactor = 0f, scaleFactor = 99f, animationDurationMs = 1) }
+        val s = repository.settings.first()
+        assertThat(s.iconSizeDp).isEqualTo(LauncherSettings.ICON_SIZE_RANGE.endInclusive)
+        assertThat(s.distortionFactor).isEqualTo(LauncherSettings.DISTORTION_RANGE.start)
+        assertThat(s.scaleFactor).isEqualTo(LauncherSettings.SCALE_RANGE.endInclusive)
+        assertThat(s.animationDurationMs).isEqualTo(LauncherSettings.ANIMATION_DURATION_RANGE.first)
+    }
+
+    @Test
+    fun nullableValues_canBeCleared() = testScope.runTest {
+        repository.update { it.copy(highlightColor = Color.BLUE, iconPackPackage = "com.pack") }
+        repository.update { it.copy(highlightColor = null, iconPackPackage = null) }
+        val s = repository.settings.first()
+        assertThat(s.highlightColor).isNull()
+        assertThat(s.iconPackPackage).isNull()
+    }
+
+    @Test
+    fun unknownEnumValue_fallsBackToDefault() = testScope.runTest {
+        dataStore.edit { it[stringPreferencesKey("sort_type")] = "REMOVED_SORT" }
+        assertThat(repository.settings.first().sortType).isEqualTo(SortType.LABEL_ASCENDING)
+    }
+
+    @Test
+    fun withDefaultLens_onlyResetsLensValues() {
+        val custom = LauncherSettings(iconSizeDp = 40f, scaleFactor = 3f, hapticOnHover = true)
+        val reset = custom.withDefaultLens()
+        assertThat(reset.iconSizeDp).isEqualTo(LauncherSettings.DEFAULT_ICON_SIZE_DP)
+        assertThat(reset.scaleFactor).isEqualTo(LauncherSettings.DEFAULT_SCALE_FACTOR)
+        assertThat(reset.hapticOnHover).isTrue()
+    }
+}
