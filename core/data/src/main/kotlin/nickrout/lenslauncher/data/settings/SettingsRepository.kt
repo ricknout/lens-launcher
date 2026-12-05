@@ -54,7 +54,6 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             iconPackPackage = this[Keys.ICON_PACK],
             sortType = enumOrDefault(this[Keys.SORT], defaults.sortType),
             themeMode = enumOrDefault(this[Keys.THEME], defaults.themeMode),
-            dynamicColor = this[Keys.DYNAMIC_COLOR] ?: defaults.dynamicColor,
         ).normalized()
     }
 
@@ -74,7 +73,6 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         setOrRemove(Keys.ICON_PACK, s.iconPackPackage)
         this[Keys.SORT] = s.sortType.name
         this[Keys.THEME] = s.themeMode.name
-        this[Keys.DYNAMIC_COLOR] = s.dynamicColor
     }
 
     private fun <T : Any> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {
@@ -100,6 +98,5 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val ICON_PACK = stringPreferencesKey("icon_pack_package")
         val SORT = stringPreferencesKey("sort_type")
         val THEME = stringPreferencesKey("theme_mode")
-        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
     }
 }

@@ -38,7 +38,7 @@ class SettingsActivity : ComponentActivity() {
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val s = settings ?: return@setContent
-            LensTheme(s.themeMode, s.dynamicColor) {
+            LensTheme(s.themeMode) {
                 SettingsApp(
                     settingsViewModel = viewModel,
                     onSetDefaultHome = ::requestDefaultHome,

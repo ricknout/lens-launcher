@@ -2,7 +2,6 @@
 
 package nickrout.lenslauncher.settings
 
-import android.os.Build
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +55,6 @@ fun AppearanceScreen(
     val colors = MaterialTheme.colorScheme
     val themeHeader = stringResource(R.string.group_theme)
     val homeHeader = stringResource(R.string.group_lens_colors)
-    val supportsDynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val themeOptions = listOf(
         ThemeMode.SYSTEM to stringResource(R.string.theme_system),
         ThemeMode.LIGHT to stringResource(R.string.theme_light),
@@ -77,7 +75,6 @@ fun AppearanceScreen(
         actions = { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_defaults)) } },
     ) {
         groupHeader(themeHeader)
-        val themeCount = if (supportsDynamic) 2 else 1
         item(key = "theme") {
             ChoiceItem(
                 title = stringResource(R.string.setting_theme),
@@ -85,20 +82,8 @@ fun AppearanceScreen(
                 selected = settings.themeMode,
                 onSelect = { mode -> onUpdate { it.copy(themeMode = mode) } },
                 index = 0,
-                count = themeCount,
+                count = 1,
             )
-        }
-        if (supportsDynamic) {
-            item(key = "dynamic") {
-                SwitchItem(
-                    title = stringResource(R.string.setting_dynamic_color),
-                    summary = stringResource(R.string.setting_dynamic_color_summary),
-                    checked = settings.dynamicColor,
-                    onCheckedChange = { v -> onUpdate { it.copy(dynamicColor = v) } },
-                    index = 1,
-                    count = 2,
-                )
-            }
         }
 
         groupHeader(homeHeader)

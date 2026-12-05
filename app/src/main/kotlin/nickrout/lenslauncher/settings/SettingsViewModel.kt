@@ -45,7 +45,6 @@ class SettingsViewModel @Inject constructor(
         val d = LauncherSettings()
         it.copy(
             themeMode = d.themeMode,
-            dynamicColor = d.dynamicColor,
             background = d.background,
             backgroundColor = d.backgroundColor,
             highlightColor = d.highlightColor,

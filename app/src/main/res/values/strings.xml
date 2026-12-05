@@ -70,8 +70,6 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="setting_dynamic_color">Dynamic colour</string>
-    <string name="setting_dynamic_color_summary">Use colours from your wallpaper</string>
     <string name="setting_background">Background</string>
     <string name="background_wallpaper">Wallpaper</string>
     <string name="background_color">Colour</string>

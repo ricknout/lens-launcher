@@ -37,7 +37,6 @@ data class LauncherSettings(
     val iconPackPackage: String? = null,
     val sortType: SortType = SortType.LABEL_ASCENDING,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
 ) {
 
     /** Clamps every ranged value into its allowed range. */

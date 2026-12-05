@@ -69,6 +69,10 @@ fun lensColorScheme(themeMode: ThemeMode, dynamicColor: Boolean): ColorScheme {
     }
 }
 
+/**
+ * Like the system Settings app, colours always follow the system palette (wallpaper or chosen colour style) on
+ * Android 12+, falling back to the Lens pink scheme below that. [dynamicColor] exists only for deterministic tests.
+ */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LensTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = true, content: @Composable () -> Unit) {

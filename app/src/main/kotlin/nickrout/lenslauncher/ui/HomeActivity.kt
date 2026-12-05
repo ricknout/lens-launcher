@@ -58,7 +58,7 @@ class HomeActivity : ComponentActivity() {
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
-            LensTheme(state.settings.themeMode, state.settings.dynamicColor) {
+            LensTheme(state.settings.themeMode) {
                 val background = state.settings.toLensStyle(MaterialTheme.colorScheme).backgroundColor
                 LaunchedEffect(background) {
                     val lightBars = background != null && background.luminance() > 0.5f
