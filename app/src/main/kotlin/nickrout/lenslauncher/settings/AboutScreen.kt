@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
@@ -26,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
@@ -45,9 +43,9 @@ fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
     SettingsScaffold(title = stringResource(R.string.category_about), onBack = onBack) {
         item(key = "header") {
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                // Inset to line up with group headers and list item text.
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
             ) {
                 val context = LocalContext.current
                 val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
@@ -69,14 +67,12 @@ fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
                 Text(
                     stringResource(R.string.about_tagline),
                     style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
                 )
                 listOf(R.string.about_body, R.string.about_algorithm, R.string.about_credits).forEach {
                     Text(
                         stringResource(it),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
                     )
                 }
             }
