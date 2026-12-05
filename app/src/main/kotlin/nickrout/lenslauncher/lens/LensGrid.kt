@@ -92,7 +92,7 @@ fun LensGrid(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val state = remember { LensGestureState() }
-    // Lower bound 0: the spring may overshoot above 1 (a little extra magnification) but must not go below 0, which
+    // Lower bound 0: the spring overshoots above 1 (extra magnification, the bounce) but must not go below 0, which
     // would invert the lens. Lowering stops as soon as it reaches 0, so the app launches without waiting to settle.
     val multiplier = remember { Animatable(0f).apply { updateBounds(lowerBound = 0f) } }
     val drawEngine = remember { LensEngine() }
@@ -182,7 +182,7 @@ fun LensGrid(
                                 if (!state.moving && (position - origin).getDistance() > viewConfiguration.touchSlop) {
                                     state.moving = true
                                     scope.launch {
-                                        multiplier.animateTo(1f, lensSpring(currentStyle.animationDurationMs))
+                                        multiplier.animateTo(1f, strengthSpring(currentStyle.animationDurationMs))
                                     }
                                 }
                                 if (state.moving) {
@@ -196,7 +196,7 @@ fun LensGrid(
                             if (state.moving) {
                                 state.hiding = true
                                 scope.launch {
-                                    multiplier.animateTo(0f, lensSpring(currentStyle.animationDurationMs))
+                                    multiplier.animateTo(0f, strengthSpring(currentStyle.animationDurationMs))
                                     state.touch = null
                                     state.moving = false
                                     state.hiding = false
@@ -334,3 +334,6 @@ private fun View.confirmTick() {
 
 /** Size of the outline drawn around the finger when touch selection is shown. */
 private val TOUCH_SELECTION_SIZE = 100.dp
+
+/** The lens strength's spring; see [LENS_STRENGTH_DAMPING_RATIO] for why it's bouncier than the preview's. */
+private fun strengthSpring(durationMs: Int) = lensSpring<Float>(durationMs, dampingRatio = LENS_STRENGTH_DAMPING_RATIO)

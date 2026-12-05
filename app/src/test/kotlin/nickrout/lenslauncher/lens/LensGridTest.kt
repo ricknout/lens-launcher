@@ -130,7 +130,7 @@ class LensGridTest {
             moveTo(target - Offset(20f, 20f))
             moveTo(target)
         }
-        compose.mainClock.advanceTimeBy(500)
+        compose.mainClock.advanceTimeBy(1_500) // long enough for the lens strength's bounce to settle
         compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
     }
 
