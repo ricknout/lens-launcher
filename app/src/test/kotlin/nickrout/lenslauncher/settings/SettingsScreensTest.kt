@@ -1,0 +1,133 @@
+package nickrout.lenslauncher.settings
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import com.google.common.truth.Truth.assertThat
+import nickrout.lenslauncher.data.apps.AppEntry
+import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.data.settings.ThemeMode
+import nickrout.lenslauncher.fakeApp
+import nickrout.lenslauncher.theme.LensTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h891dp-xhdpi")
+class SettingsScreensTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    private fun themed(dark: Boolean = false, content: @Composable () -> Unit) {
+        compose.setContent {
+            LensTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false, content = content)
+        }
+    }
+
+    @Test
+    fun home_showsDefaultBanner_andNavigates() {
+        var navigated: Any? = null
+        var requested = false
+        themed {
+            SettingsHomeScreen(
+                isDefaultHome = false,
+                onSetDefaultHome = { requested = true },
+                onShowApps = {},
+                onNavigate = { navigated = it },
+            )
+        }
+        compose.onNodeWithText("Set as home app").performClick()
+        compose.onNodeWithText("Appearance").performClick()
+        assertThat(requested).isTrue()
+        assertThat(navigated).isEqualTo(AppearanceRoute)
+    }
+
+    @Test
+    fun feedback_switchesUpdateSettings() {
+        themed {
+            var settings by remember { mutableStateOf(LauncherSettings()) }
+            FeedbackScreen(settings, onUpdate = { settings = it(settings) }, onReset = {}, onBack = {})
+        }
+        compose.onNodeWithText("Vibrate on app hover").assertIsOff().performClick()
+        compose.onNodeWithText("Vibrate on app hover").assertIsOn()
+    }
+
+    @Test
+    fun apps_searchAndToggleVisibility() {
+        val maps = fakeApp(1, "Maps")
+        var query = ""
+        var toggled: Pair<AppKey, Boolean>? = null
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, apps = listOf(AppEntry(maps), AppEntry(fakeApp(2, "Camera")))),
+                onQueryChange = { query = it },
+                onVisibleChange = { key, visible -> toggled = key to visible },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("Search apps").performTextInput("ma")
+        compose.onNodeWithText("Maps").performClick()
+        assertThat(query).isEqualTo("ma")
+        assertThat(toggled).isEqualTo(maps.key to false)
+    }
+
+    @Test
+    fun screenshot_home_light() {
+        themed { SettingsHomeScreen(isDefaultHome = false, onSetDefaultHome = {}, onShowApps = {}, onNavigate = {}) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_home_light.png")
+    }
+
+    @Test
+    fun screenshot_home_dark() {
+        themed(dark = true) { SettingsHomeScreen(isDefaultHome = true, onSetDefaultHome = {}, onShowApps = {}, onNavigate = {}) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_home_dark.png")
+    }
+
+    @Test
+    fun screenshot_lens() {
+        themed { LensSettingsScreen(LauncherSettings(), onUpdate = {}, onReset = {}, onBack = {}) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_lens.png")
+    }
+
+    @Test
+    fun screenshot_appearance() {
+        themed { AppearanceScreen(LauncherSettings(), emptyList(), {}, {}, {}, {}) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance.png")
+    }
+
+    @Test
+    fun screenshot_apps_dark() {
+        themed(dark = true) {
+            AppsScreen(
+                state = AppsUiState(
+                    loading = false,
+                    apps = (1..8).map { AppEntry(fakeApp(it), hidden = it == 3) },
+                    hiddenCount = 1,
+                ),
+                onQueryChange = {}, onVisibleChange = { _, _ -> }, onShowAll = {}, onSortTypeChange = {},
+                onAppInfo = {}, onUninstall = {}, onBack = {},
+            )
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_dark.png")
+    }
+}
