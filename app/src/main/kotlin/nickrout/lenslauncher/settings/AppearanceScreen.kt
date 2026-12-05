@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.BackgroundMode
@@ -21,6 +22,7 @@ import nickrout.lenslauncher.settings.components.ColorSwatch
 import nickrout.lenslauncher.settings.components.IconShapeItem
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.SettingsScaffold
+import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.settings.components.groupHeader
 
 private enum class ColorTarget { BACKGROUND, HIGHLIGHT }
@@ -35,6 +37,8 @@ fun AppearanceScreen(
     var colorTarget by remember { mutableStateOf<ColorTarget?>(null) }
 
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val wallpaperPicker = remember(context) { WallpaperPicker.intent(context) }
     val themeHeader = stringResource(R.string.group_theme)
     val homeHeader = stringResource(R.string.group_lens_colors)
     val themeOptions = listOf(
@@ -54,6 +58,16 @@ fun AppearanceScreen(
         actions = { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_defaults)) } },
     ) {
         groupHeader(themeHeader)
+        if (wallpaperPicker != null) {
+            item(key = "wallpaper-style") {
+                NavigationItem(
+                    title = stringResource(R.string.setting_wallpaper_style),
+                    summary = stringResource(R.string.setting_wallpaper_style_summary),
+                    trailing = { Symbol(R.drawable.ic_open_in_new, contentDescription = null) },
+                    onClick = { context.startActivity(wallpaperPicker) },
+                )
+            }
+        }
         item(key = "theme") {
             ChoiceItem(
                 title = stringResource(R.string.setting_theme),

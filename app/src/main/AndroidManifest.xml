@@ -2,6 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Finds the system wallpaper and style picker, opened from Appearance. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SET_WALLPAPER" />
+        </intent>
+    </queries>
+
     <application
         android:name=".LensApplication"
         android:allowBackup="true"
