@@ -18,3 +18,4 @@ rootProject.name = "lens-launcher"
 
 include(":core:lens")
 include(":core:data")
+include(":app")

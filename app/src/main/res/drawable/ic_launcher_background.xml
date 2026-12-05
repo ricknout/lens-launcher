@@ -6,5 +6,5 @@
         android:width="108dp"
         android:height="108dp"/>
     <solid
-        android:color="@color/colorPrimary"/>
+        android:color="@color/ic_launcher_background"/>
 </shape>

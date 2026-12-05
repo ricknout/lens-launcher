@@ -1,0 +1,69 @@
+package nickrout.lenslauncher.lens
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.launch
+
+/**
+ * A live preview of the lens over [itemCount] circles, with the lens fully raised. The lens rests in the
+ * centre and follows a drag, springing back on release.
+ */
+@Composable
+fun LensPreview(
+    style: LensStyle,
+    color: Color,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    itemCount: Int = 100,
+) {
+    val engine = remember { LensEngine() }
+    val scope = rememberCoroutineScope()
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val offset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    val iconSizePx = with(LocalDensity.current) { style.iconSize.toPx() }
+
+    Canvas(
+        modifier
+            .onSizeChanged { size = it }
+            .semantics { this.contentDescription = contentDescription }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragEnd = { scope.launch { offset.animateTo(Offset.Zero, spring()) } },
+                    onDragCancel = { scope.launch { offset.animateTo(Offset.Zero, spring()) } },
+                ) { change, drag ->
+                    change.consume()
+                    scope.launch { offset.snapTo(offset.value + drag) }
+                }
+            },
+    ) {
+        val center = Offset(this.size.width / 2f, this.size.height / 2f)
+        val touch = (center + offset.value).let {
+            Offset(it.x.coerceIn(0f, this.size.width), it.y.coerceIn(0f, this.size.height))
+        }
+        engine.compute(itemCount, size, LensInsets(), iconSizePx, touch, 1f, style)
+        val rects = engine.rects
+        for (i in 0 until itemCount) {
+            val o = i * 4
+            val radius = (rects[o + 2] - rects[o]) / 2f
+            drawCircle(color, radius, Offset(rects[o] + radius, rects[o + 1] + radius))
+        }
+    }
+}

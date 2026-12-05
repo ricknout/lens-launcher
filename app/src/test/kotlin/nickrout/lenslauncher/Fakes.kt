@@ -1,0 +1,92 @@
+package nickrout.lenslauncher
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Rect
+import android.os.Bundle
+import kotlinx.coroutines.flow.MutableStateFlow
+import nickrout.lenslauncher.data.apps.AppEntry
+import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.data.apps.AppRepository
+import nickrout.lenslauncher.data.apps.LauncherApp
+import nickrout.lenslauncher.data.iconpack.IconPack
+import nickrout.lenslauncher.data.iconpack.IconPackInfo
+import nickrout.lenslauncher.data.iconpack.IconPackRepository
+import nickrout.lenslauncher.data.launcher.AppLauncher
+import nickrout.lenslauncher.data.launcher.HomeRole
+import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.data.settings.SettingsRepository
+import android.content.Intent
+
+private val palette = intArrayOf(
+    0xFFE53935.toInt(), 0xFF8E24AA.toInt(), 0xFF3949AB.toInt(), 0xFF039BE5.toInt(),
+    0xFF00897B.toInt(), 0xFF7CB342.toInt(), 0xFFFDD835.toInt(), 0xFFFB8C00.toInt(),
+)
+
+/** A round, solid-colour icon so screenshots are deterministic. */
+fun fakeIcon(index: Int, size: Int = 96): Bitmap {
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette[index % palette.size] }
+    Canvas(bitmap).drawCircle(size / 2f, size / 2f, size / 2f, paint)
+    return bitmap
+}
+
+fun fakeApp(index: Int, label: String = "App $index", installTime: Long = 0): LauncherApp = LauncherApp(
+    key = AppKey("com.example.app$index", "com.example.app$index.Main", 0),
+    label = label,
+    installTime = installTime,
+    icon = fakeIcon(index),
+    dominantColor = palette[index % palette.size],
+)
+
+class FakeAppRepository(entries: List<AppEntry>? = null) : AppRepository {
+    override val apps = MutableStateFlow(entries)
+    val launches = mutableListOf<AppKey>()
+
+    override suspend fun setHidden(key: AppKey, hidden: Boolean) {
+        apps.value = apps.value?.map { if (it.app.key == key) it.copy(hidden = hidden) else it }
+    }
+
+    override suspend fun unhideAll() {
+        apps.value = apps.value?.map { it.copy(hidden = false) }
+    }
+
+    override suspend fun recordLaunch(key: AppKey) {
+        launches += key
+        apps.value = apps.value?.map { if (it.app.key == key) it.copy(openCount = it.openCount + 1) else it }
+    }
+}
+
+class FakeSettingsRepository(initial: LauncherSettings = LauncherSettings()) : SettingsRepository {
+    override val settings = MutableStateFlow(initial)
+
+    override suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
+        settings.value = transform(settings.value).normalized()
+    }
+}
+
+class FakeAppLauncher(var succeeds: Boolean = true) : AppLauncher {
+    val launched = mutableListOf<Pair<AppKey, Rect?>>()
+    val infoOpened = mutableListOf<AppKey>()
+    val uninstalled = mutableListOf<AppKey>()
+
+    override fun launch(key: AppKey, sourceBounds: Rect?, options: Bundle?): Boolean {
+        if (succeeds) launched += key to sourceBounds
+        return succeeds
+    }
+
+    override fun openAppInfo(key: AppKey): Boolean = infoOpened.add(key)
+
+    override fun uninstall(key: AppKey): Boolean = uninstalled.add(key)
+}
+
+class FakeHomeRole(var isDefault: Boolean = false) : HomeRole {
+    override fun isDefaultHome(): Boolean = isDefault
+    override fun requestIntent(): Intent = Intent("fake.REQUEST_HOME")
+}
+
+class FakeIconPackRepository(private val packs: List<IconPackInfo> = emptyList()) : IconPackRepository {
+    override suspend fun availablePacks(): List<IconPackInfo> = packs
+    override suspend fun load(packageName: String): IconPack? = null
+}

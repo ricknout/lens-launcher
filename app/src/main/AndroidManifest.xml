@@ -1,46 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    package="nickrout.lenslauncher">
-    
-    <uses-permission android:name="QUERY_ALL_PACKAGES" />
-
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
-        </intent>
-    </queries>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application
-        android:name=".LensLauncherApplication"
+        android:name=".LensApplication"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:enableOnBackInvokedCallback="true"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"
         android:label="@string/app_name"
-        android:largeHeap="true"
-        android:theme="@style/AppTheme"
-        android:supportsRtl="true">
+        android:roundIcon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Lens">
 
-        <meta-data
-            android:name="DATABASE"
-            android:value="app_persistent.db" />
-        <meta-data
-            android:name="VERSION"
-            android:value="7" />
-        <meta-data
-            android:name="QUERY_LOG"
-            android:value="false" />
-        <meta-data
-            android:name="DOMAIN_PACKAGE_NAME"
-            android:value="nickrout.lenslauncher.model" />
-
+        <!-- Component name kept from 3.x so the default-home choice survives upgrades. -->
         <activity
             android:name=".ui.HomeActivity"
+            android:clearTaskOnLaunch="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode|fontScale|colorMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
             android:launchMode="singleTask"
+            android:resumeWhilePausing="true"
             android:stateNotNeeded="true"
             android:taskAffinity=""
-            android:theme="@style/HomeTheme"
-            android:exported="true">
+            android:theme="@style/Theme.Lens.Home"
+            android:windowSoftInputMode="adjustPan">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
@@ -48,13 +33,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Component name kept from 3.x so existing app-drawer shortcuts keep working. -->
         <activity
             android:name=".ui.SettingsActivity"
-            android:launchMode="singleTask"
-            android:stateNotNeeded="true"
-            android:taskAffinity=""
-            android:theme="@style/AppTheme.NoActionBar"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -63,50 +46,6 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
-
-        <activity
-            android:name=".ui.AboutActivity"
-            android:label="@string/activity_title_about"
-            android:theme="@style/AppTheme.NoActionBar">
-        </activity>
-
-        <activity
-            android:name=".ui.FakeLauncherActivity"
-            android:enabled="false"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
-
-        <receiver
-            android:name=".background.BroadcastReceivers$AppsUpdatedReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.PACKAGE_ADDED" />
-                <action android:name="android.intent.action.PACKAGE_REMOVED" />
-                <action android:name="android.intent.action.PACKAGE_CHANGED" />
-                <action android:name="android.intent.action.PACKAGE_REPLACED" />
-                <data android:scheme="package" />
-            </intent-filter>
-        </receiver>
-
-        <receiver android:name=".background.BroadcastReceivers$AppsEditedReceiver">
-        </receiver>
-
-        <receiver android:name=".background.BroadcastReceivers$AppsVisibilityChangedReceiver">
-        </receiver>
-
-        <receiver android:name=".background.BroadcastReceivers$AppsLoadedReceiver">
-        </receiver>
-
-        <receiver android:name=".background.BroadcastReceivers$BackgroundChangedReceiver">
-        </receiver>
-
-        <receiver android:name=".background.BroadcastReceivers$NightModeReceiver">
-        </receiver>
 
     </application>
 

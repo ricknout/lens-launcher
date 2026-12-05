@@ -1,29 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shortcuts
-    xmlns:android="http://schemas.android.com/apk/res/android">
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
 
     <shortcut
-        android:shortcutId="settings"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_settings"
-        android:shortcutShortLabel="@string/activity_title_settings"
-        android:shortcutLongLabel="@string/activity_title_settings">
+        android:shortcutId="settings"
+        android:shortcutLongLabel="@string/shortcut_settings"
+        android:shortcutShortLabel="@string/shortcut_settings">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="nickrout.lenslauncher"
-            android:targetClass="nickrout.lenslauncher.ui.SettingsActivity" />
+            android:targetClass="nickrout.lenslauncher.ui.SettingsActivity"
+            android:targetPackage="nickrout.lenslauncher" />
     </shortcut>
 
     <shortcut
-        android:shortcutId="apps"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_apps"
-        android:shortcutShortLabel="@string/activity_title_apps"
-        android:shortcutLongLabel="@string/activity_title_apps">
+        android:shortcutId="apps"
+        android:shortcutLongLabel="@string/shortcut_apps"
+        android:shortcutShortLabel="@string/shortcut_apps">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="nickrout.lenslauncher"
-            android:targetClass="nickrout.lenslauncher.ui.HomeActivity" />
+            android:targetClass="nickrout.lenslauncher.ui.HomeActivity"
+            android:targetPackage="nickrout.lenslauncher" />
     </shortcut>
 
 </shortcuts>

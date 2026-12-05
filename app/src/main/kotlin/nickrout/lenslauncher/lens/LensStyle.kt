@@ -1,0 +1,43 @@
+package nickrout.lenslauncher.lens
+
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import nickrout.lenslauncher.data.settings.BackgroundMode
+import nickrout.lenslauncher.data.settings.LauncherSettings
+
+/** Everything the lens needs to draw, resolved from [LauncherSettings] and the current theme. */
+@Immutable
+data class LensStyle(
+    val iconSize: Dp = LauncherSettings.DEFAULT_ICON_SIZE_DP.dp,
+    val distortionFactor: Float = LauncherSettings.DEFAULT_DISTORTION_FACTOR,
+    val scaleFactor: Float = LauncherSettings.DEFAULT_SCALE_FACTOR,
+    val animationDurationMs: Int = LauncherSettings.DEFAULT_ANIMATION_DURATION_MS,
+    val showNameOnHover: Boolean = true,
+    val showNewAppTag: Boolean = true,
+    val showTouchSelection: Boolean = false,
+    val hapticOnHover: Boolean = false,
+    val hapticOnLaunch: Boolean = true,
+    val highlightColor: Color = Color(0xFFF50057),
+    /** Solid background, or null to show the wallpaper. */
+    val backgroundColor: Color? = null,
+)
+
+fun LauncherSettings.toLensStyle(colors: ColorScheme): LensStyle = LensStyle(
+    iconSize = iconSizeDp.dp,
+    distortionFactor = distortionFactor,
+    scaleFactor = scaleFactor,
+    animationDurationMs = animationDurationMs,
+    showNameOnHover = showNameOnHover,
+    showNewAppTag = showNewAppTag,
+    showTouchSelection = showTouchSelection,
+    hapticOnHover = hapticOnHover,
+    hapticOnLaunch = hapticOnLaunch,
+    highlightColor = highlightColor?.let(::Color) ?: colors.primary,
+    backgroundColor = when (background) {
+        BackgroundMode.WALLPAPER -> null
+        BackgroundMode.COLOR -> backgroundColor?.let(::Color) ?: colors.surfaceContainer
+    },
+)
