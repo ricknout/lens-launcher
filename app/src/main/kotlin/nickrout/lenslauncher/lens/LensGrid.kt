@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
@@ -56,6 +55,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.theme.BodyStyle
 
 /** One app as the lens draws it. */
 @Stable
@@ -141,9 +141,9 @@ fun LensGrid(
             }
     }
 
-    val labelStyle = TextStyle(
+    // The settings body style (Google Sans Flex, 18sp), white with a soft shadow to read over any wallpaper.
+    val labelStyle = BodyStyle.copy(
         color = Color.White,
-        fontSize = 14.sp,
         shadow = Shadow(
             color = Color(0x80000000),
             offset = Offset(1f, 1f) * density.density,
