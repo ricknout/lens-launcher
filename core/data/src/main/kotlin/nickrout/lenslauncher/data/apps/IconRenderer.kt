@@ -10,7 +10,7 @@ import android.graphics.drawable.Drawable
 import androidx.annotation.ColorInt
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
-import androidx.palette.graphics.Palette
+import androidx.core.graphics.scale
 import java.util.EnumMap
 import nickrout.lenslauncher.data.settings.IconShape
 
@@ -24,6 +24,8 @@ object IconRenderer {
 
     /** Launcher3 shrinks legacy (non-adaptive) icons to 70% and places them on a white shape. */
     private const val LEGACY_ICON_SCALE = 0.7f
+
+    private const val COLOR_SAMPLE_PX = 48
 
     private val basePaths = EnumMap<IconShape, Path>(IconShape::class.java)
 
@@ -71,10 +73,14 @@ object IconRenderer {
         bounds = oldBounds
     }
 
-    /** The most populous palette swatch, used for colour sorting. */
+    /** The colour [bitmap] reads as, used for colour sorting; see [IconColor]. */
     @ColorInt
     fun dominantColor(bitmap: Bitmap): Int {
-        val swatches = runCatching { Palette.from(bitmap).generate().swatches }.getOrDefault(emptyList())
-        return swatches.maxByOrNull { it.population }?.rgb ?: Color.BLACK
+        // A small sample is plenty to judge colour and keeps loading hundreds of icons cheap.
+        val sample = if (bitmap.width > COLOR_SAMPLE_PX) bitmap.scale(COLOR_SAMPLE_PX, COLOR_SAMPLE_PX) else bitmap
+        val pixels = IntArray(sample.width * sample.height)
+        sample.getPixels(pixels, 0, sample.width, 0, 0, sample.width, sample.height)
+        if (sample !== bitmap) sample.recycle()
+        return IconColor.of(pixels)
     }
 }

@@ -38,7 +38,6 @@ room {
 dependencies {
     api(project(":core:lens"))
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.palette)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

@@ -39,6 +39,29 @@ class AppSorterTest {
     @Test fun hueDescending() =
         assertThat(sorted(SortType.ICON_HUE_DESCENDING)).containsExactly("calculator", "Maps", "Browser").inOrder()
 
+    @Test fun hueAscending_neutralIconsLastFromLightToDark() {
+        val pink = AppEntry(testApp("Pink", color = 0xFFE91E63.toInt()))
+        val deepRed = AppEntry(testApp("Deep red", color = 0xFFD50032.toInt()))
+        val white = AppEntry(testApp("White", color = 0xFFF5F5F5.toInt()))
+        val black = AppEntry(testApp("Black", color = 0xFF111111.toInt()))
+        val gray = AppEntry(testApp("Gray", color = 0xFF888888.toInt()))
+        val sorted = AppSorter.sort(
+            listOf(black, maps, gray, pink, calc, white, browser, deepRed),
+            SortType.ICON_HUE_ASCENDING,
+        )
+        // Deep red (~346°) starts the wheel next to red; pink (~340°) ends it. Neutrals follow, light to dark.
+        assertThat(sorted.map { it.app.label })
+            .containsExactly("Deep red", "Browser", "Maps", "calculator", "Pink", "White", "Gray", "Black")
+            .inOrder()
+    }
+
+    @Test fun hueDescending_reversesTheWheelButKeepsNeutralsLast() {
+        val gray = AppEntry(testApp("Gray", color = 0xFF888888.toInt()))
+        assertThat(AppSorter.sort(all + gray, SortType.ICON_HUE_DESCENDING).map { it.app.label })
+            .containsExactly("calculator", "Maps", "Browser", "Gray")
+            .inOrder()
+    }
+
     @Test fun openCountMostFirst() =
         assertThat(sorted(SortType.OPEN_COUNT_MOST_FIRST)).containsExactly("Maps", "calculator", "Browser").inOrder()
 
