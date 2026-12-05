@@ -130,7 +130,7 @@ androidComponents {
 }
 
 aboutLibraries {
-    // Adds the bundled font, which isn't a Gradle dependency, to the open-source licences screen.
+    // Adds the bundled font, which isn't a Gradle dependency, to the open-source licenses screen.
     collect { configPath = rootProject.file("config/aboutlibraries") }
 }
 

@@ -17,9 +17,9 @@ import androidx.compose.ui.platform.LocalContext
 import nickrout.lenslauncher.data.settings.ThemeMode
 
 /**
- * The only three colours the app uses: [background], [primary] for text and icons that lead (very high contrast
+ * The only three colors the app uses: [background], [primary] for text and icons that lead (very high contrast
  * against the background), and [secondary] for text and icons that support (less contrast, still very readable).
- * Solid fills use [primary] or [secondary] with [background] as the content colour on top.
+ * Solid fills use [primary] or [secondary] with [background] as the content color on top.
  */
 @Immutable
 data class LensPalette(val background: Color, val primary: Color, val secondary: Color)
@@ -69,9 +69,9 @@ fun lensPalette(themeMode: ThemeMode, dynamicColor: Boolean): LensPalette {
 }
 
 /**
- * Every Material role mapped onto the three [LensPalette] colours, so stock components (switches, sliders,
- * dialogs, menus, snackbars) stay within them: surfaces and containers are the background, "on" colours and
- * outlines are primary or secondary, and filled containers carry the background as their content colour.
+ * Every Material role mapped onto the three [LensPalette] colors, so stock components (switches, sliders,
+ * dialogs, menus, snackbars) stay within them: surfaces and containers are the background, "on" colors and
+ * outlines are primary or secondary, and filled containers carry the background as their content color.
  */
 fun LensPalette.toColorScheme(dark: Boolean): ColorScheme {
     val b = background
@@ -93,7 +93,7 @@ fun LensPalette.toColorScheme(dark: Boolean): ColorScheme {
 }
 
 /**
- * Like the system Settings app, colours always follow the system palette (wallpaper or chosen colour style) on
+ * Like the system Settings app, colors always follow the system palette (wallpaper or chosen color style) on
  * Android 12+, falling back to Lens pink below that. [dynamicColor] exists only for deterministic tests.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

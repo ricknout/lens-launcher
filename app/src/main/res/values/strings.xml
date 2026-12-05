@@ -24,11 +24,11 @@
     <string name="category_apps">Apps</string>
     <string name="category_apps_summary">Hide apps and choose their order</string>
     <string name="category_appearance">Appearance</string>
-    <string name="category_appearance_summary">Theme, background, colours, icon shape</string>
+    <string name="category_appearance_summary">Theme, background, colors, icon shape</string>
     <string name="category_feedback">Feedback &amp; display</string>
     <string name="category_feedback_summary">Haptics, labels, new app tags</string>
     <string name="category_about">About</string>
-    <string name="category_about_summary">Version, credits, licences</string>
+    <string name="category_about_summary">Version, credits, licenses</string>
     <string name="reset_defaults">Reset to defaults</string>
     <string name="reset_done">Values reset to default</string>
 
@@ -59,26 +59,26 @@
     <string name="sort_label_descending">Name (Z–A)</string>
     <string name="sort_install_newest">Newest first</string>
     <string name="sort_install_oldest">Oldest first</string>
-    <string name="sort_hue_ascending">Icon colour (red to violet)</string>
-    <string name="sort_hue_descending">Icon colour (violet to red)</string>
+    <string name="sort_hue_ascending">Icon color (red to violet)</string>
+    <string name="sort_hue_descending">Icon color (violet to red)</string>
     <string name="sort_open_most">Most opened</string>
     <string name="sort_open_least">Least opened</string>
 
     <!-- Appearance -->
     <string name="group_theme">Theme</string>
     <string name="group_lens_colors">Home screen</string>
-    <string name="about_licenses">Open-source licences</string>
+    <string name="about_licenses">Open-source licenses</string>
     <string name="setting_theme">Theme</string>
     <string name="setting_wallpaper_style">Wallpaper &amp; style</string>
-    <string name="setting_wallpaper_style_summary">Wallpaper and system colours</string>
+    <string name="setting_wallpaper_style_summary">Wallpaper and system colors</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
     <string name="setting_background">Background</string>
     <string name="background_wallpaper">Wallpaper</string>
-    <string name="background_color">Colour</string>
-    <string name="setting_background_color">Background colour</string>
-    <string name="setting_highlight_color">Highlight colour</string>
+    <string name="background_color">Color</string>
+    <string name="setting_background_color">Background color</string>
+    <string name="setting_highlight_color">Highlight color</string>
     <string name="color_match_theme">Match theme</string>
     <string name="color_custom">Custom</string>
     <string name="color_hue">Hue</string>

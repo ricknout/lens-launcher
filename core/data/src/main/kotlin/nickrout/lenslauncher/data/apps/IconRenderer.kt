@@ -18,7 +18,7 @@ import nickrout.lenslauncher.data.settings.IconShape
 object IconRenderer {
 
     /**
-     * Adaptive icon layers are 108 units with the visible 72-unit mask centred, so each layer extends a quarter
+     * Adaptive icon layers are 108 units with the visible 72-unit mask centered, so each layer extends a quarter
      * of the icon size beyond every edge.
      */
     private const val ADAPTIVE_LAYER_INSET = 0.25f
@@ -42,7 +42,7 @@ object IconRenderer {
     /**
      * Keeps [path]'s outline inside the viewport. Some Launcher3 paths spill past it (the seven-sided cookie
      * spans about -1.3 to 97.4 vertically), which flattens the overhanging edge when an icon is masked into a
-     * bitmap of the viewport's size. Those are centred, and shrunk only if too big to fit; paths already inside
+     * bitmap of the viewport's size. Those are centered, and shrunk only if too big to fit; paths already inside
      * keep Launcher3's size and margins.
      */
     private fun fitToViewport(path: Path): Path {
@@ -99,10 +99,10 @@ object IconRenderer {
         bounds = oldBounds
     }
 
-    /** The colour [bitmap] reads as, used for colour sorting; see [IconColor]. */
+    /** The color [bitmap] reads as, used for color sorting; see [IconColor]. */
     @ColorInt
     fun dominantColor(bitmap: Bitmap): Int {
-        // A small sample is plenty to judge colour and keeps loading hundreds of icons cheap.
+        // A small sample is plenty to judge color and keeps loading hundreds of icons cheap.
         val sample = if (bitmap.width > COLOR_SAMPLE_PX) bitmap.scale(COLOR_SAMPLE_PX, COLOR_SAMPLE_PX) else bitmap
         val pixels = IntArray(sample.width * sample.height)
         sample.getPixels(pixels, 0, sample.width, 0, 0, sample.width, sample.height)

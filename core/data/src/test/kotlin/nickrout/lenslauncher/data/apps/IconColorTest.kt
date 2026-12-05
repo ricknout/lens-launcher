@@ -13,27 +13,27 @@ class IconColorTest {
     private val blue = 0xFF1E88E5.toInt()
     private val gray = 0xFF9E9E9E.toInt()
 
-    /** A 100-pixel icon made of [parts], each a colour and its pixel count. */
+    /** A 100-pixel icon made of [parts], each a color and its pixel count. */
     private fun icon(vararg parts: Pair<Int, Int>): IntArray =
         parts.flatMap { (color, count) -> List(count) { color } }.toIntArray()
 
     private fun hueOf(vararg parts: Pair<Int, Int>) = IconColor.hue(IconColor.of(icon(*parts)))
 
     @Test
-    fun solidColour_isThatHue() {
+    fun solidColor_isThatHue() {
         assertThat(hueOf(red to 100)).isWithin(3f).of(IconColor.hue(red))
         assertThat(hueOf(blue to 100)).isWithin(3f).of(IconColor.hue(blue))
     }
 
     @Test
-    fun colouredGlyphOnWhite_readsAsTheGlyphColour() {
+    fun coloredGlyphOnWhite_readsAsTheGlyphColor() {
         assertThat(IconColor.isNeutral(IconColor.of(icon(white to 85, green to 15)))).isFalse()
         assertThat(hueOf(white to 85, green to 15)).isWithin(3f).of(IconColor.hue(green))
     }
 
     @Test
-    fun strongestColourWins_overMoreNumerousMutedPixels() {
-        val mutedBlue = 0xFF7F8A99.toInt() // grey-blue, chroma ~0.1, below the pixel threshold
+    fun strongestColorWins_overMoreNumerousMutedPixels() {
+        val mutedBlue = 0xFF7F8A99.toInt() // gray-blue, chroma ~0.1, below the pixel threshold
         assertThat(hueOf(mutedBlue to 70, red to 30)).isWithin(3f).of(IconColor.hue(red))
     }
 
@@ -47,7 +47,7 @@ class IconColorTest {
     }
 
     @Test
-    fun blackWhiteAndGreyIcons_areNeutral_withTheirLightness() {
+    fun blackWhiteAndGrayIcons_areNeutral_withTheirLightness() {
         val blackIcon = IconColor.of(icon(black to 90, white to 10))
         val whiteIcon = IconColor.of(icon(white to 90, black to 10))
         assertThat(IconColor.isNeutral(blackIcon)).isTrue()
@@ -57,7 +57,7 @@ class IconColorTest {
     }
 
     @Test
-    fun aTinyAccent_doesNotMakeAnIconColourful() {
+    fun aTinyAccent_doesNotMakeAnIconColorful() {
         assertThat(IconColor.isNeutral(IconColor.of(icon(white to 98, red to 2)))).isTrue()
     }
 

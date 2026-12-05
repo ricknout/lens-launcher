@@ -44,7 +44,7 @@ import nickrout.lenslauncher.data.settings.IconShape
 private val OPTION_SIZE = 64.dp
 private val SHAPE_SIZE = 48.dp
 
-/** [IconShape] as a Compose [Shape], centred in the largest square that fits. */
+/** [IconShape] as a Compose [Shape], centered in the largest square that fits. */
 fun IconShape.toComposeShape(): Shape = GenericShape { size, _ ->
     val side = min(size.width, size.height)
     val offset = Offset((size.width - side) / 2, (size.height - side) / 2)

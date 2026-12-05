@@ -79,7 +79,7 @@ Commit the generated profile so it ships with release builds.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | Pull requests, pushes to `master` | Formatting, lint, unit and screenshot tests, debug and release builds. Instrumented tests run on `master` and on PRs labelled `run-instrumented` |
+| `ci.yml` | Pull requests, pushes to `master` | Formatting, lint, unit and screenshot tests, debug and release builds. Instrumented tests run on `master` and on PRs labeled `run-instrumented` |
 | `release.yml` | CI succeeds on `master` | Builds a signed App Bundle and uploads it to the Play **internal** track (versionCode `1000 + run number`) |
 | `promote.yml` | Tag `vX.Y.Z` pushed | Promotes the latest internal release to **production** as a 10% staged rollout and creates a GitHub release |
 
@@ -87,7 +87,7 @@ Release notes come from `app/src/main/play/release-notes/en-US/default.txt`.
 
 ### One-time setup
 
-1. Enrol the app in Play App Signing and create an upload key.
+1. Enroll the app in Play App Signing and create an upload key.
 2. Create a Google Cloud service account, enable the Google Play Android Developer API, and invite the account
    in Play Console with permission to release to testing tracks and production.
 3. Create the GitHub environments `play-internal` and `play-production` (add required reviewers to

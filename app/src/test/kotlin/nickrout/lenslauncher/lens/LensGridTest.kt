@@ -62,7 +62,7 @@ class LensGridTest {
         }
     }
 
-    /** Centre of [index] at rest, in px, from the same engine the composable uses. */
+    /** Center of [index] at rest, in px, from the same engine the composable uses. */
     private fun restingCenter(index: Int): Offset {
         val engine = LensEngine()
         val density = compose.density.density

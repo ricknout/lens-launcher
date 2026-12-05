@@ -12,7 +12,7 @@ const val LENS_DAMPING_RATIO = Spring.DampingRatioLowBouncy
 
 /**
  * For the lens growing in place on the home screen: about 16% overshoot. An overshoot is a fraction of the distance
- * travelled. In the preview the lens glides back to the centre, so 3% of that glide moves nearby icons by tens of
+ * traveled. In the preview the lens glides back to the center, so 3% of that glide moves nearby icons by tens of
  * pixels. Growing in place, icons travel only their own shift, so 3% would be 2 or 3 px. Since the growth is
  * animated by visible movement (see [LensEngine.compute]), this ratio's overshoot shows in full.
  */

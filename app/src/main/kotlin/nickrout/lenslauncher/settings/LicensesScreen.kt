@@ -34,7 +34,7 @@ import nickrout.lenslauncher.settings.components.SettingRow
 
 /**
  * Every bundled library, laid out like the other settings pages: the page title, then one row per library with
- * its name, authors and version, and its licences as secondary pills. Tapping a row shows its licence text.
+ * its name, authors and version, and its licenses as secondary pills. Tapping a row shows its license text.
  */
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {

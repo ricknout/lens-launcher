@@ -6,24 +6,24 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The colour an icon reads as, for colour sorting.
+ * The color an icon reads as, for color sorting.
  *
- * Every visible pixel votes for its hue, weighted by how colourful it is, so a coloured glyph on a white background
- * reads as its glyph colour and greys or anti-aliasing barely count. Icons with too little colour are neutral and
- * are represented by a grey of their average lightness.
+ * Every visible pixel votes for its hue, weighted by how colorful it is, so a colored glyph on a white background
+ * reads as its glyph color and grays or anti-aliasing barely count. Icons with too little color are neutral and
+ * are represented by a gray of their average lightness.
  */
 object IconColor {
 
-    /** Pixels less colourful than this (HSV chroma, 0..1) are treated as neutral. */
+    /** Pixels less colorful than this (HSV chroma, 0..1) are treated as neutral. */
     private const val MIN_PIXEL_CHROMA = 0.15f
 
-    /** Below this much colour weight per visible pixel the icon as a whole is neutral (~5% strongly coloured). */
+    /** Below this much color weight per visible pixel the icon as a whole is neutral (~5% strongly colored). */
     private const val MIN_ICON_CHROMA = 0.04f
 
     private const val BIN_COUNT = 24
     private const val BIN_DEGREES = 360f / BIN_COUNT
 
-    /** The representative ARGB colour of [pixels] (ARGB ints, e.g. from `Bitmap.getPixels`). */
+    /** The representative ARGB color of [pixels] (ARGB ints, e.g. from `Bitmap.getPixels`). */
     fun of(pixels: IntArray): Int {
         val weight = FloatArray(BIN_COUNT)
         val x = FloatArray(BIN_COUNT)
@@ -55,7 +55,7 @@ object IconColor {
         if (visible == 0) return gray(0.5f)
         if (weight.sum() / visible < MIN_ICON_CHROMA) return gray(lightness / visible)
 
-        // The strongest hue band, smoothed over its neighbours so gradients aren't split across bins.
+        // The strongest hue band, smoothed over its neighbors so gradients aren't split across bins.
         val peak = (0 until BIN_COUNT).maxBy {
             weight[it] + weight[(it + 1) % BIN_COUNT] +
                 weight[(it - 1 + BIN_COUNT) % BIN_COUNT]
@@ -71,7 +71,7 @@ object IconColor {
         )
     }
 
-    /** True when [color] is a neutral (grey) representative colour rather than a hue. */
+    /** True when [color] is a neutral (gray) representative color rather than a hue. */
     fun isNeutral(color: Int): Boolean {
         val r = color shr 16 and 0xFF
         val g = color shr 8 and 0xFF

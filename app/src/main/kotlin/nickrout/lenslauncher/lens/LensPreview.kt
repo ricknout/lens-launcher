@@ -27,7 +27,7 @@ import nickrout.lenslauncher.data.settings.IconShape
 
 /**
  * A live preview of the lens over [itemCount] items in the chosen icon shape, with the lens fully raised. The lens rests in the
- * centre and follows a drag, springing back on release.
+ * center and follows a drag, springing back on release.
  */
 @Composable
 fun LensPreview(

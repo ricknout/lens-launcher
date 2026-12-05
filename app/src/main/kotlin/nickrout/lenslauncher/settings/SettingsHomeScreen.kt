@@ -108,7 +108,7 @@ private fun DefaultHomePrompt(onSetDefaultHome: () -> Unit) {
 }
 
 /**
- * The Lens Launcher logo, from the launcher icon's foreground, as a glyph in the current content colour. The
+ * The Lens Launcher logo, from the launcher icon's foreground, as a glyph in the current content color. The
  * logo spans 45 of the drawable's 108 units, so it's drawn at 48dp for the logo to fill the 20dp a symbol's
  * artwork does.
  */

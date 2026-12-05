@@ -21,7 +21,7 @@ object AppSorter {
     }
 
     /**
-     * Colourful icons around the colour wheel, then neutral (black, white and grey) icons from light to dark.
+     * Colorful icons around the color wheel, then neutral (black, white and gray) icons from light to dark.
      * The wheel starts just before red so deep reds and pinks either side of 0° stay together.
      */
     private fun colorOrder(reverseHues: Boolean): Comparator<AppEntry> {

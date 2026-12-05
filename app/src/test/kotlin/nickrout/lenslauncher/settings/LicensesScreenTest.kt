@@ -10,7 +10,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Kept in its own class: the licence list's background load is sensitive to state left by other tests. */
+/** Kept in its own class: the license list's background load is sensitive to state left by other tests. */
 @RunWith(AndroidJUnit4::class)
 class LicensesScreenTest {
 

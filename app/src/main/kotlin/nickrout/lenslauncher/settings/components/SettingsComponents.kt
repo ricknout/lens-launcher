@@ -105,7 +105,7 @@ private val RowPadding = 16.dp
 private val IconSize = 24.dp
 private val IconGap = 16.dp
 
-/** A Material Symbol (Outlined, weight 400) from res/drawable, tinted with the current content colour. */
+/** A Material Symbol (Outlined, weight 400) from res/drawable, tinted with the current content color. */
 @Composable
 fun Symbol(
     @DrawableRes id: Int,
@@ -176,7 +176,7 @@ fun SettingsScaffold(
 }
 
 /**
- * The top bar: background colour, no title until [showTitle], and its edge icons inset onto the page margin
+ * The top bar: background color, no title until [showTitle], and its edge icons inset onto the page margin
  * (the bar's own 4dp inset plus a 48dp button's 12dp padding, plus 8dp).
  */
 @Composable
@@ -231,7 +231,7 @@ private class StretchWhenContentFits(private val listState: LazyListState, priva
     }
 }
 
-/** A heading above a group of rows, in the secondary colour after a generous gap. */
+/** A heading above a group of rows, in the secondary color after a generous gap. */
 fun LazyListScope.groupHeader(title: String) {
     item(key = "header-$title") {
         Text(
@@ -321,7 +321,7 @@ fun SwitchItem(
 }
 
 /**
- * A switch in the three colours: on is a solid primary track with a background thumb; off is the background with
+ * A switch in the three colors: on is a solid primary track with a background thumb; off is the background with
  * a 2dp secondary outline and thumb.
  */
 @Composable
@@ -408,7 +408,7 @@ fun lensSliderColors(): SliderColors {
 
 /**
  * Pill toggle buttons for choosing one of a few options: the selected one filled with primary, the others with
- * secondary, each with the background colour on top.
+ * secondary, each with the background color on top.
  */
 @Composable
 fun <T> ChoiceItem(
@@ -449,7 +449,7 @@ fun <T> ChoiceItem(
 private fun lowContrast(color: Color, background: Color) = abs(color.luminance() - background.luminance()) < 0.08f
 
 /**
- * A colour shown as a filled circle. A colour that would vanish against the background is shown as a 2dp
+ * A color shown as a filled circle. A color that would vanish against the background is shown as a 2dp
  * secondary ring instead.
  */
 @Composable
@@ -473,7 +473,7 @@ val SwatchColors: List<Color> = listOf(
 ).map { Color(it) }
 
 /**
- * Picks a colour from a swatch grid or a custom hue, or "match theme" (null).
+ * Picks a color from a swatch grid or a custom hue, or "match theme" (null).
  * [onConfirm] receives an ARGB int or null.
  */
 @Composable
@@ -551,7 +551,7 @@ fun ColorPickerDialog(
 }
 
 /**
- * A swatch in a 40dp target. Selection is a 2dp primary ring around it, separate from the fill; a colour that
+ * A swatch in a 40dp target. Selection is a 2dp primary ring around it, separate from the fill; a color that
  * would vanish against the background is outlined in secondary instead of filled.
  */
 @Composable

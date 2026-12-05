@@ -16,8 +16,8 @@ class LensLayout {
     /**
      * @param viewWidth full width of the drawing surface, used as the lens boundary
      * @param viewHeight full height of the drawing surface, used as the lens boundary
-     * @param touchX lens centre, or a negative value when there is no lens
-     * @param touchY lens centre, or a negative value when there is no lens
+     * @param touchX lens center, or a negative value when there is no lens
+     * @param touchY lens center, or a negative value when there is no lens
      * @param multiplier lens strength from 0 (no lens) to 1 (fully shown)
      * @return index of the item under the touch point, or -1 when there is none
      */

@@ -8,7 +8,7 @@ import android.content.pm.PackageManager
 
 /**
  * Opens the system's wallpaper and style picker (Pixel's Wallpaper & style, or the device maker's equivalent),
- * where the wallpaper and the system colours that the app's palette follows are chosen.
+ * where the wallpaper and the system colors that the app's palette follows are chosen.
  *
  * Several apps handle [Intent.ACTION_SET_WALLPAPER] (Photos, the live wallpaper list, the picker itself), so a
  * plain intent would show a chooser. Launchers target the system picker instead; there's no public API naming

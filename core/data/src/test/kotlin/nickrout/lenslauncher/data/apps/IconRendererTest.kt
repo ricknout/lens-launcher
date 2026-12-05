@@ -25,7 +25,7 @@ class IconRendererTest {
             val bitmap = IconRenderer.renderShaped(icon, size, shape)
             val filled = (0 until size).flatMap { x -> (0 until size).map { y -> x to y } }
                 .filter { (x, y) -> Color.alpha(bitmap.getPixel(x, y)) > 0 }
-            assertWithMessage("$shape centre").that(bitmap.getPixel(50, 50)).isEqualTo(Color.RED)
+            assertWithMessage("$shape center").that(bitmap.getPixel(50, 50)).isEqualTo(Color.RED)
             assertWithMessage("$shape width").that(filled.maxOf { it.first } - filled.minOf { it.first })
                 .isAtLeast(size - 4)
             assertWithMessage("$shape height").that(filled.maxOf { it.second } - filled.minOf { it.second })
@@ -61,7 +61,7 @@ class IconRendererTest {
 
     @Test
     fun adaptiveIcon_layersBleedBeyondTheMask() {
-        // The foreground is drawn at 150% of the icon size, so a centred foreground fills the visible shape.
+        // The foreground is drawn at 150% of the icon size, so a centered foreground fills the visible shape.
         val icon = AdaptiveIconDrawable(ColorDrawable(Color.BLUE), ColorDrawable(Color.GREEN))
         val bitmap = IconRenderer.renderShaped(icon, size, IconShape.SQUARE)
         assertThat(bitmap.getPixel(10, 50)).isEqualTo(Color.GREEN)

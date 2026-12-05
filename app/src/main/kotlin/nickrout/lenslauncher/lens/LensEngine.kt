@@ -7,7 +7,7 @@ import androidx.compose.ui.unit.IntSize
 /** Insets, in pixels, that the grid keeps clear of. */
 data class LensInsets(val left: Float = 0f, val top: Float = 0f, val right: Float = 0f, val bottom: Float = 0f)
 
-/** Memoises the grid and runs [LensLayout] for one surface. Not thread-safe; use from the UI thread. */
+/** Memoizes the grid and runs [LensLayout] for one surface. Not thread-safe; use from the UI thread. */
 class LensEngine {
 
     private val layout = LensLayout()

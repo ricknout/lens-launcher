@@ -18,8 +18,8 @@ enum class SortType {
 }
 
 /**
- * Every user-facing setting. Colours set to null follow the current Material theme
- * (dynamic colour where available).
+ * Every user-facing setting. Colors set to null follow the current Material theme
+ * (dynamic color where available).
  */
 data class LauncherSettings(
     val iconSizeDp: Float = DEFAULT_ICON_SIZE_DP,

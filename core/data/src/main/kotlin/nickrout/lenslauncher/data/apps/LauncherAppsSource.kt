@@ -122,7 +122,7 @@ class LauncherAppsSource @Inject constructor(
     }
 
     companion object {
-        /** Icons are rasterised once at this size; large enough for a magnified lens without excess memory. */
+        /** Icons are rasterized once at this size; large enough for a magnified lens without excess memory. */
         const val ICON_SIZE_DP = 72
         const val MAX_ICON_PX = 256
 

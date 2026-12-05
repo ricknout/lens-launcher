@@ -27,7 +27,7 @@ private val palette = intArrayOf(
     0xFFFB8C00.toInt(),
 )
 
-/** A round, solid-colour icon so screenshots are deterministic. */
+/** A round, solid-color icon so screenshots are deterministic. */
 fun fakeIcon(index: Int, size: Int = 96): Bitmap {
     val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette[index % palette.size] }

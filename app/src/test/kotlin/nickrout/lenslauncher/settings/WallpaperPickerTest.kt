@@ -50,7 +50,7 @@ class WallpaperPickerTest {
     }
 
     @Test
-    fun noRecognisablePicker_fallsBackToTheChooser() {
+    fun noRecognizablePicker_fallsBackToTheChooser() {
         addHandler("com.example.wallpapers", "PickActivity", system = false)
         addHandler("com.google.android.apps.photos", "SetWallpaperActivity", system = true)
 
