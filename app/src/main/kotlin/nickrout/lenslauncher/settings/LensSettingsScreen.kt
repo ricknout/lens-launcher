@@ -55,13 +55,14 @@ fun LensSettingsScreen(
         item(key = "preview") {
             Card(
                 shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                // A light card with dark dots in light theme and the reverse in dark, a step up from the page and rows, with
+                // the dots in primary to stay on brand (5.2:1 light, 7.2:1 dark in the fallback scheme).
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             ) {
                 LensPreview(
                     style = draft.toLensStyle(MaterialTheme.colorScheme),
-                    // onPrimaryContainer is the role Material designs to contrast with primaryContainer; primary isn't.
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.primary,
                     contentDescription = stringResource(R.string.lens_preview_description),
                     modifier = Modifier.fillMaxWidth().height(320.dp),
                 )
