@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Info
@@ -24,10 +25,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -70,7 +69,7 @@ fun SettingsHomeScreen(
             R.string.category_apps,
             R.string.category_apps_summary,
             Icons.Rounded.Apps,
-            MaterialShapes.Clover4Leaf.toShape(),
+            CircleShape,
             colors.tertiaryContainer,
             colors.onTertiaryContainer,
         ),
@@ -79,7 +78,7 @@ fun SettingsHomeScreen(
             R.string.category_appearance,
             R.string.category_appearance_summary,
             Icons.Rounded.Palette,
-            MaterialShapes.Cookie9Sided.toShape(),
+            CircleShape,
             colors.primaryContainer,
             colors.onPrimaryContainer,
         ),
@@ -88,7 +87,7 @@ fun SettingsHomeScreen(
             R.string.category_feedback,
             R.string.category_feedback_summary,
             Icons.Rounded.Vibration,
-            MaterialShapes.SoftBurst.toShape(),
+            CircleShape,
             colors.secondaryContainer,
             colors.onSecondaryContainer,
         ),
@@ -97,7 +96,7 @@ fun SettingsHomeScreen(
             R.string.category_about,
             R.string.category_about_summary,
             Icons.Rounded.Info,
-            MaterialShapes.Cookie6Sided.toShape(),
+            CircleShape,
             colors.tertiaryContainer,
             colors.onTertiaryContainer,
         ),
@@ -136,8 +135,8 @@ fun SettingsHomeScreen(
 }
 
 /**
- * A category row. Each gets its own Expressive shape and tonal colour; the lens category's badge is drawn in
- * the chosen icon shape, filled with the primary colour.
+ * A category row, with its icon on a tonal circle. The lens category's badge is drawn in the chosen icon shape,
+ * filled with the primary colour.
  */
 private data class Category(
     val route: Any,

@@ -289,8 +289,7 @@ private fun ValuePill(text: String) {
 }
 
 /**
- * A leading icon on a tonal [shape], like the coloured icons in Pixel's Settings, but in Material 3 Expressive
- * shapes for some personality.
+ * A leading icon on a tonal [shape], like the coloured icons in Pixel's Settings.
  */
 @Composable
 fun ShapeBadge(
