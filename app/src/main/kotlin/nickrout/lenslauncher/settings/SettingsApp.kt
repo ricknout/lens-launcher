@@ -11,6 +11,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import nickrout.lenslauncher.data.settings.IconShape
 
 /**
  * Settings navigation. [settingsViewModel] is the activity-scoped instance that also drives the theme, so
@@ -47,6 +48,7 @@ fun SettingsApp(
                     onSetDefaultHome = onSetDefaultHome,
                     onShowApps = onShowApps,
                     onNavigate = { backStack.add(it as NavKey) },
+                    iconShape = settings?.iconShape ?: IconShape.CIRCLE,
                 )
             }
             entry<LensRoute> {

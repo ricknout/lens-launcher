@@ -2,14 +2,16 @@
 
 package nickrout.lenslauncher.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Lens
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material3.Button
@@ -18,16 +20,20 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.SettingsScaffold
+import nickrout.lenslauncher.settings.components.toComposeShape
 
 @Composable
 fun SettingsHomeScreen(
@@ -35,6 +41,7 @@ fun SettingsHomeScreen(
     onSetDefaultHome: () -> Unit,
     onShowApps: () -> Unit,
     onNavigate: (Any) -> Unit,
+    iconShape: IconShape = IconShape.CIRCLE,
 ) {
     SettingsScaffold(
         title = stringResource(R.string.settings_title),
@@ -63,7 +70,7 @@ fun SettingsHomeScreen(
             }
         }
         val categories = listOf(
-            Category(LensRoute, R.string.category_lens, R.string.category_lens_summary, Icons.Rounded.Lens),
+            Category(LensRoute, R.string.category_lens, R.string.category_lens_summary, icon = null),
             Category(AppsRoute, R.string.category_apps, R.string.category_apps_summary, Icons.Rounded.Apps),
             Category(
                 AppearanceRoute,
@@ -84,7 +91,13 @@ fun SettingsHomeScreen(
                 NavigationItem(
                     title = stringResource(category.title),
                     summary = stringResource(category.summary),
-                    leading = { Icon(category.icon, contentDescription = null) },
+                    leading = {
+                        if (category.icon != null) {
+                            Icon(category.icon, contentDescription = null)
+                        } else {
+                            ShapeIcon(iconShape)
+                        }
+                    },
                     index = index,
                     count = categories.size,
                     onClick = { onNavigate(category.route) },
@@ -94,4 +107,12 @@ fun SettingsHomeScreen(
     }
 }
 
-private data class Category(val route: Any, val title: Int, val summary: Int, val icon: ImageVector)
+/** The lens category's icon is drawn in the chosen icon shape. */
+private data class Category(val route: Any, val title: Int, val summary: Int, val icon: ImageVector?)
+
+/** [shape] filled like a 24dp Material icon, whose filled shapes sit inside a 2dp margin. */
+@Composable
+private fun ShapeIcon(shape: IconShape) {
+    val composeShape = remember(shape) { shape.toComposeShape() }
+    Box(Modifier.size(24.dp).padding(2.dp).background(LocalContentColor.current, composeShape))
+}
