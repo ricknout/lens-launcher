@@ -12,7 +12,6 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lens
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Vibration
-import androidx.compose.material.icons.rounded.ViewModule
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,7 +41,7 @@ fun SettingsHomeScreen(
         onBack = null,
         actions = {
             IconButton(onClick = onShowApps) {
-                Icon(Icons.Rounded.ViewModule, contentDescription = stringResource(R.string.show_apps))
+                Icon(Icons.Rounded.Apps, contentDescription = stringResource(R.string.show_apps))
             }
         },
     ) {
