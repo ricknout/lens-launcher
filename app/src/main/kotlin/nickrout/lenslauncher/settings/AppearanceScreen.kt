@@ -78,6 +78,13 @@ fun AppearanceScreen(
         }
 
         groupHeader(homeHeader)
+        item(key = "icon-shape") {
+            IconShapeItem(
+                title = stringResource(R.string.setting_icon_shape),
+                selected = settings.iconShape,
+                onSelect = { shape -> onUpdate { it.copy(iconShape = shape) } },
+            )
+        }
         item(key = "background") {
             ChoiceItem(
                 title = stringResource(R.string.setting_background),
@@ -101,13 +108,6 @@ fun AppearanceScreen(
                 summary = if (settings.highlightColor == null) matchTheme else null,
                 trailing = { ColorSwatch(settings.highlightColor?.let(::Color) ?: colors.secondary) },
                 onClick = { colorTarget = ColorTarget.HIGHLIGHT },
-            )
-        }
-        item(key = "icon-shape") {
-            IconShapeItem(
-                title = stringResource(R.string.setting_icon_shape),
-                selected = settings.iconShape,
-                onSelect = { shape -> onUpdate { it.copy(iconShape = shape) } },
             )
         }
     }
