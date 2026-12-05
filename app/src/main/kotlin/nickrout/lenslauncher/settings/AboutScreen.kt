@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.settings
 
+import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.Symbol
+import nickrout.lenslauncher.settings.components.SymbolButton
 
 private const val PAPER_URL = "https://drive.google.com/file/d/0B6Nqy9y098RLa2pqNVFUcUhIZXM/view"
 private const val SOURCE_URL = "https://github.com/nicholasrout/lens-launcher"
@@ -35,13 +37,24 @@ private const val PLAY_URL = "https://play.google.com/store/apps/details?id=nick
 fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     val colors = MaterialTheme.colorScheme
-    SettingsScaffold(title = stringResource(R.string.category_about), onBack = onBack) {
+    val context = LocalContext.current
+    val shareText = stringResource(R.string.about_share_text, PLAY_URL)
+    val shareTitle = stringResource(R.string.about_share)
+    SettingsScaffold(
+        title = stringResource(R.string.category_about),
+        onBack = onBack,
+        actions = {
+            SymbolButton(R.drawable.ic_share, shareTitle, onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText)
+                context.startActivity(Intent.createChooser(send, null))
+            })
+        },
+    ) {
         item(key = "header") {
             Column(
                 verticalArrangement = Arrangement.spacedBy(GridUnit * 2),
                 modifier = Modifier.fillMaxWidth().padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 3),
             ) {
-                val context = LocalContext.current
                 val iconSize = GridUnit * 12
                 val iconPx = with(LocalDensity.current) { iconSize.roundToPx() }
                 // Always round, masked the same way app icons are in the lens.

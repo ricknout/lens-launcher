@@ -109,4 +109,6 @@
     <string name="about_source">Source code on GitHub</string>
     <string name="about_rate">Rate on Google Play</string>
     <string name="about_paper">Read the paper</string>
+    <string name="about_share">Share</string>
+    <string name="about_share_text">Check out Lens Launcher - A unique, efficient way to browse and launch your apps.\n%1$s</string>
 </resources>
