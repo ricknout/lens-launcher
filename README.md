@@ -35,7 +35,7 @@ minSdk 26, targetSdk 37. Dependencies are managed in `gradle/libs.versions.toml`
 
 ## Building
 
-Requirements: JDK 21 and the Android SDK (Android Studio is the easiest way to get both).
+Requirements: the Android SDK (via Android Studio). Gradle runs on Java 21, pinned in `gradle/gradle-daemon-jvm.properties`, and downloads it if it is not installed.
 
 ```bash
 ./gradlew :app:installDebug        # build and install a debug build
