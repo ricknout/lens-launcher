@@ -18,6 +18,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import java.util.Locale
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.LauncherSettings
@@ -25,8 +27,6 @@ import nickrout.lenslauncher.lens.LensPreview
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SliderItem
-import java.util.Locale
-import kotlin.math.roundToInt
 
 @Composable
 fun LensSettingsScreen(

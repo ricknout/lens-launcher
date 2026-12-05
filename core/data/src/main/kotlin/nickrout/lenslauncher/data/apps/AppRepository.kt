@@ -1,5 +1,8 @@
 package nickrout.lenslauncher.data.apps
 
+import java.time.Clock
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
@@ -13,9 +16,6 @@ import kotlinx.coroutines.flow.stateIn
 import nickrout.lenslauncher.data.db.AppPrefsDao
 import nickrout.lenslauncher.data.di.ApplicationScope
 import nickrout.lenslauncher.data.settings.SettingsRepository
-import java.time.Clock
-import javax.inject.Inject
-import javax.inject.Singleton
 
 interface AppRepository {
 

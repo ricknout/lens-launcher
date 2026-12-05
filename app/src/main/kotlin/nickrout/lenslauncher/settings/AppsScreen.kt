@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -103,7 +104,7 @@ fun AppsScreen(
                 Spacer(Modifier.weight(1f))
                 if (state.hiddenCount > 0) {
                     Text(
-                        stringResource(R.string.hidden_count, state.hiddenCount),
+                        pluralStringResource(R.plurals.hidden_count, state.hiddenCount, state.hiddenCount),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -136,7 +137,9 @@ private fun SortChip(sortType: SortType, onChange: (SortType) -> Unit) {
         AssistChip(
             onClick = { expanded = true },
             label = { Text(stringResource(sortType.labelRes)) },
-            leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = stringResource(R.string.sort_by)) },
+            leadingIcon = {
+                Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = stringResource(R.string.sort_by))
+            },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             SortType.entries.forEach { type ->

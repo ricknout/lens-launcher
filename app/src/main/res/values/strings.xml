@@ -5,7 +5,6 @@
     <!-- Home -->
     <string name="loading_apps">Loading apps</string>
     <string name="error_app_not_found">App not found</string>
-    <string name="home_apps_description">%1$d apps</string>
 
     <!-- Shortcuts -->
     <string name="shortcut_settings">Settings</string>
@@ -44,7 +43,10 @@
     <!-- Apps -->
     <string name="search_apps">Search apps</string>
     <string name="sort_by">Sort by</string>
-    <string name="hidden_count">%1$d hidden</string>
+    <plurals name="hidden_count">
+        <item quantity="one">%1$d hidden</item>
+        <item quantity="other">%1$d hidden</item>
+    </plurals>
     <string name="show_all">Show all</string>
     <string name="app_visible">Visible on home</string>
     <string name="more_options">More options</string>

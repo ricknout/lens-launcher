@@ -3,6 +3,7 @@ package nickrout.lenslauncher.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,7 +16,6 @@ import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.data.settings.SortType
-import javax.inject.Inject
 
 data class AppsUiState(
     val loading: Boolean = true,

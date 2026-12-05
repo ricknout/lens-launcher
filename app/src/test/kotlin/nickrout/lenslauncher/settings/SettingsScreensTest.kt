@@ -36,7 +36,11 @@ class SettingsScreensTest {
 
     private fun themed(dark: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {
-            LensTheme(themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT, dynamicColor = false, content = content)
+            LensTheme(
+                themeMode = if (dark) ThemeMode.DARK else ThemeMode.LIGHT,
+                dynamicColor = false,
+                content = content,
+            )
         }
     }
 
@@ -99,7 +103,9 @@ class SettingsScreensTest {
 
     @Test
     fun screenshot_home_dark() {
-        themed(dark = true) { SettingsHomeScreen(isDefaultHome = true, onSetDefaultHome = {}, onShowApps = {}, onNavigate = {}) }
+        themed(dark = true) {
+            SettingsHomeScreen(isDefaultHome = true, onSetDefaultHome = {}, onShowApps = {}, onNavigate = {})
+        }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_home_dark.png")
     }
 
@@ -116,6 +122,13 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun screenshot_about() {
+        themed { AboutScreen(onLicenses = {}, onBack = {}) }
+        compose.onNodeWithText("Lens Launcher").assertExists()
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_about.png")
+    }
+
+    @Test
     fun screenshot_apps_dark() {
         themed(dark = true) {
             AppsScreen(
@@ -124,8 +137,13 @@ class SettingsScreensTest {
                     apps = (1..8).map { AppEntry(fakeApp(it), hidden = it == 3) },
                     hiddenCount = 1,
                 ),
-                onQueryChange = {}, onVisibleChange = { _, _ -> }, onShowAll = {}, onSortTypeChange = {},
-                onAppInfo = {}, onUninstall = {}, onBack = {},
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
             )
         }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_dark.png")

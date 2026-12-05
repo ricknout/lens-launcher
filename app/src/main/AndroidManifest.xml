@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:name=".LensApplication"
@@ -11,7 +12,8 @@
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.Lens">
+        android:theme="@style/Theme.Lens"
+        tools:targetApi="33">
 
         <!-- Component name kept from 3.x so the default-home choice survives upgrades. -->
         <activity
@@ -36,8 +38,7 @@
         <!-- Component name kept from 3.x so existing app-drawer shortcuts keep working. -->
         <activity
             android:name=".ui.SettingsActivity"
-            android:exported="true"
-            android:label="@string/app_name">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

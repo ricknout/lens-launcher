@@ -11,19 +11,15 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.createBitmap
-import nickrout.lenslauncher.data.apps.AppSorter
-import nickrout.lenslauncher.data.apps.IconRenderer
 import java.util.Locale
 import kotlin.math.abs
+import nickrout.lenslauncher.data.apps.AppSorter
+import nickrout.lenslauncher.data.apps.IconRenderer
 
 data class IconPackInfo(val packageName: String, val label: String)
 
 /** A loaded icon pack that can theme app icons. */
-class IconPack(
-    val info: IconPackInfo,
-    private val resources: Resources,
-    private val filter: AppFilter,
-) {
+class IconPack(val info: IconPackInfo, private val resources: Resources, private val filter: AppFilter) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
     private val backImages by lazy { filter.backImages.mapNotNull { drawable(it, null) } }
     private val maskImage by lazy { filter.maskImage?.let { drawable(it, null) } }

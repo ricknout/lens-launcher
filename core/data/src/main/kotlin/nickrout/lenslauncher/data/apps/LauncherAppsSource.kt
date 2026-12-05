@@ -14,6 +14,9 @@ import android.os.UserManager
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toDrawable
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.ensureActive
@@ -23,9 +26,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import nickrout.lenslauncher.data.di.DefaultDispatcher
 import nickrout.lenslauncher.data.iconpack.IconPackRepository
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlin.coroutines.coroutineContext
 
 @Singleton
 class LauncherAppsSource @Inject constructor(
@@ -39,20 +39,32 @@ class LauncherAppsSource @Inject constructor(
 
     override val changes: Flow<Unit> = callbackFlow {
         val callback = object : LauncherApps.Callback() {
-            override fun onPackageRemoved(packageName: String, user: UserHandle) { trySend(Unit) }
-            override fun onPackageAdded(packageName: String, user: UserHandle) { trySend(Unit) }
-            override fun onPackageChanged(packageName: String, user: UserHandle) { trySend(Unit) }
+            override fun onPackageRemoved(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
+            override fun onPackageAdded(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
+            override fun onPackageChanged(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
             override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) {
                 trySend(Unit)
             }
             override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) {
                 trySend(Unit)
             }
-            override fun onPackagesSuspended(packageNames: Array<String>, user: UserHandle) { trySend(Unit) }
-            override fun onPackagesUnsuspended(packageNames: Array<String>, user: UserHandle) { trySend(Unit) }
+            override fun onPackagesSuspended(packageNames: Array<String>, user: UserHandle) {
+                trySend(Unit)
+            }
+            override fun onPackagesUnsuspended(packageNames: Array<String>, user: UserHandle) {
+                trySend(Unit)
+            }
         }
         val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) { trySend(Unit) }
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(Unit)
+            }
         }
         val filter = IntentFilter().apply {
             PROFILE_ACTIONS.forEach(::addAction)

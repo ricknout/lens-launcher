@@ -53,7 +53,9 @@ class DataStoreSettingsRepositoryTest {
 
     @Test
     fun update_clampsOutOfRangeValues() = testScope.runTest {
-        repository.update { it.copy(iconSizeDp = 500f, distortionFactor = 0f, scaleFactor = 99f, animationDurationMs = 1) }
+        repository.update {
+            it.copy(iconSizeDp = 500f, distortionFactor = 0f, scaleFactor = 99f, animationDurationMs = 1)
+        }
         val s = repository.settings.first()
         assertThat(s.iconSizeDp).isEqualTo(LauncherSettings.ICON_SIZE_RANGE.endInclusive)
         assertThat(s.distortionFactor).isEqualTo(LauncherSettings.DISTORTION_RANGE.start)

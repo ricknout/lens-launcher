@@ -3,12 +3,12 @@ package nickrout.lenslauncher
 import android.app.Application
 import android.os.StrictMode
 import dagger.hilt.android.HiltAndroidApp
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.data.LegacyDataCleanup
 import nickrout.lenslauncher.data.di.ApplicationScope
-import javax.inject.Inject
 
 @HiltAndroidApp
 class LensApplication : Application() {

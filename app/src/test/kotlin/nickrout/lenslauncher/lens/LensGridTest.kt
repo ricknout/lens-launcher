@@ -7,9 +7,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
@@ -30,7 +30,17 @@ class LensGridTest {
 
     @get:Rule val compose = createComposeRule()
 
-    private val items = (0 until 40).map { fakeApp(it).let { app -> LensItem(app.key, app.label, app.icon, isNew = it == 5) } }
+    private val items = (0 until 40).map {
+        fakeApp(it).let { app ->
+            LensItem(
+                app.key,
+                app.label,
+                app.icon,
+                isNew =
+                    it == 5,
+            )
+        }
+    }
     private val style = LensStyle(
         iconSize = 36.dp,
         scaleFactor = 2.5f,

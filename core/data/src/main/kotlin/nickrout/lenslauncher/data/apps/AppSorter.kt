@@ -1,8 +1,8 @@
 package nickrout.lenslauncher.data.apps
 
 import android.graphics.Color
-import nickrout.lenslauncher.data.settings.SortType
 import java.text.Collator
+import nickrout.lenslauncher.data.settings.SortType
 
 object AppSorter {
 

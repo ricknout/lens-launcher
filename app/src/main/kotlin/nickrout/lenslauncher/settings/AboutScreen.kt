@@ -17,14 +17,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import nickrout.lenslauncher.BuildConfig
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.settings.components.NavigationItem
@@ -44,8 +49,14 @@ fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
             ) {
+                val context = LocalContext.current
+                val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
+                // painterResource can't load adaptive icons, so rasterise the launcher icon.
+                val icon = remember(iconPx) {
+                    ContextCompat.getDrawable(context, R.mipmap.ic_launcher)!!.toBitmap(iconPx, iconPx).asImageBitmap()
+                }
                 Image(
-                    painter = painterResource(R.mipmap.ic_launcher),
+                    bitmap = icon,
                     contentDescription = null,
                     modifier = Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)),
                 )

@@ -18,9 +18,7 @@ interface HomeRole {
 }
 
 @Singleton
-class AndroidHomeRole @Inject constructor(
-    @param:ApplicationContext private val context: Context,
-) : HomeRole {
+class AndroidHomeRole @Inject constructor(@param:ApplicationContext private val context: Context) : HomeRole {
 
     override fun isDefaultHome(): Boolean {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

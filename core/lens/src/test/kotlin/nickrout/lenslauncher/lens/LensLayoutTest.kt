@@ -19,38 +19,54 @@ class LensLayoutTest {
     @Test
     fun compute_matchesLegacyDrawGrid() {
         val layout = LensLayout()
+        val multipliers = listOf(0f, 0.5f, 1f)
+        val lensSettings = listOf(2.5f to 1f, 0.5f to 3.5f, 5f to 2f)
         for (case in cases) {
             val touches = listOf(-Float.MAX_VALUE to -Float.MAX_VALUE, 0f to 0f) +
                 (1..9).flatMap { i -> (1..9).map { j -> case.w * i / 10f to case.h * j / 10f } }
-            for ((tx, ty) in touches) for (multiplier in listOf(0f, 0.5f, 1f)) {
-                for ((distortion, scale) in listOf(2.5f to 1f, 0.5f to 3.5f, 5f to 2f)) {
-                    val legacy = LegacyLensOracle.drawGrid(
-                        case.w, case.h, case.insets, case.count, case.size, tx, ty, multiplier, distortion, scale,
-                    )
-                    val grid = LensCalculator.calculateGrid(
-                        case.w - case.insets[0] - case.insets[2],
-                        case.h - case.insets[1] - case.insets[3],
-                        case.count,
-                        case.size,
-                    )
-                    val selected = layout.compute(
-                        grid,
-                        viewWidth = case.w.toFloat(),
-                        viewHeight = case.h.toFloat(),
-                        insetLeft = case.insets[0].toFloat(),
-                        insetTop = case.insets[1].toFloat(),
-                        touchX = tx,
-                        touchY = ty,
-                        multiplier = multiplier,
-                        config = LensConfig(case.size, distortion, scale),
-                    )
-                    val label = "$case touch=($tx,$ty) m=$multiplier d=$distortion s=$scale"
-                    assertWithMessage(label).that(selected).isEqualTo(legacy.selectIndex)
-                    for (i in 0 until case.count * 4) {
-                        assertWithMessage("$label rect[$i]").that(layout.rects[i]).isWithin(1e-3f).of(legacy.rects[i])
+            for ((tx, ty) in touches) {
+                for (multiplier in multipliers) {
+                    for ((distortion, scale) in lensSettings) {
+                        assertMatchesLegacy(layout, case, tx, ty, multiplier, distortion, scale)
                     }
                 }
             }
+        }
+    }
+
+    private fun assertMatchesLegacy(
+        layout: LensLayout,
+        case: Case,
+        tx: Float,
+        ty: Float,
+        multiplier: Float,
+        distortion: Float,
+        scale: Float,
+    ) {
+        val legacy = LegacyLensOracle.drawGrid(
+            case.w, case.h, case.insets, case.count, case.size, tx, ty, multiplier, distortion, scale,
+        )
+        val grid = LensCalculator.calculateGrid(
+            case.w - case.insets[0] - case.insets[2],
+            case.h - case.insets[1] - case.insets[3],
+            case.count,
+            case.size,
+        )
+        val selected = layout.compute(
+            grid,
+            viewWidth = case.w.toFloat(),
+            viewHeight = case.h.toFloat(),
+            insetLeft = case.insets[0].toFloat(),
+            insetTop = case.insets[1].toFloat(),
+            touchX = tx,
+            touchY = ty,
+            multiplier = multiplier,
+            config = LensConfig(case.size, distortion, scale),
+        )
+        val label = "$case touch=($tx,$ty) m=$multiplier d=$distortion s=$scale"
+        assertWithMessage(label).that(selected).isEqualTo(legacy.selectIndex)
+        for (i in 0 until case.count * 4) {
+            assertWithMessage("$label rect[$i]").that(layout.rects[i]).isWithin(1e-3f).of(legacy.rects[i])
         }
     }
 
@@ -71,9 +87,11 @@ class LensLayoutTest {
         val layout = LensLayout()
         val grid = LensCalculator.calculateGrid(1080, 2400, 80, 47f)
         val config = LensConfig(47f, 2.5f, 2f)
-        for (tx in listOf(100f, 540f, 1000f)) for (ty in listOf(150f, 1200f, 2300f)) {
-            val selected = layout.compute(grid, 1080f, 2400f, 0f, 0f, tx, ty, 1f, config)
-            assertThat(layout.hitTest(tx, ty)).isEqualTo(selected)
+        for (tx in listOf(100f, 540f, 1000f)) {
+            for (ty in listOf(150f, 1200f, 2300f)) {
+                val selected = layout.compute(grid, 1080f, 2400f, 0f, 0f, tx, ty, 1f, config)
+                assertThat(layout.hitTest(tx, ty)).isEqualTo(selected)
+            }
         }
     }
 

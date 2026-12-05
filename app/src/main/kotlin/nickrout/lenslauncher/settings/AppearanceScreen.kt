@@ -147,13 +147,25 @@ fun AppearanceScreen(
     colorTarget?.let { target ->
         ColorPickerDialog(
             title = stringResource(
-                if (target == ColorTarget.BACKGROUND) R.string.setting_background_color else R.string.setting_highlight_color,
+                if (target ==
+                    ColorTarget.BACKGROUND
+                ) {
+                    R.string.setting_background_color
+                } else {
+                    R.string.setting_highlight_color
+                },
             ),
             initial = if (target == ColorTarget.BACKGROUND) settings.backgroundColor else settings.highlightColor,
             themeColor = if (target == ColorTarget.BACKGROUND) colors.surfaceContainer else colors.primary,
             onConfirm = { color ->
                 onUpdate {
-                    if (target == ColorTarget.BACKGROUND) it.copy(backgroundColor = color) else it.copy(highlightColor = color)
+                    if (target ==
+                        ColorTarget.BACKGROUND
+                    ) {
+                        it.copy(backgroundColor = color)
+                    } else {
+                        it.copy(highlightColor = color)
+                    }
                 }
                 colorTarget = null
             },

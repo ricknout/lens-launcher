@@ -15,6 +15,9 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import java.time.Clock
+import javax.inject.Qualifier
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,9 +36,6 @@ import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.settings.DataStoreSettingsRepository
 import nickrout.lenslauncher.data.settings.SettingsRepository
-import java.time.Clock
-import javax.inject.Qualifier
-import javax.inject.Singleton
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
@@ -53,10 +53,15 @@ annotation class DefaultDispatcher
 @InstallIn(SingletonComponent::class)
 abstract class DataBindings {
     @Binds abstract fun appSource(impl: LauncherAppsSource): AppSource
+
     @Binds abstract fun appRepository(impl: DefaultAppRepository): AppRepository
+
     @Binds abstract fun settingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
+
     @Binds abstract fun iconPackRepository(impl: AndroidIconPackRepository): IconPackRepository
+
     @Binds abstract fun appLauncher(impl: AndroidAppLauncher): AppLauncher
+
     @Binds abstract fun homeRole(impl: AndroidHomeRole): HomeRole
 }
 

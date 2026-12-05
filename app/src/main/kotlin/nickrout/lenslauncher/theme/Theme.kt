@@ -62,18 +62,16 @@ fun lensColorScheme(themeMode: ThemeMode, dynamicColor: Boolean): ColorScheme {
     return when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+
         dark -> DarkColors
+
         else -> LightColors
     }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun LensTheme(
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit,
-) {
+fun LensTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = true, content: @Composable () -> Unit) {
     MaterialExpressiveTheme(
         colorScheme = lensColorScheme(themeMode, dynamicColor),
         motionScheme = MotionScheme.expressive(),

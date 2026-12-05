@@ -8,11 +8,11 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import javax.inject.Inject
-import javax.inject.Singleton
 
 interface SettingsRepository {
     val settings: Flow<LauncherSettings>
@@ -22,9 +22,8 @@ interface SettingsRepository {
 }
 
 @Singleton
-class DataStoreSettingsRepository @Inject constructor(
-    private val dataStore: DataStore<Preferences>,
-) : SettingsRepository {
+class DataStoreSettingsRepository @Inject constructor(private val dataStore: DataStore<Preferences>) :
+    SettingsRepository {
 
     override val settings: Flow<LauncherSettings> = dataStore.data
         .map { it.toSettings() }

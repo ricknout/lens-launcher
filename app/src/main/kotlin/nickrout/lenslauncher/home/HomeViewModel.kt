@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -19,8 +21,6 @@ import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.lens.LensItem
-import java.time.Clock
-import javax.inject.Inject
 
 data class HomeUiState(
     val loading: Boolean = true,

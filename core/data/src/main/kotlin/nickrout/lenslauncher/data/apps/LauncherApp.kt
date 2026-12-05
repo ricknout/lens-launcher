@@ -6,11 +6,7 @@ import androidx.annotation.ColorInt
 import nickrout.lenslauncher.data.settings.LauncherSettings
 
 /** Identifies one launchable activity for one user profile. */
-data class AppKey(
-    val packageName: String,
-    val className: String,
-    val userSerial: Long,
-) {
+data class AppKey(val packageName: String, val className: String, val userSerial: Long) {
     val component: ComponentName get() = ComponentName(packageName, className)
 
     /** Stable string form used as the database primary key. */
@@ -34,6 +30,5 @@ data class AppEntry(
     val openCount: Long = 0,
     val lastOpenedAt: Long? = null,
 ) {
-    fun isNew(nowMs: Long): Boolean =
-        openCount == 0L && app.installTime >= nowMs - LauncherSettings.NEW_APP_DURATION_MS
+    fun isNew(nowMs: Long): Boolean = openCount == 0L && app.installTime >= nowMs - LauncherSettings.NEW_APP_DURATION_MS
 }

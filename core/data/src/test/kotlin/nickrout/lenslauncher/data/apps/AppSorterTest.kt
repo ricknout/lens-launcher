@@ -25,11 +25,13 @@ class AppSorterTest {
     @Test fun labelDescending() =
         assertThat(sorted(SortType.LABEL_DESCENDING)).containsExactly("Maps", "calculator", "Browser").inOrder()
 
-    @Test fun installNewestFirst() =
-        assertThat(sorted(SortType.INSTALL_DATE_NEWEST_FIRST)).containsExactly("calculator", "Maps", "Browser").inOrder()
+    @Test fun installNewestFirst() = assertThat(
+        sorted(SortType.INSTALL_DATE_NEWEST_FIRST),
+    ).containsExactly("calculator", "Maps", "Browser").inOrder()
 
-    @Test fun installOldestFirst() =
-        assertThat(sorted(SortType.INSTALL_DATE_OLDEST_FIRST)).containsExactly("Browser", "Maps", "calculator").inOrder()
+    @Test fun installOldestFirst() = assertThat(
+        sorted(SortType.INSTALL_DATE_OLDEST_FIRST),
+    ).containsExactly("Browser", "Maps", "calculator").inOrder()
 
     @Test fun hueAscending_redGreenBlue() =
         assertThat(sorted(SortType.ICON_HUE_ASCENDING)).containsExactly("Browser", "Maps", "calculator").inOrder()

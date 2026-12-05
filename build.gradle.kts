@@ -12,4 +12,18 @@ plugins {
     alias(libs.plugins.roborazzi) apply false
     alias(libs.plugins.play.publisher) apply false
     alias(libs.plugins.aboutlibraries) apply false
+    alias(libs.plugins.spotless)
+}
+
+spotless {
+    kotlin {
+        target("**/*.kt")
+        targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
+    kotlinGradle {
+        target("**/*.gradle.kts")
+        targetExclude("**/build/**")
+        ktlint(libs.versions.ktlint.get())
+    }
 }

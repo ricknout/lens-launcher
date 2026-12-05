@@ -11,6 +11,7 @@ import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.home.HomeEvent
@@ -31,8 +33,6 @@ import nickrout.lenslauncher.home.HomeViewModel
 import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.theme.LensTheme
-import androidx.compose.material3.MaterialTheme
-import kotlin.math.roundToInt
 
 /** The home screen. Its class name is kept from 3.x so the default-home choice survives upgrades. */
 @AndroidEntryPoint
@@ -90,7 +90,10 @@ class HomeActivity : ComponentActivity() {
         val width = bounds.width.roundToInt().coerceAtLeast(1)
         val height = bounds.height.roundToInt().coerceAtLeast(1)
         val screenBounds = android.graphics.Rect(
-            left + location[0], top + location[1], left + location[0] + width, top + location[1] + height,
+            left + location[0],
+            top + location[1],
+            left + location[0] + width,
+            top + location[1] + height,
         )
         val options = ActivityOptions.makeClipRevealAnimation(root, left, top, width, height).toBundle()
         viewModel.launch(item.key, screenBounds, options)

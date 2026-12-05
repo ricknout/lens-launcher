@@ -53,19 +53,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.data.apps.AppKey
-import kotlin.math.roundToInt
 
 /** One app as the lens draws it. */
 @Stable
-data class LensItem(
-    val key: AppKey,
-    val label: String,
-    val icon: Bitmap,
-    val isNew: Boolean = false,
-)
+data class LensItem(val key: AppKey, val label: String, val icon: Bitmap, val isNew: Boolean = false)
 
 /** Mutable gesture state shared between pointer handling and drawing. */
 @Stable
@@ -111,7 +106,13 @@ fun LensGrid(
     val currentIconSizePx by rememberUpdatedState(iconSizePx)
 
     fun selectionAt(touch: Offset?, m: Float): Int = touchEngine.compute(
-        currentItems.size, state.size, currentInsets, currentIconSizePx, touch, m, currentStyle,
+        currentItems.size,
+        state.size,
+        currentInsets,
+        currentIconSizePx,
+        touch,
+        m,
+        currentStyle,
     )
 
     fun launch(index: Int) {
@@ -139,7 +140,11 @@ fun LensGrid(
     val labelStyle = TextStyle(
         color = Color.White,
         fontSize = 14.sp,
-        shadow = Shadow(color = Color(0x80000000), offset = Offset(1f, 1f) * density.density, blurRadius = density.density),
+        shadow = Shadow(
+            color = Color(0x80000000),
+            offset = Offset(1f, 1f) * density.density,
+            blurRadius = density.density,
+        ),
     )
     val iconPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG) }
     val iconRect = remember { RectF() }
@@ -174,7 +179,10 @@ fun LensGrid(
                                 if (!state.moving && (position - origin).getDistance() > viewConfiguration.touchSlop) {
                                     state.moving = true
                                     scope.launch {
-                                        multiplier.animateTo(1f, tween(currentStyle.animationDurationMs, easing = FastOutSlowInEasing))
+                                        multiplier.animateTo(
+                                            1f,
+                                            tween(currentStyle.animationDurationMs, easing = FastOutSlowInEasing),
+                                        )
                                     }
                                 }
                                 if (state.moving) {
@@ -188,7 +196,10 @@ fun LensGrid(
                             if (state.moving) {
                                 state.hiding = true
                                 scope.launch {
-                                    multiplier.animateTo(0f, tween(currentStyle.animationDurationMs, easing = FastOutSlowInEasing))
+                                    multiplier.animateTo(
+                                        0f,
+                                        tween(currentStyle.animationDurationMs, easing = FastOutSlowInEasing),
+                                    )
                                     state.touch = null
                                     state.moving = false
                                     state.hiding = false
@@ -232,7 +243,10 @@ fun LensGrid(
                 val layout = textMeasurer.measure(items[selected].label, labelStyle)
                 val o = selected * 4
                 val centerX = (rects[o] + rects[o + 2]) / 2f
-                val x = (centerX - layout.size.width / 2f).coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
+                val x = (centerX - layout.size.width / 2f).coerceIn(
+                    0f,
+                    (size.width - layout.size.width).coerceAtLeast(0f),
+                )
                 val y = (rects[o + 1] - 8.dp.toPx() - layout.size.height).coerceAtLeast(0f)
                 drawText(layout, topLeft = Offset(x, y), alpha = m)
             }

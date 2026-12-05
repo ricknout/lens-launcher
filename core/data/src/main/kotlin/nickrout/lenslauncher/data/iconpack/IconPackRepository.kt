@@ -4,13 +4,13 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.util.Xml
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import nickrout.lenslauncher.data.di.IoDispatcher
-import javax.inject.Inject
-import javax.inject.Singleton
 
 interface IconPackRepository {
     suspend fun availablePacks(): List<IconPackInfo>

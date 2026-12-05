@@ -26,9 +26,13 @@ data class AppFilter(
                         "iconback" -> for (i in 0 until parser.attributeCount) {
                             if (parser.getAttributeName(i).startsWith("img")) backImages += parser.getAttributeValue(i)
                         }
+
                         "iconmask" -> mask = parser.attr("img1") ?: mask
+
                         "iconupon" -> front = parser.attr("img1") ?: front
+
                         "scale" -> scale = parser.attr("factor")?.toFloatOrNull() ?: 1f
+
                         "item" -> {
                             val component = parser.attr("component")
                             val drawable = parser.attr("drawable")

@@ -51,21 +51,43 @@ class LensLayout {
                     val width = right - left
                     val height = bottom - top
                     val shiftedX = LensCalculator.shiftPoint(
-                        touchX, centerX, viewWidth, multiplier, config.distortionFactor,
+                        touchX,
+                        centerX,
+                        viewWidth,
+                        multiplier,
+                        config.distortionFactor,
                     )
                     val shiftedY = LensCalculator.shiftPoint(
-                        touchY, centerY, viewHeight, multiplier, config.distortionFactor,
+                        touchY,
+                        centerY,
+                        viewHeight,
+                        multiplier,
+                        config.distortionFactor,
                     )
                     val scaledX = LensCalculator.scalePoint(
-                        touchX, centerX, width, viewWidth, multiplier, config.distortionFactor, config.scaleFactor,
+                        touchX,
+                        centerX,
+                        width,
+                        viewWidth,
+                        multiplier,
+                        config.distortionFactor,
+                        config.scaleFactor,
                     )
                     val scaledY = LensCalculator.scalePoint(
-                        touchY, centerY, height, viewHeight, multiplier, config.distortionFactor, config.scaleFactor,
+                        touchY,
+                        centerY,
+                        height,
+                        viewHeight,
+                        multiplier,
+                        config.distortionFactor,
+                        config.scaleFactor,
                     )
                     val size = when {
                         config.distortionFactor > 0f && config.scaleFactor > 0f ->
                             LensCalculator.squareScaledSize(scaledX, shiftedX, scaledY, shiftedY)
+
                         config.distortionFactor > 0f && config.scaleFactor == 0f -> width
+
                         else -> Float.NaN
                     }
                     if (!size.isNaN()) {

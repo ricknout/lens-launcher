@@ -66,8 +66,18 @@ fun SettingsHomeScreen(
         val categories = listOf(
             Category(LensRoute, R.string.category_lens, R.string.category_lens_summary, Icons.Rounded.Lens),
             Category(AppsRoute, R.string.category_apps, R.string.category_apps_summary, Icons.Rounded.Apps),
-            Category(AppearanceRoute, R.string.category_appearance, R.string.category_appearance_summary, Icons.Rounded.Palette),
-            Category(FeedbackRoute, R.string.category_feedback, R.string.category_feedback_summary, Icons.Rounded.Vibration),
+            Category(
+                AppearanceRoute,
+                R.string.category_appearance,
+                R.string.category_appearance_summary,
+                Icons.Rounded.Palette,
+            ),
+            Category(
+                FeedbackRoute,
+                R.string.category_feedback,
+                R.string.category_feedback_summary,
+                Icons.Rounded.Vibration,
+            ),
             Category(AboutRoute, R.string.category_about, R.string.category_about_summary, Icons.Rounded.Info),
         )
         categories.forEachIndexed { index, category ->

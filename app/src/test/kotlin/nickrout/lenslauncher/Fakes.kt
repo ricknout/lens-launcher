@@ -1,5 +1,6 @@
 package nickrout.lenslauncher
 
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -17,11 +18,16 @@ import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
-import android.content.Intent
 
 private val palette = intArrayOf(
-    0xFFE53935.toInt(), 0xFF8E24AA.toInt(), 0xFF3949AB.toInt(), 0xFF039BE5.toInt(),
-    0xFF00897B.toInt(), 0xFF7CB342.toInt(), 0xFFFDD835.toInt(), 0xFFFB8C00.toInt(),
+    0xFFE53935.toInt(),
+    0xFF8E24AA.toInt(),
+    0xFF3949AB.toInt(),
+    0xFF039BE5.toInt(),
+    0xFF00897B.toInt(),
+    0xFF7CB342.toInt(),
+    0xFFFDD835.toInt(),
+    0xFFFB8C00.toInt(),
 )
 
 /** A round, solid-colour icon so screenshots are deterministic. */

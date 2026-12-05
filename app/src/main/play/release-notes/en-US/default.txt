@@ -1,0 +1,5 @@
+Lens Launcher 4 is a ground-up rebuild:
+• The same equispaced grid and fisheye lens, now smoother
+• Material 3 Expressive design with dynamic colour
+• Redesigned settings with a live lens preview
+• Work profile support and themed app icons

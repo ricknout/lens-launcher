@@ -7,38 +7,52 @@ import org.junit.Test
 class LensCalculatorTest {
 
     private val screens = listOf(
-        320 to 480, 720 to 1280, 1080 to 2400, 1440 to 3120, 2400 to 1080, 1800 to 1800, 400 to 2000,
+        320 to 480,
+        720 to 1280,
+        1080 to 2400,
+        1440 to 3120,
+        2400 to 1080,
+        1800 to 1800,
+        400 to 2000,
     )
     private val counts = listOf(0, 1, 2, 3, 7, 25, 64, 100, 151, 320)
 
     @Test
     fun calculateGrid_matchesLegacy() {
-        for ((w, h) in screens) for (n in counts) for (size in listOf(26f, 47.25f, 144f)) {
-            val legacy = LegacyLensOracle.calculateGrid(w, h, n, size)
-            val grid = LensCalculator.calculateGrid(w, h, n, size)
-            val label = "w=$w h=$h n=$n size=$size"
-            assertWithMessage(label).that(grid.itemCount).isEqualTo(legacy[0].toInt())
-            assertWithMessage(label).that(grid.columns).isEqualTo(legacy[1].toInt())
-            assertWithMessage(label).that(grid.rows).isEqualTo(legacy[2].toInt())
-            assertWithMessage(label).that(grid.itemSize).isEqualTo(legacy[3])
-            assertWithMessage(label).that(grid.spacingHorizontal).isWithin(EPS).of(legacy[4])
-            assertWithMessage(label).that(grid.spacingVertical).isWithin(EPS).of(legacy[5])
+        for ((w, h) in screens) {
+            for (n in counts) {
+                for (size in listOf(26f, 47.25f, 144f)) {
+                    val legacy = LegacyLensOracle.calculateGrid(w, h, n, size)
+                    val grid = LensCalculator.calculateGrid(w, h, n, size)
+                    val label = "w=$w h=$h n=$n size=$size"
+                    assertWithMessage(label).that(grid.itemCount).isEqualTo(legacy[0].toInt())
+                    assertWithMessage(label).that(grid.columns).isEqualTo(legacy[1].toInt())
+                    assertWithMessage(label).that(grid.rows).isEqualTo(legacy[2].toInt())
+                    assertWithMessage(label).that(grid.itemSize).isEqualTo(legacy[3])
+                    assertWithMessage(label).that(grid.spacingHorizontal).isWithin(EPS).of(legacy[4])
+                    assertWithMessage(label).that(grid.spacingVertical).isWithin(EPS).of(legacy[5])
+                }
+            }
         }
     }
 
     @Test
     fun calculateGrid_fitsEveryItem() {
-        for ((w, h) in screens) for (n in counts) {
-            val grid = LensCalculator.calculateGrid(w, h, n, 30f)
-            assertWithMessage("w=$w h=$h n=$n").that(grid.columns * grid.rows).isAtLeast(n)
+        for ((w, h) in screens) {
+            for (n in counts) {
+                val grid = LensCalculator.calculateGrid(w, h, n, 30f)
+                assertWithMessage("w=$w h=$h n=$n").that(grid.columns * grid.rows).isAtLeast(n)
+            }
         }
     }
 
     @Test
     fun optimalSquareSize_matchesLegacy() {
-        for ((w, h) in screens) for (n in counts.filter { it > 0 }) {
-            assertThat(LensCalculator.optimalSquareSize(w, h, n))
-                .isEqualTo(LegacyLensOracle.calculateOptimalSquareSize(w, h, n))
+        for ((w, h) in screens) {
+            for (n in counts.filter { it > 0 }) {
+                assertThat(LensCalculator.optimalSquareSize(w, h, n))
+                    .isEqualTo(LegacyLensOracle.calculateOptimalSquareSize(w, h, n))
+            }
         }
     }
 
@@ -52,9 +66,19 @@ class LensCalculatorTest {
                         assertThat(LensCalculator.shiftPoint(lens, item, boundary, multiplier, distortion))
                             .isEqualTo(LegacyLensOracle.shiftPoint(lens, item, boundary, multiplier, distortion))
                         for (scale in listOf(1f, 2f, 3.5f)) {
-                            assertThat(LensCalculator.scalePoint(lens, item, 48f, boundary, multiplier, distortion, scale))
+                            assertThat(
+                                LensCalculator.scalePoint(lens, item, 48f, boundary, multiplier, distortion, scale),
+                            )
                                 .isEqualTo(
-                                    LegacyLensOracle.scalePoint(lens, item, 48f, boundary, multiplier, distortion, scale),
+                                    LegacyLensOracle.scalePoint(
+                                        lens,
+                                        item,
+                                        48f,
+                                        boundary,
+                                        multiplier,
+                                        distortion,
+                                        scale,
+                                    ),
                                 )
                         }
                     }

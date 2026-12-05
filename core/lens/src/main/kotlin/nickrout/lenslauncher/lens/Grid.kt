@@ -11,11 +11,7 @@ data class Grid(
 )
 
 /** User-tunable lens parameters, already converted to pixels where relevant. */
-data class LensConfig(
-    val iconSizePx: Float,
-    val distortionFactor: Float,
-    val scaleFactor: Float,
-) {
+data class LensConfig(val iconSizePx: Float, val distortionFactor: Float, val scaleFactor: Float) {
     companion object {
         const val MIN_SCALE_FACTOR = 1.0f
     }

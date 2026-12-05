@@ -3,9 +3,9 @@ package nickrout.lenslauncher.data.iconpack
 import android.util.Xml
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import java.io.StringReader
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.StringReader
 
 @RunWith(AndroidJUnit4::class)
 class AppFilterTest {
@@ -36,8 +36,10 @@ class AppFilterTest {
         assertThat(filter.frontImage).isEqualTo("upon")
         assertThat(filter.scale).isEqualTo(0.75f)
         assertThat(filter.components).containsExactly(
-            "ComponentInfo{com.a/com.a.Main}", "a_icon",
-            "ComponentInfo{com.b/com.b.Main}", "b_icon",
+            "ComponentInfo{com.a/com.a.Main}",
+            "a_icon",
+            "ComponentInfo{com.b/com.b.Main}",
+            "b_icon",
         )
     }
 

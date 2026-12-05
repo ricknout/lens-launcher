@@ -9,9 +9,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.UserManager
 import dagger.hilt.android.qualifiers.ApplicationContext
-import nickrout.lenslauncher.data.apps.AppKey
 import javax.inject.Inject
 import javax.inject.Singleton
+import nickrout.lenslauncher.data.apps.AppKey
 
 interface AppLauncher {
     /** @return false when the app could not be started */
