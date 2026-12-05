@@ -24,9 +24,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.home.HomeEvent
 import nickrout.lenslauncher.home.HomeScreen
 import nickrout.lenslauncher.home.HomeViewModel
@@ -39,6 +41,8 @@ import nickrout.lenslauncher.theme.LensTheme
 class HomeActivity : ComponentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
+
+    @Inject lateinit var homeRole: HomeRole
     private var resetKey by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,8 +51,10 @@ class HomeActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        // Back does nothing on a home screen.
-        onBackPressedDispatcher.addCallback(this) {}
+        // Back does nothing on a home screen, but leaves the lens when it is being tried out from Settings.
+        onBackPressedDispatcher.addCallback(this) {
+            if (!homeRole.isDefaultHome()) finish()
+        }
 
         setContent {
             val state by viewModel.uiState.collectAsStateWithLifecycle()

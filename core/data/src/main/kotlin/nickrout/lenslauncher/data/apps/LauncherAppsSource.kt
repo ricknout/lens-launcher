@@ -8,6 +8,8 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
@@ -70,7 +72,8 @@ class LauncherAppsSource @Inject constructor(
             PROFILE_ACTIONS.forEach(::addAction)
             addAction(Intent.ACTION_LOCALE_CHANGED)
         }
-        launcherApps.registerCallback(callback)
+        // Collected on a background dispatcher, which has no Looper: callbacks must be given one explicitly.
+        launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
         trySend(Unit)
         awaitClose {
