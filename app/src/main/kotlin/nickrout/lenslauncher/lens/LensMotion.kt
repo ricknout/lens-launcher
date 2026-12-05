@@ -7,12 +7,19 @@ import kotlin.math.PI
 import kotlin.math.acos
 import kotlin.math.sqrt
 
-/** About 3% overshoot before settling. */
+/** For the lens's position in the settings preview: about 3% overshoot before settling. */
 const val LENS_DAMPING_RATIO = Spring.DampingRatioLowBouncy
 
 /**
- * The spring that moves the lens: its strength on the home screen and its position in the settings preview. Both
- * animate how far icons visibly move (see [LensEngine.compute]), so the same spring looks the same in both places.
+ * For the lens growing in place on the home screen: about 16% overshoot. An overshoot is a fraction of the distance
+ * travelled. In the preview the lens glides back to the centre, so 3% of that glide moves nearby icons by tens of
+ * pixels. Growing in place, icons travel only their own shift, so 3% would be 2 or 3 px. Since the growth is
+ * animated by visible movement (see [LensEngine.compute]), this ratio's overshoot shows in full.
+ */
+const val LENS_GROWTH_DAMPING_RATIO = Spring.DampingRatioMediumBouncy
+
+/**
+ * The spring that moves the lens: its growth on the home screen and its position in the settings preview.
  *
  * Its stiffness is chosen so the spring first arrives at its target after exactly [animationDurationMs], as the
  * animation duration setting promises; the overshoot then settles after that. For an underdamped spring with

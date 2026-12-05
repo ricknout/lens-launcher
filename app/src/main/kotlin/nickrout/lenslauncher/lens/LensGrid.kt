@@ -183,7 +183,7 @@ fun LensGrid(
                                 if (!state.moving && (position - origin).getDistance() > viewConfiguration.touchSlop) {
                                     state.moving = true
                                     scope.launch {
-                                        multiplier.animateTo(1f, lensSpring(currentStyle.animationDurationMs))
+                                        multiplier.animateTo(1f, growthSpring(currentStyle.animationDurationMs))
                                     }
                                 }
                                 if (state.moving) {
@@ -197,7 +197,7 @@ fun LensGrid(
                             if (state.moving) {
                                 state.hiding = true
                                 scope.launch {
-                                    multiplier.animateTo(0f, lensSpring(currentStyle.animationDurationMs))
+                                    multiplier.animateTo(0f, growthSpring(currentStyle.animationDurationMs))
                                     state.touch = null
                                     state.moving = false
                                     state.hiding = false
@@ -335,3 +335,6 @@ private fun View.confirmTick() {
 
 /** Size of the outline drawn around the finger when touch selection is shown. */
 private val TOUCH_SELECTION_SIZE = 100.dp
+
+/** The lens's growth spring; see [LENS_GROWTH_DAMPING_RATIO] for why it's bouncier than the preview's. */
+private fun growthSpring(durationMs: Int) = lensSpring<Float>(durationMs, dampingRatio = LENS_GROWTH_DAMPING_RATIO)

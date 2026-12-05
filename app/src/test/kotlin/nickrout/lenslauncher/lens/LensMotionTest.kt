@@ -14,17 +14,19 @@ class LensMotionTest {
     private val one = AnimationVector1D(1f)
 
     /** Samples the lens spring from 0 to 1 every millisecond for two seconds. */
-    private fun trajectory(durationMs: Int): List<Float> {
-        val spec = lensSpring<Float>(durationMs).vectorize(Float.VectorConverter)
+    private fun trajectory(durationMs: Int, dampingRatio: Float = LENS_DAMPING_RATIO): List<Float> {
+        val spec = lensSpring<Float>(durationMs, dampingRatio = dampingRatio).vectorize(Float.VectorConverter)
         return (0..2000).map { ms -> spec.getValueFromNanos(ms * 1_000_000L, zero, one, zero).value }
     }
 
     @Test
     fun arrivesAfterExactlyTheConfiguredDuration() {
         val range = LauncherSettings.ANIMATION_DURATION_RANGE
-        for (duration in range.first..range.last step 50) {
-            val arrival = trajectory(duration).indexOfFirst { it >= 1f }
-            assertWithMessage("arrival for $duration ms").that(arrival).isIn(duration - 3..duration + 3)
+        for (ratio in listOf(LENS_DAMPING_RATIO, LENS_GROWTH_DAMPING_RATIO)) {
+            for (duration in range.first..range.last step 50) {
+                val arrival = trajectory(duration, ratio).indexOfFirst { it >= 1f }
+                assertWithMessage("arrival for $duration ms at ζ $ratio").that(arrival).isIn(duration - 3..duration + 3)
+            }
         }
     }
 
@@ -32,6 +34,13 @@ class LensMotionTest {
     fun overshootsALittleThenSettles() {
         val path = trajectory(LauncherSettings.DEFAULT_ANIMATION_DURATION_MS)
         assertThat(path.max()).isIn(com.google.common.collect.Range.open(1.01f, 1.05f))
+        assertThat(path.last()).isWithin(0.001f).of(1f)
+    }
+
+    @Test
+    fun homeLensGrowth_overshootsVisiblyThenSettles() {
+        val path = trajectory(LauncherSettings.DEFAULT_ANIMATION_DURATION_MS, LENS_GROWTH_DAMPING_RATIO)
+        assertThat(path.max()).isIn(com.google.common.collect.Range.open(1.12f, 1.2f))
         assertThat(path.last()).isWithin(0.001f).of(1f)
     }
 
