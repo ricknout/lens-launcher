@@ -1,6 +1,6 @@
 # Lens Launcher
 
-Lens Launcher is a unique, efficient way to browse and launch your apps.
+A unique, efficient way to browse and launch your apps.
 
 <p>
   <img src="resources/art/screenshots/home.png" width="19%" alt="The equispaced grid of apps on the home screen" />
@@ -10,21 +10,13 @@ Lens Launcher is a unique, efficient way to browse and launch your apps.
   <img src="resources/art/screenshots/settings_appearance.png" width="19%" alt="Appearance settings" />
 </p>
 
-Instead of scrolling long lists or swiping through multiple pages, Lens Launcher implements two unique features:
+Instead of scrolling long lists or swiping through pages, Lens Launcher shows every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch them with a single gesture.
 
-<b>• An Equispaced Grid that displays all of your apps, regardless of screen size or app count.</b>
+The fisheye lens is derived from methods proposed by Manojit Sarkar and Marc H. Brown in their 1993 paper, [Graphical Fisheye Views](https://drive.google.com/file/d/0B6Nqy9y098RLa2pqNVFUcUhIZXM/view).
 
-<b>• A Graphical Fisheye Lens to quickly zoom, pan and launch apps using touch gestures.</b>
+Written by Nick Rout, with major contributions from Rish Bhardwaj.
 
-Lens Launcher also includes a full Settings menu to tweak all aspects of the Lens (distortion, scaling, icon size, animation speed, haptic feedback) along with app hiding, sorting, Pixel-style icon shapes, themes and work-profile support.
-
-The Graphical Fisheye Lens algorithm is derived from methods proposed by Manojit Sarkar and Marc H. Brown. Their original 1993 paper, titled <i>Graphical Fisheye Views</i>, can be found here:
-https://drive.google.com/open?id=0B6Nqy9y098RLa2pqNVFUcUhIZXM
-
-Major contributions to Lens Launcher have been made by Rish Bhardwaj (@CreaRo)
-
-You can download Lens Launcher on Google Play:
-https://play.google.com/store/apps/details?id=nickrout.lenslauncher
+<a href="https://play.google.com/store/apps/details?id=nickrout.lenslauncher" target="_blank" rel="noopener noreferrer"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80" /></a>
 
 ## Architecture
 
