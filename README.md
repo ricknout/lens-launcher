@@ -2,7 +2,13 @@
 
 Lens Launcher is a unique, efficient way to browse and launch your apps.
 
-![Alt text](resources/art/lens_launcher_demo.gif?raw=true "Title")
+<p>
+  <img src="resources/art/screenshots/home.png" width="19%" alt="The equispaced grid of apps on the home screen" />
+  <img src="resources/art/screenshots/home_lens.png" width="19%" alt="The fisheye lens magnifying Maps under a finger" />
+  <img src="resources/art/screenshots/settings.png" width="19%" alt="Settings" />
+  <img src="resources/art/screenshots/settings_lens.png" width="19%" alt="Lens settings with a live preview" />
+  <img src="resources/art/screenshots/settings_appearance.png" width="19%" alt="Appearance settings" />
+</p>
 
 Instead of scrolling long lists or swiping through multiple pages, Lens Launcher implements two unique features:
 
