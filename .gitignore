@@ -51,3 +51,6 @@ captures/
 
 # Signing
 *.keystore
+
+# Claude Code personal settings
+.claude/settings.local.json
