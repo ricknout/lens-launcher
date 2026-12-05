@@ -70,7 +70,7 @@ class SettingsScreensTest {
     fun screenshot_home_iconShape() {
         themed {
             SettingsHomeScreen(
-                isDefaultHome = true,
+                isDefaultHome = false,
                 onSetDefaultHome = {},
                 onShowApps = {},
                 onNavigate = {},

@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,7 +58,6 @@ fun SettingsHomeScreen(
             R.string.category_lens,
             R.string.category_lens_summary,
             icon = null,
-            shape = remember(iconShape) { iconShape.toComposeShape() },
             container = colors.secondaryContainer,
             content = colors.onSecondaryContainer,
         ),
@@ -68,7 +66,6 @@ fun SettingsHomeScreen(
             R.string.category_apps,
             R.string.category_apps_summary,
             Icons.Rounded.Apps,
-            CircleShape,
             colors.tertiaryContainer,
             colors.onTertiaryContainer,
         ),
@@ -77,7 +74,6 @@ fun SettingsHomeScreen(
             R.string.category_appearance,
             R.string.category_appearance_summary,
             Icons.Rounded.Palette,
-            CircleShape,
             colors.primaryContainer,
             colors.onPrimaryContainer,
         ),
@@ -86,7 +82,6 @@ fun SettingsHomeScreen(
             R.string.category_feedback,
             R.string.category_feedback_summary,
             Icons.Rounded.Vibration,
-            CircleShape,
             colors.secondaryContainer,
             colors.onSecondaryContainer,
         ),
@@ -95,7 +90,6 @@ fun SettingsHomeScreen(
             R.string.category_about,
             R.string.category_about_summary,
             Icons.Rounded.Info,
-            CircleShape,
             colors.tertiaryContainer,
             colors.onTertiaryContainer,
         ),
@@ -120,7 +114,7 @@ fun SettingsHomeScreen(
                     title = stringResource(category.title),
                     summary = stringResource(category.summary),
                     leading = {
-                        ShapeBadge(category.shape, category.container, category.content) {
+                        ShapeBadge(CircleShape, category.container, category.content) {
                             if (category.icon != null) Icon(category.icon, contentDescription = null) else LensGlyph()
                         }
                     },
@@ -134,14 +128,13 @@ fun SettingsHomeScreen(
 }
 
 /**
- * A category row, with its icon on a tonal circle. The lens category's badge is drawn in the chosen icon shape.
+ * A category row, with its icon on a tonal circle.
  */
 private data class Category(
     val route: Any,
     val title: Int,
     val summary: Int,
     val icon: ImageVector?,
-    val shape: Shape,
     val container: Color,
     val content: Color,
 )
