@@ -65,8 +65,6 @@
     <string name="sort_open_least">Least opened</string>
 
     <!-- Appearance -->
-    <string name="group_theme">Theme</string>
-    <string name="group_lens_colors">Home screen</string>
     <string name="about_licenses">Open-source licenses</string>
     <string name="setting_theme">Theme</string>
     <string name="setting_wallpaper_style">Wallpaper &amp; style</string>

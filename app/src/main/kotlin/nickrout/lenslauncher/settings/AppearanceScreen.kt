@@ -23,7 +23,6 @@ import nickrout.lenslauncher.settings.components.IconShapeItem
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.Symbol
-import nickrout.lenslauncher.settings.components.groupHeader
 
 private enum class ColorTarget { BACKGROUND, HIGHLIGHT }
 
@@ -39,8 +38,6 @@ fun AppearanceScreen(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val wallpaperPicker = remember(context) { WallpaperPicker.intent(context) }
-    val themeHeader = stringResource(R.string.group_theme)
-    val homeHeader = stringResource(R.string.group_lens_colors)
     val themeOptions = listOf(
         ThemeMode.SYSTEM to stringResource(R.string.theme_system),
         ThemeMode.LIGHT to stringResource(R.string.theme_light),
@@ -57,17 +54,6 @@ fun AppearanceScreen(
         onBack = onBack,
         actions = { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_defaults)) } },
     ) {
-        groupHeader(themeHeader)
-        if (wallpaperPicker != null) {
-            item(key = "wallpaper-style") {
-                NavigationItem(
-                    title = stringResource(R.string.setting_wallpaper_style),
-                    summary = stringResource(R.string.setting_wallpaper_style_summary),
-                    trailing = { Symbol(R.drawable.ic_open_in_new, contentDescription = null) },
-                    onClick = { context.startActivity(wallpaperPicker) },
-                )
-            }
-        }
         item(key = "theme") {
             ChoiceItem(
                 title = stringResource(R.string.setting_theme),
@@ -77,7 +63,6 @@ fun AppearanceScreen(
             )
         }
 
-        groupHeader(homeHeader)
         item(key = "icon-shape") {
             IconShapeItem(
                 title = stringResource(R.string.setting_icon_shape),
@@ -109,6 +94,16 @@ fun AppearanceScreen(
                 trailing = { ColorSwatch(settings.highlightColor?.let(::Color) ?: colors.secondary) },
                 onClick = { colorTarget = ColorTarget.HIGHLIGHT },
             )
+        }
+        if (wallpaperPicker != null) {
+            item(key = "wallpaper-style") {
+                NavigationItem(
+                    title = stringResource(R.string.setting_wallpaper_style),
+                    summary = stringResource(R.string.setting_wallpaper_style_summary),
+                    trailing = { Symbol(R.drawable.ic_open_in_new, contentDescription = null) },
+                    onClick = { context.startActivity(wallpaperPicker) },
+                )
+            }
         }
     }
 
