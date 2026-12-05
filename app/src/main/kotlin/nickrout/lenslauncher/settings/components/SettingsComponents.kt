@@ -2,6 +2,7 @@
 
 package nickrout.lenslauncher.settings.components
 
+import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,12 +13,16 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -53,9 +58,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -77,8 +85,14 @@ fun SettingsScaffold(
     content: LazyListScope.() -> Unit,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val listState = rememberLazyListState()
+    val overscroll = rememberOverscrollEffect()
+    val stretchWhenFits = remember(listState, overscroll) { StretchWhenContentFits(listState, overscroll) }
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // Outermost, so the top app bar collapses and expands before any leftover drag becomes a stretch.
+        modifier = modifier
+            .nestedScroll(stretchWhenFits)
+            .nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             LargeFlexibleTopAppBar(
@@ -96,6 +110,10 @@ fun SettingsScaffold(
         },
     ) { padding ->
         LazyColumn(
+            state = listState,
+            overscrollEffect = overscroll,
+            // Fill the page so drags below short content still reach the list and stretch it.
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
@@ -105,6 +123,24 @@ fun SettingsScaffold(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             content = content,
         )
+    }
+}
+
+/**
+ * Native Android lists stretch on overscroll even when their content fits, but Compose only stretches a list that
+ * can scroll. While the list has nowhere to scroll, this starts the list's own overscroll stretch from drag left
+ * over after the top app bar. Once a stretch is in progress the list dispatches overscroll itself (growing,
+ * relaxing and releasing it), so this steps aside rather than feeding the same effect twice.
+ */
+private class StretchWhenContentFits(private val listState: LazyListState, private val overscroll: OverscrollEffect?) :
+    NestedScrollConnection {
+    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+        val effect = overscroll ?: return Offset.Zero
+        val fits = !listState.canScrollForward && !listState.canScrollBackward
+        val idle = !effect.isInProgress
+        if (!fits || !idle || source != NestedScrollSource.UserInput || available == Offset.Zero) return Offset.Zero
+        effect.applyToScroll(available, source) { Offset.Zero }
+        return available
     }
 }
 
