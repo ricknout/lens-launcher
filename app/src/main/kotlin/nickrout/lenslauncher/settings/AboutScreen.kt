@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Code
@@ -19,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -27,9 +25,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.drawable.toBitmap
 import nickrout.lenslauncher.BuildConfig
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.apps.IconRenderer
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 
@@ -38,7 +37,7 @@ private const val SOURCE_URL = "https://github.com/nicholasrout/lens-launcher"
 private const val PLAY_URL = "https://play.google.com/store/apps/details?id=nickrout.lenslauncher"
 
 @Composable
-fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
+fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit, iconShape: IconShape = IconShape.CIRCLE) {
     val uriHandler = LocalUriHandler.current
     SettingsScaffold(title = stringResource(R.string.category_about), onBack = onBack) {
         item(key = "header") {
@@ -49,15 +48,12 @@ fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
             ) {
                 val context = LocalContext.current
                 val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
-                // painterResource can't load adaptive icons, so rasterise the launcher icon.
-                val icon = remember(iconPx) {
-                    ContextCompat.getDrawable(context, R.mipmap.ic_launcher)!!.toBitmap(iconPx, iconPx).asImageBitmap()
+                // Masked to the chosen shape the same way app icons are in the lens.
+                val icon = remember(iconPx, iconShape) {
+                    val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)!!
+                    IconRenderer.renderShaped(drawable, iconPx, iconShape).asImageBitmap()
                 }
-                Image(
-                    bitmap = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(96.dp).clip(RoundedCornerShape(28.dp)),
-                )
+                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(96.dp))
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
                 Text(
                     stringResource(R.string.about_version, BuildConfig.VERSION_NAME),

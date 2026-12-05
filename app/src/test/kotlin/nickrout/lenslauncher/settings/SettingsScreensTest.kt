@@ -177,6 +177,12 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun screenshot_about_iconShape() {
+        themed { AboutScreen(onLicenses = {}, onBack = {}, iconShape = IconShape.SUNNY) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_about_sunny.png")
+    }
+
+    @Test
     fun screenshot_apps_dark() {
         themed(dark = true) {
             AppsScreen(
