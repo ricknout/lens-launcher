@@ -60,7 +60,8 @@ fun LensSettingsScreen(
             ) {
                 LensPreview(
                     style = draft.toLensStyle(MaterialTheme.colorScheme),
-                    color = MaterialTheme.colorScheme.primary,
+                    // onPrimaryContainer is the role Material designs to contrast with primaryContainer; primary isn't.
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
                     contentDescription = stringResource(R.string.lens_preview_description),
                     modifier = Modifier.fillMaxWidth().height(320.dp),
                 )

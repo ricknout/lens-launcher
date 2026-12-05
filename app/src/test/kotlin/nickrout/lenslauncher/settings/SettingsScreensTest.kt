@@ -145,6 +145,12 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun screenshot_lens_dark() {
+        themed(dark = true) { LensSettingsScreen(LauncherSettings(), onUpdate = {}, onReset = {}, onBack = {}) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_lens_dark.png")
+    }
+
+    @Test
     fun screenshot_lens_iconShape() {
         themed {
             LensSettingsScreen(

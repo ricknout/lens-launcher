@@ -42,6 +42,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderColors
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -269,10 +271,29 @@ fun SliderItem(
                     dragging = false
                     onValueChangeFinished(state.value)
                 },
+                colors = settingsSliderColors(),
                 modifier = Modifier.semantics { contentDescription = title },
             )
         },
         content = { Text(title) },
+    )
+}
+
+/**
+ * The default inactive track (secondaryContainer) almost vanishes against a settings row's surfaceContainer
+ * (about 1.1:1). Primary at the standard 38% muted alpha stays visible against the row and distinct from the
+ * active track in any scheme, since primary is designed to contrast with surfaces. Stop indicators take the
+ * colour that shows on each part of the track.
+ */
+@Composable
+private fun settingsSliderColors(): SliderColors {
+    val colors = MaterialTheme.colorScheme
+    return SliderDefaults.colors(
+        thumbColor = colors.primary,
+        activeTrackColor = colors.primary,
+        inactiveTrackColor = colors.primary.copy(alpha = 0.38f),
+        activeTickColor = colors.onPrimary,
+        inactiveTickColor = colors.primary,
     )
 }
 
