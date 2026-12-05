@@ -55,12 +55,12 @@ fun LensSettingsScreen(
         item(key = "preview") {
             Card(
                 shape = MaterialTheme.shapes.extraLarge,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             ) {
                 LensPreview(
                     style = draft.toLensStyle(MaterialTheme.colorScheme),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = MaterialTheme.colorScheme.primary,
                     contentDescription = stringResource(R.string.lens_preview_description),
                     modifier = Modifier.fillMaxWidth().height(320.dp),
                 )

@@ -37,12 +37,14 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,6 +52,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -60,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -172,7 +176,7 @@ fun LazyListScope.groupHeader(title: String) {
     item(key = "header-$title") {
         Text(
             title,
-            style = MaterialTheme.typography.titleSmall,
+            style = MaterialTheme.typography.titleSmallEmphasized,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp),
         )
@@ -252,7 +256,7 @@ fun SliderItem(
         shapes = settingsItemShapes(index, count),
         colors = settingsItemColors(),
         modifier = modifier.fillMaxWidth(),
-        trailingContent = { Text(valueLabel(state.value), style = MaterialTheme.typography.labelLarge) },
+        trailingContent = { ValuePill(valueLabel(state.value)) },
         supportingContent = {
             Slider(
                 state = state,
@@ -270,6 +274,38 @@ fun SliderItem(
         },
         content = { Text(title) },
     )
+}
+
+/** A slider's current value, in a tonal pill. */
+@Composable
+private fun ValuePill(text: String) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Text(
+            text,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/**
+ * A leading icon on a tonal [shape], like the coloured icons in Pixel's Settings, but in Material 3 Expressive
+ * shapes for some personality.
+ */
+@Composable
+fun ShapeBadge(
+    shape: Shape,
+    containerColor: Color,
+    contentColor: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier.size(40.dp).background(containerColor, shape),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
+    }
 }
 
 /** A row with a connected button group for choosing one of a few options. */

@@ -92,6 +92,11 @@ kotlin {
     jvmToolchain(21)
 }
 
+aboutLibraries {
+    // Adds the bundled font, which isn't a Gradle dependency, to the open-source licences screen.
+    collect { configPath = rootProject.file("config/aboutlibraries") }
+}
+
 dependencies {
     implementation(project(":core:data"))
 

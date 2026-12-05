@@ -79,6 +79,7 @@ fun LensTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = t
     MaterialExpressiveTheme(
         colorScheme = lensColorScheme(themeMode, dynamicColor),
         motionScheme = MotionScheme.expressive(),
+        typography = LensTypography,
         content = content,
     )
 }

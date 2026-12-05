@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.settings.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,6 +119,12 @@ private fun IconShapeOption(shape: IconShape, selected: Boolean, onClick: () -> 
     // On selection the border fades in and the tile shrinks inside it, with a little bounce.
     val contentScale by animateFloatAsState(if (selected) 0.86f else 1f, motion.fastSpatialSpec(), label = "scale")
     val borderAlpha by animateFloatAsState(if (selected) 1f else 0f, motion.fastEffectsSpec(), label = "border")
+    // The chosen shape takes the primary colour, so the selection reads at a glance.
+    val shapeColor by animateColorAsState(
+        if (selected) colors.primary else colors.onSurfaceVariant,
+        motion.fastEffectsSpec(),
+        label = "shape",
+    )
     val label = shape.label()
     val composeShape = remember(shape) { shape.toComposeShape() }
     Box(
@@ -144,7 +151,7 @@ private fun IconShapeOption(shape: IconShape, selected: Boolean, onClick: () -> 
                 }
                 .background(tileColor, tileShape),
         ) {
-            Box(Modifier.size(40.dp).background(colors.onSurface, composeShape))
+            Box(Modifier.size(40.dp).background(shapeColor, composeShape))
         }
     }
 }
