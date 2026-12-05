@@ -67,20 +67,6 @@ class SettingsScreensTest {
     }
 
     @Test
-    fun screenshot_home_iconShape() {
-        themed {
-            SettingsHomeScreen(
-                isDefaultHome = false,
-                onSetDefaultHome = {},
-                onShowApps = {},
-                onNavigate = {},
-                iconShape = IconShape.SEVEN_SIDED_COOKIE,
-            )
-        }
-        compose.onRoot().captureRoboImage("src/test/screenshots/settings_home_seven_sided_cookie.png")
-    }
-
-    @Test
     fun feedback_switchesUpdateSettings() {
         themed {
             var settings by remember { mutableStateOf(LauncherSettings()) }

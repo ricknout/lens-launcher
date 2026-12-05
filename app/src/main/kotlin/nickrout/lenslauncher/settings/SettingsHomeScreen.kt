@@ -5,6 +5,7 @@ package nickrout.lenslauncher.settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -27,20 +28,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.R
-import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.ShapeBadge
-import nickrout.lenslauncher.settings.components.toComposeShape
 
 @Composable
 fun SettingsHomeScreen(
@@ -48,7 +47,6 @@ fun SettingsHomeScreen(
     onSetDefaultHome: () -> Unit,
     onShowApps: () -> Unit,
     onNavigate: (Any) -> Unit,
-    iconShape: IconShape = IconShape.CIRCLE,
 ) {
     val colors = MaterialTheme.colorScheme
     val categories = listOf(
@@ -94,7 +92,7 @@ fun SettingsHomeScreen(
     ) {
         if (!isDefaultHome) {
             item(key = "default-home") {
-                DefaultHomeBanner(onSetDefaultHome, iconShape)
+                DefaultHomeBanner(onSetDefaultHome)
             }
         }
         categories.forEachIndexed { index, category ->
@@ -121,9 +119,9 @@ fun SettingsHomeScreen(
  */
 private data class Category(val route: Any, val title: Int, val summary: Int, val icon: ImageVector?)
 
-/** Invites making Lens Launcher the home app, with a large, softly rotated shape for some character. */
+/** Invites making Lens Launcher the home app, with a large, softly rotated app icon for some character. */
 @Composable
-private fun DefaultHomeBanner(onSetDefaultHome: () -> Unit, iconShape: IconShape) {
+private fun DefaultHomeBanner(onSetDefaultHome: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Card(
         colors = CardDefaults.cardColors(
@@ -134,14 +132,14 @@ private fun DefaultHomeBanner(onSetDefaultHome: () -> Unit, iconShape: IconShape
         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
     ) {
         Box {
-            val decoration = remember(iconShape) { iconShape.toComposeShape() }
-            Box(
-                Modifier
+            AppIconSilhouette(
+                circleColor = colors.tertiary.copy(alpha = 0.14f),
+                dotColor = colors.tertiaryContainer,
+                modifier = Modifier
                     .align(Alignment.TopEnd)
                     .offset(x = 36.dp, y = (-28).dp)
                     .size(140.dp)
-                    .rotate(-12f)
-                    .background(colors.tertiary.copy(alpha = 0.14f), decoration),
+                    .rotate(-12f),
             )
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -177,4 +175,21 @@ private fun LensGlyph() {
         contentDescription = null,
         modifier = Modifier.requiredSize(48.dp),
     )
+}
+
+/**
+ * The app icon in two tones: a [circleColor] disc with the logo's dots in [dotColor], like the real icon's
+ * white dots on a dark circle. An adaptive icon's visible circle is 72 of its 108 units, so the foreground is
+ * drawn at 1.5 times the circle's size, centred, for the logo to sit in the circle as it does in the icon.
+ */
+@Composable
+private fun AppIconSilhouette(circleColor: Color, dotColor: Color, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.background(circleColor, CircleShape), contentAlignment = Alignment.Center) {
+        Icon(
+            painterResource(R.drawable.ic_launcher_foreground),
+            contentDescription = null,
+            tint = dotColor,
+            modifier = Modifier.requiredSize(maxWidth * 1.5f),
+        )
+    }
 }

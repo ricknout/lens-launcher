@@ -19,7 +19,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import nickrout.lenslauncher.data.settings.IconShape
 
 private const val CROSSFADE_MS = 700
 
@@ -73,7 +72,6 @@ fun SettingsApp(
                         onSetDefaultHome = onSetDefaultHome,
                         onShowApps = onShowApps,
                         onNavigate = { backStack.add(it as NavKey) },
-                        iconShape = settings?.iconShape ?: IconShape.CIRCLE,
                     )
                 }
             }
