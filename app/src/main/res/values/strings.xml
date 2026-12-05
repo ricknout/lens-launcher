@@ -22,7 +22,7 @@
     <string name="category_apps">Apps</string>
     <string name="category_apps_summary">Hide apps and choose their order</string>
     <string name="category_appearance">Appearance</string>
-    <string name="category_appearance_summary">Theme, background, colours, icon pack</string>
+    <string name="category_appearance_summary">Theme, background, colours, icon shape</string>
     <string name="category_feedback">Feedback &amp; display</string>
     <string name="category_feedback_summary">Haptics, labels, new app tags</string>
     <string name="category_about">About</string>
@@ -78,9 +78,13 @@
     <string name="color_match_theme">Match theme</string>
     <string name="color_custom">Custom</string>
     <string name="color_hue">Hue</string>
-    <string name="setting_icon_pack">Icon pack</string>
-    <string name="icon_pack_default">System icons</string>
-    <string name="icon_pack_none_installed">No icon packs installed</string>
+    <string name="setting_icon_shape">Icon shape</string>
+    <string name="icon_shape_arch">Arch</string>
+    <string name="icon_shape_four_sided_cookie">4-sided cookie</string>
+    <string name="icon_shape_seven_sided_cookie">7-sided cookie</string>
+    <string name="icon_shape_sunny">Sunny</string>
+    <string name="icon_shape_circle">Circle</string>
+    <string name="icon_shape_square">Square</string>
     <string name="done">Done</string>
     <string name="cancel">Cancel</string>
 

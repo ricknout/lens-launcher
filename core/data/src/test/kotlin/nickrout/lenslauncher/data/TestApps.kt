@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.onSubscription
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppSource
 import nickrout.lenslauncher.data.apps.LauncherApp
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
 
@@ -29,13 +30,13 @@ class FakeAppSource(var apps: List<LauncherApp> = emptyList()) : AppSource {
     private val trigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     var loads = 0
         private set
-    val lastIconPack = MutableStateFlow<String?>(null)
+    val lastIconShape = MutableStateFlow<IconShape?>(null)
 
     override val changes: Flow<Unit> = trigger.onSubscription { emit(Unit) }
 
-    override suspend fun loadApps(iconPackPackage: String?): List<LauncherApp> {
+    override suspend fun loadApps(iconShape: IconShape): List<LauncherApp> {
         loads++
-        lastIconPack.value = iconPackPackage
+        lastIconShape.value = iconShape
         return apps
     }
 

@@ -36,7 +36,7 @@ class DataStoreSettingsRepositoryTest {
                 hapticOnHover = true,
                 background = BackgroundMode.COLOR,
                 backgroundColor = Color.RED,
-                iconPackPackage = "com.pack",
+                iconShape = IconShape.SEVEN_SIDED_COOKIE,
                 sortType = SortType.OPEN_COUNT_MOST_FIRST,
                 themeMode = ThemeMode.DARK,
             )
@@ -46,7 +46,7 @@ class DataStoreSettingsRepositoryTest {
         assertThat(s.hapticOnHover).isTrue()
         assertThat(s.background).isEqualTo(BackgroundMode.COLOR)
         assertThat(s.backgroundColor).isEqualTo(Color.RED)
-        assertThat(s.iconPackPackage).isEqualTo("com.pack")
+        assertThat(s.iconShape).isEqualTo(IconShape.SEVEN_SIDED_COOKIE)
         assertThat(s.sortType).isEqualTo(SortType.OPEN_COUNT_MOST_FIRST)
         assertThat(s.themeMode).isEqualTo(ThemeMode.DARK)
     }
@@ -65,11 +65,11 @@ class DataStoreSettingsRepositoryTest {
 
     @Test
     fun nullableValues_canBeCleared() = testScope.runTest {
-        repository.update { it.copy(highlightColor = Color.BLUE, iconPackPackage = "com.pack") }
-        repository.update { it.copy(highlightColor = null, iconPackPackage = null) }
+        repository.update { it.copy(highlightColor = Color.BLUE, backgroundColor = Color.RED) }
+        repository.update { it.copy(highlightColor = null, backgroundColor = null) }
         val s = repository.settings.first()
         assertThat(s.highlightColor).isNull()
-        assertThat(s.iconPackPackage).isNull()
+        assertThat(s.backgroundColor).isNull()
     }
 
     @Test

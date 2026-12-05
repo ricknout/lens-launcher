@@ -27,7 +27,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import nickrout.lenslauncher.data.di.DefaultDispatcher
-import nickrout.lenslauncher.data.iconpack.IconPackRepository
+import nickrout.lenslauncher.data.settings.IconShape
 
 @Singleton
 class LauncherAppsSource @Inject constructor(
@@ -35,7 +35,6 @@ class LauncherAppsSource @Inject constructor(
     private val launcherApps: LauncherApps,
     private val userManager: UserManager,
     private val packageManager: PackageManager,
-    private val iconPacks: IconPackRepository,
     @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
 ) : AppSource {
 
@@ -82,8 +81,7 @@ class LauncherAppsSource @Inject constructor(
         }
     }.conflate()
 
-    override suspend fun loadApps(iconPackPackage: String?): List<LauncherApp> = withContext(dispatcher) {
-        val iconPack = iconPackPackage?.let { iconPacks.load(it) }
+    override suspend fun loadApps(iconShape: IconShape): List<LauncherApp> = withContext(dispatcher) {
         val density = context.resources.displayMetrics.densityDpi
         val iconSizePx = (ICON_SIZE_DP * context.resources.displayMetrics.density).toInt().coerceAtMost(MAX_ICON_PX)
         val myUser = Process.myUserHandle()
@@ -93,7 +91,7 @@ class LauncherAppsSource @Inject constructor(
                 val serial = userManager.getSerialNumberForUser(user)
                 launcherApps.getActivityList(null, user).map { info ->
                     coroutineContext.ensureActive()
-                    info.toLauncherApp(serial, user != myUser, user, density, iconSizePx, iconPack)
+                    info.toLauncherApp(serial, user != myUser, user, density, iconSizePx, iconShape)
                 }
             }
     }
@@ -104,22 +102,21 @@ class LauncherAppsSource @Inject constructor(
         user: UserHandle,
         density: Int,
         iconSizePx: Int,
-        iconPack: nickrout.lenslauncher.data.iconpack.IconPack?,
+        iconShape: IconShape,
     ): LauncherApp {
-        val baseIcon = IconRenderer.render(getIcon(density), iconSizePx)
-        val themed = iconPack?.iconFor(componentName, baseIcon, iconSizePx) ?: baseIcon
+        val shaped = IconRenderer.renderShaped(getIcon(density), iconSizePx, iconShape)
         val icon = if (isWorkProfile) {
-            val badged = packageManager.getUserBadgedIcon(themed.toDrawable(context.resources), user)
+            val badged = packageManager.getUserBadgedIcon(shaped.toDrawable(context.resources), user)
             IconRenderer.render(badged, iconSizePx)
         } else {
-            themed
+            shaped
         }
         return LauncherApp(
             key = AppKey(componentName.packageName, componentName.className, serial),
             label = label.toString(),
             installTime = firstInstallTime,
             icon = icon,
-            dominantColor = IconRenderer.dominantColor(themed),
+            dominantColor = IconRenderer.dominantColor(shaped),
             isWorkProfile = isWorkProfile,
         )
     }

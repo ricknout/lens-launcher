@@ -40,10 +40,10 @@ class DefaultAppRepository @Inject constructor(
 ) : AppRepository {
 
     private val installed = settings.settings
-        .map { it.iconPackPackage }
+        .map { it.iconShape }
         .distinctUntilChanged()
-        .flatMapLatest { iconPack ->
-            source.changes.flatMapLatest { flow { emit(source.loadApps(iconPack)) } }
+        .flatMapLatest { shape ->
+            source.changes.flatMapLatest { flow { emit(source.loadApps(shape)) } }
         }
 
     override val apps: StateFlow<List<AppEntry>?> = combine(

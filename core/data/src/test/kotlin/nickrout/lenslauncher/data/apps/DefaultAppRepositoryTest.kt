@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.runTest
 import nickrout.lenslauncher.data.FakeAppSource
 import nickrout.lenslauncher.data.FakeSettingsRepository
 import nickrout.lenslauncher.data.db.LensDatabase
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.testApp
 import org.junit.After
@@ -81,11 +82,12 @@ class DefaultAppRepositoryTest {
     }
 
     @Test
-    fun iconPackChange_reloadsWithPack() = runTest {
+    fun iconShapeChange_reloadsWithShape() = runTest {
         val repo = repository()
         repo.labels()
         backgroundScope.launch { repo.apps.collect {} }
-        settings.update { it.copy(iconPackPackage = "com.pack") }
-        assertThat(source.lastIconPack.first { it != null }).isEqualTo("com.pack")
+        assertThat(source.lastIconShape.value).isEqualTo(IconShape.CIRCLE)
+        settings.update { it.copy(iconShape = IconShape.FOUR_SIDED_COOKIE) }
+        assertThat(source.lastIconShape.first { it == IconShape.FOUR_SIDED_COOKIE }).isNotNull()
     }
 }

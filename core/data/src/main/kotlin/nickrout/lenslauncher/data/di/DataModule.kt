@@ -28,8 +28,6 @@ import nickrout.lenslauncher.data.apps.DefaultAppRepository
 import nickrout.lenslauncher.data.apps.LauncherAppsSource
 import nickrout.lenslauncher.data.db.AppPrefsDao
 import nickrout.lenslauncher.data.db.LensDatabase
-import nickrout.lenslauncher.data.iconpack.AndroidIconPackRepository
-import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.AndroidAppLauncher
 import nickrout.lenslauncher.data.launcher.AndroidHomeRole
 import nickrout.lenslauncher.data.launcher.AppLauncher
@@ -57,8 +55,6 @@ abstract class DataBindings {
     @Binds abstract fun appRepository(impl: DefaultAppRepository): AppRepository
 
     @Binds abstract fun settingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
-
-    @Binds abstract fun iconPackRepository(impl: AndroidIconPackRepository): IconPackRepository
 
     @Binds abstract fun appLauncher(impl: AndroidAppLauncher): AppLauncher
 

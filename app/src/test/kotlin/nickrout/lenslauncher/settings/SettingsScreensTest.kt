@@ -5,9 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -17,6 +20,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
@@ -73,6 +77,17 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun appearance_iconShapeSelectionUpdatesSettings() {
+        var settings by mutableStateOf(LauncherSettings())
+        themed { AppearanceScreen(settings, onUpdate = { settings = it(settings) }, onReset = {}, onBack = {}) }
+        compose.onNodeWithContentDescription("Circle").assertIsSelected()
+        compose.onNodeWithContentDescription("4-sided cookie").assertIsNotSelected().performClick()
+        compose.onNodeWithContentDescription("4-sided cookie").assertIsSelected()
+        compose.onNodeWithContentDescription("Circle").assertIsNotSelected()
+        assertThat(settings.iconShape).isEqualTo(IconShape.FOUR_SIDED_COOKIE)
+    }
+
+    @Test
     fun apps_searchAndToggleVisibility() {
         val maps = fakeApp(1, "Maps")
         var query = ""
@@ -117,8 +132,14 @@ class SettingsScreensTest {
 
     @Test
     fun screenshot_appearance() {
-        themed { AppearanceScreen(LauncherSettings(), emptyList(), {}, {}, {}, {}) }
+        themed { AppearanceScreen(LauncherSettings(), {}, {}, {}) }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance.png")
+    }
+
+    @Test
+    fun screenshot_appearance_dark() {
+        themed(dark = true) { AppearanceScreen(LauncherSettings(iconShape = IconShape.SUNNY), {}, {}, {}) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance_dark.png")
     }
 
     @Test

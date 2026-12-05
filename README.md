@@ -10,7 +10,7 @@ Instead of scrolling long lists or swiping through multiple pages, Lens Launcher
 
 <b>• A Graphical Fisheye Lens to quickly zoom, pan and launch apps using touch gestures.</b>
 
-Lens Launcher also includes a full Settings menu to tweak all aspects of the Lens (distortion, scaling, icon size, animation speed, haptic feedback) along with app hiding, sorting, icon packs, themes and work-profile support.
+Lens Launcher also includes a full Settings menu to tweak all aspects of the Lens (distortion, scaling, icon size, animation speed, haptic feedback) along with app hiding, sorting, Pixel-style icon shapes, themes and work-profile support.
 
 The Graphical Fisheye Lens algorithm is derived from methods proposed by Manojit Sarkar and Marc H. Brown. Their original 1993 paper, titled <i>Graphical Fisheye Views</i>, can be found here:
 https://drive.google.com/open?id=0B6Nqy9y098RLa2pqNVFUcUhIZXM
@@ -27,7 +27,7 @@ Lens Launcher 4 is written in Kotlin with Jetpack Compose and Material 3 Express
 | Module | Contents |
 |---|---|
 | `:core:lens` | Pure Kotlin grid and fisheye maths (`LensCalculator`, `LensLayout`), verified against the original algorithm |
-| `:core:data` | `LauncherApps` app source (all user profiles), Room per-app data, DataStore settings, icon packs, app launching, home-role helpers |
+| `:core:data` | `LauncherApps` app source (all user profiles), Room per-app data, DataStore settings, icon shape masking, app launching, home-role helpers |
 | `:app` | `HomeActivity` (the lens, drawn on a Compose `Canvas`) and `SettingsActivity` (Navigation 3, M3 Expressive), Hilt wiring |
 | `:baselineprofile` | Baseline Profile generator and Macrobenchmarks |
 
@@ -55,7 +55,7 @@ Release builds are signed only when `UPLOAD_KEYSTORE_PATH`, `UPLOAD_KEYSTORE_PAS
 ./gradlew :app:pixel6Api35DebugAndroidTest # instrumented tests on a Gradle Managed Device
 ```
 
-- Unit tests cover the lens maths, repositories, sorting, icon-pack parsing and ViewModels.
+- Unit tests cover the lens maths, repositories, sorting, icon shape rendering and ViewModels.
 - Robolectric Compose tests cover lens gestures and the settings screens.
 - Roborazzi screenshots live in `app/src/test/screenshots/`.
 

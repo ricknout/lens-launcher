@@ -34,7 +34,7 @@ data class LauncherSettings(
     val background: BackgroundMode = BackgroundMode.WALLPAPER,
     @param:ColorInt val backgroundColor: Int? = null,
     @param:ColorInt val highlightColor: Int? = null,
-    val iconPackPackage: String? = null,
+    val iconShape: IconShape = IconShape.CIRCLE,
     val sortType: SortType = SortType.LABEL_ASCENDING,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
 ) {

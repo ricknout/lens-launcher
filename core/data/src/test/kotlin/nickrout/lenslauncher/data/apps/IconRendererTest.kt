@@ -1,0 +1,64 @@
+package nickrout.lenslauncher.data.apps
+
+import android.graphics.Color
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.ColorDrawable
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
+import nickrout.lenslauncher.data.settings.IconShape
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class IconRendererTest {
+
+    private val size = 100
+
+    @Test
+    fun everyShape_fillsTheIconSquare() {
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.RED), null)
+        IconShape.entries.forEach { shape ->
+            val bitmap = IconRenderer.renderShaped(icon, size, shape)
+            val filled = (0 until size).flatMap { x -> (0 until size).map { y -> x to y } }
+                .filter { (x, y) -> Color.alpha(bitmap.getPixel(x, y)) > 0 }
+            assertWithMessage("$shape centre").that(bitmap.getPixel(50, 50)).isEqualTo(Color.RED)
+            assertWithMessage("$shape width").that(filled.maxOf { it.first } - filled.minOf { it.first })
+                .isAtLeast(size - 4)
+            assertWithMessage("$shape height").that(filled.maxOf { it.second } - filled.minOf { it.second })
+                .isAtLeast(size - 4)
+        }
+    }
+
+    @Test
+    fun adaptiveIcon_isMaskedToShape() {
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.RED), ColorDrawable(Color.TRANSPARENT))
+
+        val circle = IconRenderer.renderShaped(icon, size, IconShape.CIRCLE)
+        val square = IconRenderer.renderShaped(icon, size, IconShape.SQUARE)
+
+        assertThat(circle.getPixel(50, 50)).isEqualTo(Color.RED)
+        assertThat(Color.alpha(circle.getPixel(1, 1))).isEqualTo(0)
+        // The rounded square covers more of the corner than the circle does.
+        assertThat(square.getPixel(12, 12)).isEqualTo(Color.RED)
+        assertThat(Color.alpha(circle.getPixel(12, 12))).isEqualTo(0)
+    }
+
+    @Test
+    fun adaptiveIcon_layersBleedBeyondTheMask() {
+        // The foreground is drawn at 150% of the icon size, so a centred foreground fills the visible shape.
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.BLUE), ColorDrawable(Color.GREEN))
+        val bitmap = IconRenderer.renderShaped(icon, size, IconShape.SQUARE)
+        assertThat(bitmap.getPixel(10, 50)).isEqualTo(Color.GREEN)
+    }
+
+    @Test
+    fun legacyIcon_isShrunkOntoWhiteShape() {
+        val bitmap = IconRenderer.renderShaped(ColorDrawable(Color.RED), size, IconShape.CIRCLE)
+        assertThat(bitmap.getPixel(50, 50)).isEqualTo(Color.RED)
+        assertThat(bitmap.getPixel(50, 8)).isEqualTo(Color.WHITE)
+        assertThat(Color.alpha(bitmap.getPixel(1, 1))).isEqualTo(0)
+    }
+}

@@ -11,8 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import nickrout.lenslauncher.data.iconpack.IconPackInfo
-import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
@@ -22,7 +20,6 @@ import nickrout.lenslauncher.data.settings.SettingsRepository
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val homeRole: HomeRole,
-    private val iconPackRepository: IconPackRepository,
 ) : ViewModel() {
 
     /** Null until the stored settings are read, so screens never flash defaults. */
@@ -31,9 +28,6 @@ class SettingsViewModel @Inject constructor(
 
     private val _isDefaultHome = MutableStateFlow(homeRole.isDefaultHome())
     val isDefaultHome: StateFlow<Boolean> = _isDefaultHome.asStateFlow()
-
-    private val _iconPacks = MutableStateFlow<List<IconPackInfo>>(emptyList())
-    val iconPacks: StateFlow<List<IconPackInfo>> = _iconPacks.asStateFlow()
 
     fun update(transform: (LauncherSettings) -> LauncherSettings) {
         viewModelScope.launch { repository.update(transform) }
@@ -48,7 +42,7 @@ class SettingsViewModel @Inject constructor(
             background = d.background,
             backgroundColor = d.backgroundColor,
             highlightColor = d.highlightColor,
-            iconPackPackage = d.iconPackPackage,
+            iconShape = d.iconShape,
         )
     }
 
@@ -69,8 +63,4 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun homeRoleRequestIntent(): Intent = homeRole.requestIntent()
-
-    fun loadIconPacks() {
-        viewModelScope.launch { _iconPacks.value = iconPackRepository.availablePacks() }
-    }
 }

@@ -25,13 +25,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.R
-import nickrout.lenslauncher.data.iconpack.IconPackInfo
 import nickrout.lenslauncher.data.settings.BackgroundMode
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.settings.components.ChoiceItem
 import nickrout.lenslauncher.settings.components.ColorPickerDialog
 import nickrout.lenslauncher.settings.components.ColorSwatch
+import nickrout.lenslauncher.settings.components.IconShapeItem
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SwitchItem
@@ -42,15 +42,11 @@ private enum class ColorTarget { BACKGROUND, HIGHLIGHT }
 @Composable
 fun AppearanceScreen(
     settings: LauncherSettings,
-    iconPacks: List<IconPackInfo>,
-    onLoadIconPacks: () -> Unit,
     onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit,
 ) {
     var colorTarget by remember { mutableStateOf<ColorTarget?>(null) }
-    var showIconPacks by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { onLoadIconPacks() }
 
     val colors = MaterialTheme.colorScheme
     val themeHeader = stringResource(R.string.group_theme)
@@ -65,9 +61,6 @@ fun AppearanceScreen(
         BackgroundMode.COLOR to stringResource(R.string.background_color),
     )
     val matchTheme = stringResource(R.string.color_match_theme)
-    val iconPackLabel = settings.iconPackPackage
-        ?.let { pkg -> iconPacks.firstOrNull { it.packageName == pkg }?.label ?: pkg }
-        ?: stringResource(R.string.icon_pack_default)
 
     SettingsScaffold(
         title = stringResource(R.string.category_appearance),
@@ -118,11 +111,11 @@ fun AppearanceScreen(
                 count = 4,
             )
         }
-        item(key = "icon-pack") {
-            NavigationItem(
-                title = stringResource(R.string.setting_icon_pack),
-                summary = iconPackLabel,
-                onClick = { showIconPacks = true },
+        item(key = "icon-shape") {
+            IconShapeItem(
+                title = stringResource(R.string.setting_icon_shape),
+                selected = settings.iconShape,
+                onSelect = { shape -> onUpdate { it.copy(iconShape = shape) } },
                 index = 3,
                 count = 4,
             )
@@ -156,33 +149,5 @@ fun AppearanceScreen(
             },
             onDismiss = { colorTarget = null },
         )
-    }
-
-    if (showIconPacks) {
-        ModalBottomSheet(onDismissRequest = { showIconPacks = false }) {
-            val options = listOf<IconPackInfo?>(null) + iconPacks
-            options.forEach { pack ->
-                val selected = settings.iconPackPackage == pack?.packageName
-                ListItem(
-                    selected = selected,
-                    onClick = {
-                        onUpdate { it.copy(iconPackPackage = pack?.packageName) }
-                        showIconPacks = false
-                    },
-                    leadingContent = { RadioButton(selected = selected, onClick = null) },
-                    modifier = Modifier.semantics { role = Role.RadioButton },
-                    content = { Text(pack?.label ?: stringResource(R.string.icon_pack_default)) },
-                )
-            }
-            if (iconPacks.isEmpty()) {
-                Text(
-                    stringResource(R.string.icon_pack_none_installed),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                )
-            }
-            androidx.compose.foundation.layout.Spacer(Modifier.navigationBarsPadding().padding(bottom = 16.dp))
-        }
     }
 }

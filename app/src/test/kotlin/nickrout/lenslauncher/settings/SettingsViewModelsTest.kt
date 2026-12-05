@@ -12,10 +12,9 @@ import kotlinx.coroutines.test.setMain
 import nickrout.lenslauncher.FakeAppLauncher
 import nickrout.lenslauncher.FakeAppRepository
 import nickrout.lenslauncher.FakeHomeRole
-import nickrout.lenslauncher.FakeIconPackRepository
 import nickrout.lenslauncher.FakeSettingsRepository
 import nickrout.lenslauncher.data.apps.AppEntry
-import nickrout.lenslauncher.data.iconpack.IconPackInfo
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.settings.ThemeMode
@@ -36,8 +35,7 @@ class SettingsViewModelsTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun settingsViewModel(packs: List<IconPackInfo> = emptyList()) =
-        SettingsViewModel(settings, homeRole, FakeIconPackRepository(packs))
+    private fun settingsViewModel() = SettingsViewModel(settings, homeRole)
 
     @Test
     fun resetLens_keepsOtherSettings() = runTest {
@@ -51,10 +49,16 @@ class SettingsViewModelsTest {
 
     @Test
     fun resetAppearance_and_resetFeedback_areScoped() = runTest {
-        settings.settings.value = LauncherSettings(themeMode = ThemeMode.DARK, hapticOnHover = true, scaleFactor = 3f)
+        settings.settings.value = LauncherSettings(
+            themeMode = ThemeMode.DARK,
+            iconShape = IconShape.SUNNY,
+            hapticOnHover = true,
+            scaleFactor = 3f,
+        )
         val vm = settingsViewModel()
         vm.resetAppearance()
         assertThat(settings.settings.value.themeMode).isEqualTo(ThemeMode.SYSTEM)
+        assertThat(settings.settings.value.iconShape).isEqualTo(IconShape.CIRCLE)
         assertThat(settings.settings.value.hapticOnHover).isTrue()
         vm.resetFeedback()
         assertThat(settings.settings.value.hapticOnHover).isFalse()
@@ -68,13 +72,6 @@ class SettingsViewModelsTest {
         homeRole.isDefault = true
         vm.refreshDefaultHome()
         assertThat(vm.isDefaultHome.value).isTrue()
-    }
-
-    @Test
-    fun loadIconPacks_exposesPacks() = runTest {
-        val vm = settingsViewModel(listOf(IconPackInfo("com.pack", "Pack")))
-        vm.loadIconPacks()
-        assertThat(vm.iconPacks.value.map { it.label }).containsExactly("Pack")
     }
 
     @Test
