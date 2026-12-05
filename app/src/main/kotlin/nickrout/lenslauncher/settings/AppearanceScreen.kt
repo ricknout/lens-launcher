@@ -1,29 +1,16 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
 
 package nickrout.lenslauncher.settings
 
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.BackgroundMode
 import nickrout.lenslauncher.data.settings.LauncherSettings
@@ -34,7 +21,6 @@ import nickrout.lenslauncher.settings.components.ColorSwatch
 import nickrout.lenslauncher.settings.components.IconShapeItem
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.SettingsScaffold
-import nickrout.lenslauncher.settings.components.SwitchItem
 import nickrout.lenslauncher.settings.components.groupHeader
 
 private enum class ColorTarget { BACKGROUND, HIGHLIGHT }
@@ -74,8 +60,6 @@ fun AppearanceScreen(
                 options = themeOptions,
                 selected = settings.themeMode,
                 onSelect = { mode -> onUpdate { it.copy(themeMode = mode) } },
-                index = 0,
-                count = 1,
             )
         }
 
@@ -86,29 +70,23 @@ fun AppearanceScreen(
                 options = backgroundOptions,
                 selected = settings.background,
                 onSelect = { mode -> onUpdate { it.copy(background = mode) } },
-                index = 0,
-                count = 4,
             )
         }
         item(key = "background-color") {
             NavigationItem(
                 title = stringResource(R.string.setting_background_color),
                 summary = if (settings.backgroundColor == null) matchTheme else null,
-                trailing = { ColorSwatch(settings.backgroundColor?.let(::Color) ?: colors.surfaceContainer) },
+                trailing = { ColorSwatch(settings.backgroundColor?.let(::Color) ?: colors.background) },
                 enabled = settings.background == BackgroundMode.COLOR,
                 onClick = { colorTarget = ColorTarget.BACKGROUND },
-                index = 1,
-                count = 4,
             )
         }
         item(key = "highlight-color") {
             NavigationItem(
                 title = stringResource(R.string.setting_highlight_color),
                 summary = if (settings.highlightColor == null) matchTheme else null,
-                trailing = { ColorSwatch(settings.highlightColor?.let(::Color) ?: colors.primary) },
+                trailing = { ColorSwatch(settings.highlightColor?.let(::Color) ?: colors.secondary) },
                 onClick = { colorTarget = ColorTarget.HIGHLIGHT },
-                index = 2,
-                count = 4,
             )
         }
         item(key = "icon-shape") {
@@ -116,8 +94,6 @@ fun AppearanceScreen(
                 title = stringResource(R.string.setting_icon_shape),
                 selected = settings.iconShape,
                 onSelect = { shape -> onUpdate { it.copy(iconShape = shape) } },
-                index = 3,
-                count = 4,
             )
         }
     }
@@ -134,7 +110,7 @@ fun AppearanceScreen(
                 },
             ),
             initial = if (target == ColorTarget.BACKGROUND) settings.backgroundColor else settings.highlightColor,
-            themeColor = if (target == ColorTarget.BACKGROUND) colors.surfaceContainer else colors.primary,
+            themeColor = if (target == ColorTarget.BACKGROUND) colors.background else colors.secondary,
             onConfirm = { color ->
                 onUpdate {
                     if (target ==

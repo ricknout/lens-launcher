@@ -37,10 +37,10 @@ fun LauncherSettings.toLensStyle(colors: ColorScheme): LensStyle = LensStyle(
     showTouchSelection = showTouchSelection,
     hapticOnHover = hapticOnHover,
     hapticOnLaunch = hapticOnLaunch,
-    highlightColor = highlightColor?.let(::Color) ?: colors.primary,
+    highlightColor = highlightColor?.let(::Color) ?: colors.secondary,
     backgroundColor = when (background) {
         BackgroundMode.WALLPAPER -> null
-        BackgroundMode.COLOR -> backgroundColor?.let(::Color) ?: colors.surfaceContainer
+        BackgroundMode.COLOR -> backgroundColor?.let(::Color) ?: colors.background
     },
     iconShape = iconShape,
 )

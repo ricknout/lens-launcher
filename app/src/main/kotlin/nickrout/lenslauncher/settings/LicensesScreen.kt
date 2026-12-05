@@ -1,55 +1,117 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package nickrout.lenslauncher.settings
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import com.mikepenz.aboutlibraries.ui.compose.LibraryDefaults
+import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
-import com.mikepenz.aboutlibraries.ui.compose.m3.style.m3VariantColors
-import com.mikepenz.aboutlibraries.ui.compose.style.LicenseHueResolver
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.settings.components.GridUnit
+import nickrout.lenslauncher.settings.components.LensTopBar
+import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.settings.components.SettingRow
 
+/**
+ * Every bundled library, laid out like the other settings pages: the page title, then one row per library with
+ * its name, authors and version, and its licences as secondary pills. Tapping a row shows its licence text.
+ */
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {
     val libraries = produceLibraries(R.raw.aboutlibraries)
+    val title = stringResource(R.string.about_licenses)
+    val listState = rememberLazyListState()
+    val titleScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    var shown by remember { mutableStateOf<Library?>(null) }
+    val colors = MaterialTheme.colorScheme
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.about_licenses)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.navigate_back))
-                    }
-                },
-            )
-        },
+        containerColor = colors.background,
+        topBar = { LensTopBar(title = title, showTitle = titleScrolledAway, onBack = onBack) },
     ) { padding ->
-        val colors = MaterialTheme.colorScheme
         LibrariesContainer(
             libraries.value,
             Modifier.fillMaxSize().padding(padding),
-            // AboutLibraries tints each licence chip with a hue offset from primary (Apache sits 60° below it),
-            // which lands on magenta with a monochrome palette and is off-theme with any other. Use the same
-            // tonal secondaryContainer as the app's other pills instead, and turn the per-licence hue off.
-            variantColors = LibraryDefaults.m3VariantColors(
-                licenseHueResolver = LicenseHueResolver.None,
-                licenseBadgeContainer = colors.secondaryContainer,
-                licenseBadgeContent = colors.onSecondaryContainer,
-            ),
+            lazyListState = listState,
+            header = {
+                item(key = "page-title") {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = colors.primary,
+                        modifier = Modifier.padding(
+                            start = PageMargin,
+                            end = PageMargin,
+                            top = GridUnit * 2,
+                            bottom = GridUnit * 3,
+                        ),
+                    )
+                }
+            },
+            libraryRow = { _, library, _, _, _ -> LibraryRow(library, onClick = { shown = library }) },
         )
     }
+    shown?.let { library ->
+        AlertDialog(
+            onDismissRequest = { shown = null },
+            containerColor = colors.background,
+            titleContentColor = colors.primary,
+            textContentColor = colors.secondary,
+            title = { Text(library.name) },
+            text = {
+                Text(
+                    library.licenses.mapNotNull { it.licenseContent ?: it.url }.joinToString("\n\n"),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
+            },
+            confirmButton = { TextButton(onClick = { shown = null }) { Text(stringResource(R.string.done)) } },
+        )
+    }
+}
+
+@Composable
+private fun LibraryRow(library: Library, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val authors = library.developers.mapNotNull { it.name }.joinToString().ifEmpty { library.organization?.name }
+    SettingRow(
+        title = library.name,
+        modifier = Modifier.clickable(onClick = onClick),
+        summary = {
+            authors?.let { Text(it) }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(GridUnit),
+                verticalArrangement = Arrangement.spacedBy(GridUnit),
+                modifier = Modifier.padding(top = GridUnit),
+            ) {
+                library.licenses.forEach { license ->
+                    Surface(shape = CircleShape, color = colors.secondary, contentColor = colors.background) {
+                        Text(
+                            license.name,
+                            modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit / 2),
+                        )
+                    }
+                }
+            }
+        },
+        trailing = library.artifactVersion?.let { version -> { Text(version) } },
+    )
 }

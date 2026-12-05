@@ -3,54 +3,59 @@
 package nickrout.lenslauncher.settings
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Work
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedListItem
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.settings.SortType
+import nickrout.lenslauncher.settings.components.GridUnit
+import nickrout.lenslauncher.settings.components.LensSwitch
+import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingsScaffold
-import nickrout.lenslauncher.settings.components.settingsItemColors
-import nickrout.lenslauncher.settings.components.settingsItemShapes
+import nickrout.lenslauncher.settings.components.StrokeWidth
+import nickrout.lenslauncher.settings.components.Symbol
+import nickrout.lenslauncher.settings.components.SymbolButton
 
 val SortType.labelRes: Int
     get() = when (this) {
@@ -75,38 +80,29 @@ fun AppsScreen(
     onUninstall: (AppKey) -> Unit,
     onBack: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
     SettingsScaffold(title = stringResource(R.string.category_apps), onBack = onBack) {
         item(key = "search") {
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = onQueryChange,
-                placeholder = { Text(stringResource(R.string.search_apps)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (state.query.isNotEmpty()) {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.cancel))
-                        }
-                    }
-                },
-                singleLine = true,
-                shape = MaterialTheme.shapes.extraLarge,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            SearchField(state.query, onQueryChange, Modifier.padding(horizontal = PageMargin))
         }
         item(key = "controls") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(GridUnit),
+                modifier = Modifier.fillMaxWidth().padding(
+                    start = PageMargin,
+                    end = TrailingButtonInset,
+                    top =
+                        GridUnit * 2,
+                    bottom = GridUnit,
+                ),
             ) {
                 SortChip(state.sortType, onSortTypeChange)
                 Spacer(Modifier.weight(1f))
                 if (state.hiddenCount > 0) {
                     Text(
                         pluralStringResource(R.plurals.hidden_count, state.hiddenCount, state.hiddenCount),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = colors.secondary,
                     )
                     TextButton(onClick = onShowAll) { Text(stringResource(R.string.show_all)) }
                 }
@@ -114,14 +110,14 @@ fun AppsScreen(
         }
         if (state.loading) {
             item(key = "loading") {
-                Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                Box(Modifier.fillMaxWidth().padding(GridUnit * 4), contentAlignment = Alignment.Center) {
+                    LoadingIndicator(color = colors.primary)
+                }
             }
         }
-        itemsIndexed(state.apps, key = { _, entry -> entry.app.key.id }) { index, entry ->
+        items(state.apps, key = { entry -> entry.app.key.id }) { entry ->
             AppRow(
                 entry = entry,
-                index = index,
-                count = state.apps.size,
                 onVisibleChange = { onVisibleChange(entry.app.key, it) },
                 onAppInfo = { onAppInfo(entry.app.key) },
                 onUninstall = { onUninstall(entry.app.key) },
@@ -130,26 +126,90 @@ fun AppsScreen(
     }
 }
 
+/** Puts a trailing button's text or icon on the page margin: 12dp plus the button's own 12dp padding. */
+private val TrailingButtonInset = PageMargin - 12.dp
+
+/** A search field drawn as a 2dp secondary pill outline, with no fill. */
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyLarge.copy(color = colors.primary)
+    BasicTextField(
+        value = query,
+        onValueChange = onQueryChange,
+        singleLine = true,
+        textStyle = style,
+        cursorBrush = SolidColor(colors.primary),
+        modifier = modifier.fillMaxWidth(),
+        decorationBox = { field ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+                modifier = Modifier
+                    .height(GridUnit * 7)
+                    .border(StrokeWidth, colors.secondary, CircleShape)
+                    .padding(start = GridUnit * 2, end = GridUnit),
+            ) {
+                Symbol(R.drawable.ic_search, contentDescription = null, tint = colors.secondary)
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(
+                            stringResource(R.string.search_apps),
+                            style = style,
+                            color = colors.secondary,
+                        )
+                    }
+                    field()
+                }
+                if (query.isNotEmpty()) {
+                    CompositionLocalProvider(LocalContentColor provides colors.secondary) {
+                        SymbolButton(R.drawable.ic_close, stringResource(R.string.cancel), { onQueryChange("") })
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** The sort order as an outlined pill chip, opening a menu of orders. */
 @Composable
 private fun SortChip(sortType: SortType, onChange: (SortType) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
     Box {
         AssistChip(
             onClick = { expanded = true },
             label = { Text(stringResource(sortType.labelRes)) },
-            leadingIcon = {
-                Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = stringResource(R.string.sort_by))
-            },
+            leadingIcon = { Symbol(R.drawable.ic_sort, contentDescription = stringResource(R.string.sort_by)) },
+            shape = CircleShape,
+            border = AssistChipDefaults.assistChipBorder(
+                enabled = true,
+                borderColor = colors.secondary,
+                borderWidth = StrokeWidth,
+            ),
+            colors = AssistChipDefaults.assistChipColors(
+                labelColor = colors.primary,
+                leadingIconContentColor = colors.primary,
+            ),
+            modifier = Modifier.height(GridUnit * 5),
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = colors.background) {
             SortType.entries.forEach { type ->
+                val selected = type == sortType
                 DropdownMenuItem(
-                    text = { Text(stringResource(type.labelRes)) },
-                    leadingIcon = { RadioButton(selected = type == sortType, onClick = null) },
+                    text = {
+                        Text(stringResource(type.labelRes), color = if (selected) colors.primary else colors.secondary)
+                    },
+                    trailingIcon = if (selected) {
+                        { Symbol(R.drawable.ic_check, contentDescription = null, tint = colors.primary) }
+                    } else {
+                        null
+                    },
                     onClick = {
                         onChange(type)
                         expanded = false
                     },
+                    modifier = Modifier.semantics { this.selected = selected },
                 )
             }
         }
@@ -159,69 +219,61 @@ private fun SortChip(sortType: SortType, onChange: (SortType) -> Unit) {
 @Composable
 private fun AppRow(
     entry: AppEntry,
-    index: Int,
-    count: Int,
     onVisibleChange: (Boolean) -> Unit,
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit,
 ) {
     val visible = !entry.hidden
     val visibleLabel = stringResource(R.string.app_visible)
-    SegmentedListItem(
-        checked = visible,
-        onCheckedChange = onVisibleChange,
-        shapes = settingsItemShapes(index, count),
-        colors = settingsItemColors(),
-        leadingContent = {
-            Image(
-                bitmap = remember(entry.app.icon) { entry.app.icon.asImageBitmap() },
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-            )
-        },
-        supportingContent = if (entry.app.isWorkProfile) {
-            {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.Work, contentDescription = null, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.size(4.dp))
-                    Text(stringResource(R.string.work_profile))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = visible, role = Role.Switch, onValueChange = onVisibleChange)
+            .heightIn(min = GridUnit * 9)
+            .padding(start = PageMargin, end = TrailingButtonInset, top = GridUnit, bottom = GridUnit),
+    ) {
+        Image(
+            bitmap = remember(entry.app.icon) { entry.app.icon.asImageBitmap() },
+            contentDescription = null,
+            modifier = Modifier.size(GridUnit * 5),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(entry.app.label, color = MaterialTheme.colorScheme.primary)
+            if (entry.app.isWorkProfile) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(GridUnit),
+                ) {
+                    Symbol(R.drawable.ic_work, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                    Text(stringResource(R.string.work_profile), color = MaterialTheme.colorScheme.secondary)
                 }
             }
-        } else {
-            null
-        },
-        trailingContent = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(
-                    checked = visible,
-                    onCheckedChange = null,
-                    modifier = Modifier.semantics { contentDescription = visibleLabel },
-                )
-                AppMenu(onAppInfo, onUninstall)
-            }
-        },
-        modifier = Modifier.fillMaxWidth(),
-        content = { Text(entry.app.label) },
-    )
+        }
+        LensSwitch(visible, Modifier.semantics { contentDescription = visibleLabel })
+        AppMenu(onAppInfo, onUninstall)
+    }
 }
 
 @Composable
 private fun AppMenu(onAppInfo: () -> Unit, onUninstall: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
+    val colors = MaterialTheme.colorScheme
     Box {
-        IconButton(onClick = { expanded = true }) {
-            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.more_options))
+        CompositionLocalProvider(LocalContentColor provides colors.secondary) {
+            SymbolButton(R.drawable.ic_more_vert, stringResource(R.string.more_options), { expanded = true })
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = colors.background) {
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.app_info)) },
+                text = { Text(stringResource(R.string.app_info), color = colors.primary) },
                 onClick = {
                     expanded = false
                     onAppInfo()
                 },
             )
             DropdownMenuItem(
-                text = { Text(stringResource(R.string.uninstall)) },
+                text = { Text(stringResource(R.string.uninstall), color = colors.primary) },
                 onClick = {
                     expanded = false
                     onUninstall()

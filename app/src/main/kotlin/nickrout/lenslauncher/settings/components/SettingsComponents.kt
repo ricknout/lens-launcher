@@ -2,6 +2,10 @@
 
 package nickrout.lenslauncher.settings.components
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -9,13 +13,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,39 +30,35 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
-import androidx.compose.material3.ListItemColors
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,57 +66,85 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 import nickrout.lenslauncher.R
 
-/** A settings page: large flexible top app bar over a lazy list. */
+/*
+ * The layout grid. Everything sits on multiples of 8dp: a 24dp page margin, 24dp icons with a 16dp gap to their
+ * text, 16dp above and below each row (so rows are 64 or 80dp tall with the 24sp body line), and 40dp before each
+ * group. Strokes are always 2dp.
+ */
+
+/** The base unit of the layout grid. */
+val GridUnit = 8.dp
+
+/** Horizontal page margin; text, icons and controls all start and end on it. */
+val PageMargin = 24.dp
+
+/** The only stroke width. */
+val StrokeWidth = 2.dp
+
+private val RowPadding = 16.dp
+private val IconSize = 24.dp
+private val IconGap = 16.dp
+
+/** A Material Symbol (Outlined, weight 400) from res/drawable, tinted with the current content colour. */
+@Composable
+fun Symbol(
+    @DrawableRes id: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current,
+) {
+    Icon(painterResource(id), contentDescription, modifier.size(IconSize), tint)
+}
+
+/** An icon button whose icon sits on the page margin when placed at the edge of the top bar. */
+@Composable
+fun SymbolButton(@DrawableRes id: Int, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(onClick = onClick, modifier = modifier) { Symbol(id, contentDescription) }
+}
+
+/**
+ * A settings page: a bare top bar over a lazy list that opens with the page's [title] in the title style. The
+ * title reappears in the bar, in the body style, once it has scrolled away.
+ */
 @Composable
 fun SettingsScaffold(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    actions: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     content: LazyListScope.() -> Unit,
 ) {
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val listState = rememberLazyListState()
     val overscroll = rememberOverscrollEffect()
     val stretchWhenFits = remember(listState, overscroll) { StretchWhenContentFits(listState, overscroll) }
+    val titleScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
+    val colors = MaterialTheme.colorScheme
     Scaffold(
-        // Outermost, so the top app bar collapses and expands before any leftover drag becomes a stretch.
-        modifier = modifier
-            .nestedScroll(stretchWhenFits)
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(stretchWhenFits),
+        containerColor = colors.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.navigate_back))
-                        }
-                    }
-                },
-                actions = { actions() },
-                scrollBehavior = scrollBehavior,
-            )
-        },
+        topBar = { LensTopBar(title, titleScrolledAway, onBack, actions) },
     ) { padding ->
         LazyColumn(
             state = listState,
@@ -121,22 +152,72 @@ fun SettingsScaffold(
             // Fill the page so drags below short content still reach the list and stretch it.
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                start = 16.dp,
-                end = 16.dp,
                 top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 24.dp,
+                bottom = padding.calculateBottomPadding() + GridUnit * 5,
             ),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
-            content = content,
-        )
+        ) {
+            item(key = "page-title") {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = colors.primary,
+                    modifier = Modifier.padding(
+                        start = PageMargin,
+                        end = PageMargin,
+                        top = GridUnit * 2,
+                        bottom =
+                            GridUnit * 3,
+                    ),
+                )
+            }
+            content()
+        }
     }
 }
 
 /**
+ * The top bar: background colour, no title until [showTitle], and its edge icons inset onto the page margin
+ * (the bar's own 4dp inset plus a 48dp button's 12dp padding, plus 8dp).
+ */
+@Composable
+fun LensTopBar(
+    title: String,
+    showTitle: Boolean,
+    onBack: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit = {},
+) {
+    val colors = MaterialTheme.colorScheme
+    TopAppBar(
+        title = {
+            AnimatedVisibility(showTitle, enter = fadeIn(), exit = fadeOut()) { Text(title, color = colors.primary) }
+        },
+        navigationIcon = {
+            if (onBack != null) {
+                SymbolButton(
+                    R.drawable.ic_arrow_back,
+                    stringResource(R.string.navigate_back),
+                    onBack,
+                    Modifier.padding(start = GridUnit),
+                )
+            }
+        },
+        actions = {
+            Row(Modifier.padding(end = GridUnit), verticalAlignment = Alignment.CenterVertically) { actions() }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = colors.background,
+            scrolledContainerColor = colors.background,
+            navigationIconContentColor = colors.primary,
+            actionIconContentColor = colors.primary,
+        ),
+    )
+}
+
+/**
  * Native Android lists stretch on overscroll even when their content fits, but Compose only stretches a list that
- * can scroll. While the list has nowhere to scroll, this starts the list's own overscroll stretch from drag left
- * over after the top app bar. Once a stretch is in progress the list dispatches overscroll itself (growing,
- * relaxing and releasing it), so this steps aside rather than feeding the same effect twice.
+ * can scroll. While the list has nowhere to scroll, this starts the list's own overscroll stretch from leftover
+ * drag. Once a stretch is in progress the list dispatches overscroll itself (growing, relaxing and releasing it),
+ * so this steps aside rather than feeding the same effect twice.
  */
 private class StretchWhenContentFits(private val listState: LazyListState, private val overscroll: OverscrollEffect?) :
     NestedScrollConnection {
@@ -150,47 +231,62 @@ private class StretchWhenContentFits(private val listState: LazyListState, priva
     }
 }
 
-/**
- * Colours for grouped settings rows: every row sits on the same container, so a toggle's checked state is
- * shown by its switch rather than by recolouring the whole row.
- */
-@Composable
-fun settingsItemColors(): ListItemColors {
-    val colors = MaterialTheme.colorScheme
-    return ListItemDefaults.segmentedColors(
-        containerColor = colors.surfaceContainer,
-        selectedContainerColor = colors.surfaceContainer,
-        disabledContainerColor = colors.surfaceContainer,
-        selectedContentColor = colors.onSurface,
-        selectedLeadingContentColor = colors.onSurfaceVariant,
-        selectedTrailingContentColor = colors.onSurfaceVariant,
-        selectedSupportingContentColor = colors.onSurfaceVariant,
-    )
-}
-
-/** Segmented shapes for row [index] of [count], without the selected-state shape morph. */
-@Composable
-fun settingsItemShapes(index: Int, count: Int): ListItemShapes =
-    ListItemDefaults.segmentedShapes(index, count).let { it.copy(selectedShape = it.shape) }
-
-/** A heading above a group of segmented items. */
+/** A heading above a group of rows, in the secondary colour after a generous gap. */
 fun LazyListScope.groupHeader(title: String) {
     item(key = "header-$title") {
         Text(
             title,
-            style = MaterialTheme.typography.titleSmallEmphasized,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(start = 16.dp, top = 20.dp, bottom = 8.dp),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.secondary,
+            modifier = Modifier.padding(start = PageMargin, end = PageMargin, top = GridUnit * 5, bottom = GridUnit),
         )
     }
 }
 
-/** A tappable row that navigates or opens a dialog. [index]/[count] give its position within its group. */
+/**
+ * The layout every row shares, without a container: an optional 24dp [leading] icon in primary, the [title] in
+ * primary over an optional [summary] in secondary, and optional [trailing] content in secondary.
+ */
+@Composable
+fun SettingRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    summary: (@Composable () -> Unit)? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(IconGap),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = GridUnit * 8)
+            .padding(horizontal = PageMargin, vertical = RowPadding)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA),
+    ) {
+        if (leading != null) {
+            Box(Modifier.size(IconSize), contentAlignment = Alignment.Center) {
+                CompositionLocalProvider(LocalContentColor provides colors.primary, content = leading)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.primary)
+            if (summary != null) {
+                CompositionLocalProvider(LocalContentColor provides colors.secondary, content = summary)
+            }
+        }
+        if (trailing != null) CompositionLocalProvider(LocalContentColor provides colors.secondary, content = trailing)
+    }
+}
+
+private const val DISABLED_ALPHA = 0.38f
+
+/** A tappable row that navigates or opens a dialog. */
 @Composable
 fun NavigationItem(
     title: String,
-    index: Int,
-    count: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
@@ -198,16 +294,13 @@ fun NavigationItem(
     trailing: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
 ) {
-    SegmentedListItem(
-        onClick = onClick,
-        shapes = settingsItemShapes(index, count),
-        colors = settingsItemColors(),
-        modifier = modifier.fillMaxWidth(),
+    SettingRow(
+        title = title,
+        modifier = modifier.clickable(enabled = enabled, onClick = onClick),
+        summary = summary?.let { { Text(it) } },
+        leading = leading,
+        trailing = trailing,
         enabled = enabled,
-        leadingContent = leading,
-        trailingContent = trailing,
-        supportingContent = summary?.let { { Text(it) } },
-        content = { Text(title) },
     )
 }
 
@@ -216,23 +309,43 @@ fun SwitchItem(
     title: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    index: Int,
-    count: Int,
     modifier: Modifier = Modifier,
     summary: String? = null,
-    leading: (@Composable () -> Unit)? = null,
 ) {
-    SegmentedListItem(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        shapes = settingsItemShapes(index, count),
-        colors = settingsItemColors(),
-        modifier = modifier.fillMaxWidth(),
-        leadingContent = leading,
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        supportingContent = summary?.let { { Text(it) } },
-        content = { Text(title) },
+    SettingRow(
+        title = title,
+        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        summary = summary?.let { { Text(it) } },
+        trailing = { LensSwitch(checked) },
     )
+}
+
+/**
+ * A switch in the three colours: on is a solid primary track with a background thumb; off is the background with
+ * a 2dp secondary outline and thumb.
+ */
+@Composable
+fun LensSwitch(checked: Boolean, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        modifier = modifier,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = colors.background,
+            checkedTrackColor = colors.primary,
+            checkedBorderColor = colors.primary,
+            uncheckedThumbColor = colors.secondary,
+            uncheckedTrackColor = colors.background,
+            uncheckedBorderColor = colors.secondary,
+        ),
+    )
+}
+
+/** A block of content inset onto the page margin with a row's vertical padding. */
+@Composable
+private fun SettingBlock(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = RowPadding), content = content)
 }
 
 /** A slider row whose value snaps to [step] increments within [range]. */
@@ -244,8 +357,6 @@ fun SliderItem(
     step: Float,
     valueLabel: @Composable (Float) -> String,
     onValueChangeFinished: (Float) -> Unit,
-    index: Int,
-    count: Int,
     modifier: Modifier = Modifier,
     onValueChange: (Float) -> Unit = {},
 ) {
@@ -254,128 +365,103 @@ fun SliderItem(
     val state = rememberSliderState(value, steps, range)
     var dragging by remember { mutableStateOf(false) }
     LaunchedEffect(value) { if (!dragging) state.value = value }
-    SegmentedListItem(
-        shapes = settingsItemShapes(index, count),
-        colors = settingsItemColors(),
-        modifier = modifier.fillMaxWidth(),
-        trailingContent = { ValuePill(valueLabel(state.value)) },
-        supportingContent = {
-            Slider(
-                state = state,
-                onValueChange = {
-                    dragging = true
-                    state.value = it
-                    onValueChange(it)
-                },
-                onValueChangeFinished = {
-                    dragging = false
-                    onValueChangeFinished(state.value)
-                },
-                colors = settingsSliderColors(),
-                modifier = Modifier.semantics { contentDescription = title },
-            )
-        },
-        content = { Text(title) },
-    )
-}
-
-/**
- * The default inactive track (secondaryContainer) almost vanishes against a settings row's surfaceContainer
- * (about 1.1:1). Primary at the standard 38% muted alpha stays visible against the row and distinct from the
- * active track in any scheme, since primary is designed to contrast with surfaces. Stop indicators take the
- * colour that shows on each part of the track.
- */
-@Composable
-private fun settingsSliderColors(): SliderColors {
     val colors = MaterialTheme.colorScheme
-    return SliderDefaults.colors(
-        thumbColor = colors.primary,
-        activeTrackColor = colors.primary,
-        inactiveTrackColor = colors.primary.copy(alpha = 0.38f),
-        activeTickColor = colors.onPrimary,
-        inactiveTickColor = colors.primary,
-    )
-}
-
-/** A slider's current value, in a tonal pill. */
-@Composable
-private fun ValuePill(text: String) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLargeEmphasized,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+    SettingBlock(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.primary,
+                modifier = Modifier.weight(1f),
+            )
+            Text(valueLabel(state.value), style = MaterialTheme.typography.bodyLarge, color = colors.secondary)
+        }
+        Slider(
+            state = state,
+            onValueChange = {
+                dragging = true
+                state.value = it
+                onValueChange(it)
+            },
+            onValueChangeFinished = {
+                dragging = false
+                onValueChangeFinished(state.value)
+            },
+            colors = lensSliderColors(),
+            modifier = Modifier.padding(top = GridUnit).semantics { contentDescription = title },
         )
     }
 }
 
-/**
- * A leading icon on a tonal [shape], like the coloured icons in Pixel's Settings.
- */
+/** Primary up to the value and secondary beyond it, with no tick marks. */
 @Composable
-fun ShapeBadge(
-    shape: Shape,
-    containerColor: Color,
-    contentColor: Color,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier.size(40.dp).background(containerColor, shape),
-    ) {
-        CompositionLocalProvider(LocalContentColor provides contentColor, content = content)
-    }
+fun lensSliderColors(): SliderColors {
+    val colors = MaterialTheme.colorScheme
+    return SliderDefaults.colors(
+        thumbColor = colors.primary,
+        activeTrackColor = colors.primary,
+        inactiveTrackColor = colors.secondary,
+        activeTickColor = Color.Transparent,
+        inactiveTickColor = Color.Transparent,
+    )
 }
 
-/** A row with a connected button group for choosing one of a few options. */
+/**
+ * Pill toggle buttons for choosing one of a few options: the selected one filled with primary, the others with
+ * secondary, each with the background colour on top.
+ */
 @Composable
 fun <T> ChoiceItem(
     title: String,
     options: List<Pair<T, String>>,
     selected: T,
     onSelect: (T) -> Unit,
-    index: Int,
-    count: Int,
     modifier: Modifier = Modifier,
 ) {
-    SegmentedListItem(
-        shapes = settingsItemShapes(index, count),
-        colors = settingsItemColors(),
-        modifier = modifier.fillMaxWidth(),
-        supportingContent = {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                modifier = Modifier.padding(top = 8.dp).fillMaxWidth(),
-            ) {
-                options.forEachIndexed { i, (value, label) ->
-                    ToggleButton(
-                        checked = value == selected,
-                        onCheckedChange = { onSelect(value) },
-                        shapes = when (i) {
-                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                        },
-                        modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                    ) {
-                        Text(label, maxLines = 1)
-                    }
+    val colors = MaterialTheme.colorScheme
+    SettingBlock(modifier) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.primary)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(GridUnit),
+            modifier = Modifier.padding(top = GridUnit * 2).fillMaxWidth(),
+        ) {
+            options.forEach { (value, label) ->
+                ToggleButton(
+                    checked = value == selected,
+                    onCheckedChange = { onSelect(value) },
+                    shapes = ToggleButtonShapes(CircleShape, CircleShape, CircleShape),
+                    colors = ToggleButtonDefaults.colors(
+                        containerColor = colors.secondary,
+                        contentColor = colors.background,
+                        checkedContainerColor = colors.primary,
+                        checkedContentColor = colors.background,
+                    ),
+                    modifier = Modifier.weight(1f).heightIn(min = GridUnit * 6).semantics { role = Role.RadioButton },
+                ) {
+                    Text(label, maxLines = 1)
                 }
             }
-        },
-        content = { Text(title) },
-    )
+        }
+    }
 }
 
-/** A filled circle showing a colour, used as a trailing swatch. */
+/** Whether [color] would barely show against [background]. */
+private fun lowContrast(color: Color, background: Color) = abs(color.luminance() - background.luminance()) < 0.08f
+
+/**
+ * A colour shown as a filled circle. A colour that would vanish against the background is shown as a 2dp
+ * secondary ring instead.
+ */
 @Composable
-fun ColorSwatch(color: Color, modifier: Modifier = Modifier, size: Int = 28) {
+fun ColorSwatch(color: Color, modifier: Modifier = Modifier, size: Dp = GridUnit * 4) {
+    val colors = MaterialTheme.colorScheme
+    val swatch = modifier.size(size)
     Box(
-        modifier
-            .size(size.dp)
-            .background(color, CircleShape)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+        if (lowContrast(color, colors.background)) {
+            swatch.border(StrokeWidth, colors.secondary, CircleShape)
+        } else {
+            swatch.background(color, CircleShape)
+        },
     )
 }
 
@@ -408,29 +494,30 @@ fun ColorPickerDialog(
             } ?: 0f,
         )
     }
+    val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = colors.background,
+        titleContentColor = colors.primary,
+        textContentColor = colors.primary,
         title = { Text(title) },
         confirmButton = {
             TextButton(onClick = { onConfirm(selection?.toArgb()) }) { Text(stringResource(R.string.done)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(GridUnit * 2)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.RadioButton) { selection = null }
-                        .padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+                    modifier = Modifier.fillMaxWidth().clickable(role = Role.RadioButton) { selection = null },
                 ) {
                     SelectableSwatch(themeColor, selected = selection == null, description = null) { selection = null }
-                    Spacer(Modifier.size(12.dp))
                     Text(stringResource(R.string.color_match_theme))
                 }
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(GridUnit),
+                    verticalArrangement = Arrangement.spacedBy(GridUnit),
                 ) {
                     SwatchColors.forEach { color ->
                         SelectableSwatch(color, selected = selection == color, description = colorName(color)) {
@@ -438,11 +525,13 @@ fun ColorPickerDialog(
                         }
                     }
                 }
-                Text(stringResource(R.string.color_custom), style = MaterialTheme.typography.labelLarge)
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.color_custom), color = colors.secondary)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+                ) {
                     val custom = Color.hsv(hue, 0.85f, 0.95f)
                     SelectableSwatch(custom, selected = selection == custom, description = null) { selection = custom }
-                    Spacer(Modifier.size(12.dp))
                     val hueLabel = stringResource(R.string.color_hue)
                     val hueState = rememberSliderState(hue, 0, 0f..359f)
                     Slider(
@@ -452,7 +541,8 @@ fun ColorPickerDialog(
                             hue = it
                             selection = Color.hsv(it, 0.85f, 0.95f)
                         },
-                        modifier = Modifier.height(40.dp).semantics { contentDescription = hueLabel },
+                        colors = lensSliderColors(),
+                        modifier = Modifier.height(GridUnit * 5).semantics { contentDescription = hueLabel },
                     )
                 }
             }
@@ -460,32 +550,25 @@ fun ColorPickerDialog(
     )
 }
 
+/**
+ * A swatch in a 40dp target. Selection is a 2dp primary ring around it, separate from the fill; a colour that
+ * would vanish against the background is outlined in secondary instead of filled.
+ */
 @Composable
 private fun SelectableSwatch(color: Color, selected: Boolean, description: String?, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(36.dp)
-            .background(color, CircleShape)
-            .border(
-                width = if (selected) 3.dp else 1.dp,
-                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                shape = CircleShape,
-            )
+            .size(GridUnit * 5)
+            .then(if (selected) Modifier.border(StrokeWidth, colors.primary, CircleShape) else Modifier)
             .semantics {
                 this.selected = selected
                 description?.let { contentDescription = it }
             }
             .clickable(role = Role.RadioButton, onClick = onClick),
     ) {
-        if (selected) {
-            Icon(
-                Icons.Rounded.Check,
-                contentDescription = null,
-                tint = if (color.luminance() > 0.5f) Color.Black else Color.White,
-                modifier = Modifier.size(18.dp),
-            )
-        }
+        ColorSwatch(color, size = GridUnit * 3)
     }
 }
 

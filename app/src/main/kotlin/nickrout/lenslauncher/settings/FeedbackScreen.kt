@@ -27,15 +27,13 @@ fun FeedbackScreen(
     ) {
         groupHeader(hapticsHeader)
         item(key = "haptic-hover") {
-            SwitchItem(haptics, settings.hapticOnHover, { v -> onUpdate { it.copy(hapticOnHover = v) } }, 0, 2)
+            SwitchItem(haptics, settings.hapticOnHover, { v -> onUpdate { it.copy(hapticOnHover = v) } })
         }
         item(key = "haptic-launch") {
             SwitchItem(
                 stringResource(R.string.setting_haptic_launch),
                 settings.hapticOnLaunch,
                 { v -> onUpdate { it.copy(hapticOnLaunch = v) } },
-                1,
-                2,
             )
         }
         groupHeader(displayHeader)
@@ -44,8 +42,6 @@ fun FeedbackScreen(
                 stringResource(R.string.setting_show_name),
                 settings.showNameOnHover,
                 { v -> onUpdate { it.copy(showNameOnHover = v) } },
-                0,
-                3,
             )
         }
         item(key = "new-tag") {
@@ -54,8 +50,6 @@ fun FeedbackScreen(
                 summary = stringResource(R.string.setting_show_new_tag_summary),
                 checked = settings.showNewAppTag,
                 onCheckedChange = { v -> onUpdate { it.copy(showNewAppTag = v) } },
-                index = 1,
-                count = 3,
             )
         }
         item(key = "touch") {
@@ -63,8 +57,6 @@ fun FeedbackScreen(
                 stringResource(R.string.setting_show_touch),
                 settings.showTouchSelection,
                 { v -> onUpdate { it.copy(showTouchSelection = v) } },
-                2,
-                3,
             )
         }
     }

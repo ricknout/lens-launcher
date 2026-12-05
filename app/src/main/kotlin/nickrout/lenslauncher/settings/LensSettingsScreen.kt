@@ -3,8 +3,6 @@ package nickrout.lenslauncher.settings
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -17,7 +15,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -25,6 +22,8 @@ import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.lens.LensPreview
 import nickrout.lenslauncher.lens.toLensStyle
+import nickrout.lenslauncher.settings.components.GridUnit
+import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SliderItem
 
@@ -53,19 +52,16 @@ fun LensSettingsScreen(
         },
     ) {
         item(key = "preview") {
-            Card(
-                shape = MaterialTheme.shapes.extraLarge,
-                // The same surface as the setting rows below, with the dots in primary to stay on brand.
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-            ) {
-                LensPreview(
-                    style = draft.toLensStyle(MaterialTheme.colorScheme),
-                    color = MaterialTheme.colorScheme.primary,
-                    contentDescription = stringResource(R.string.lens_preview_description),
-                    modifier = Modifier.fillMaxWidth().height(320.dp),
-                )
-            }
+            // No container: the dots, in primary, sit straight on the page between the margins.
+            LensPreview(
+                style = draft.toLensStyle(MaterialTheme.colorScheme),
+                color = MaterialTheme.colorScheme.primary,
+                contentDescription = stringResource(R.string.lens_preview_description),
+                modifier = Modifier
+                    .padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 3)
+                    .fillMaxWidth()
+                    .height(GridUnit * 40),
+            )
         }
         item(key = "icon-size") {
             SliderItem(
@@ -76,8 +72,6 @@ fun LensSettingsScreen(
                 valueLabel = { stringResource(R.string.value_dp, it.roundToInt().toString()) },
                 onValueChange = { draft = draft.copy(iconSizeDp = it) },
                 onValueChangeFinished = { v -> onUpdate { it.copy(iconSizeDp = v.roundToInt().toFloat()) } },
-                index = 0,
-                count = 4,
             )
         }
         item(key = "distortion") {
@@ -89,8 +83,6 @@ fun LensSettingsScreen(
                 valueLabel = { stringResource(R.string.value_factor, it.oneDecimal()) },
                 onValueChange = { draft = draft.copy(distortionFactor = it) },
                 onValueChangeFinished = { v -> onUpdate { it.copy(distortionFactor = v.halfStep()) } },
-                index = 1,
-                count = 4,
             )
         }
         item(key = "scale") {
@@ -102,8 +94,6 @@ fun LensSettingsScreen(
                 valueLabel = { stringResource(R.string.value_factor, it.oneDecimal()) },
                 onValueChange = { draft = draft.copy(scaleFactor = it) },
                 onValueChangeFinished = { v -> onUpdate { it.copy(scaleFactor = v.halfStep()) } },
-                index = 2,
-                count = 4,
             )
         }
         item(key = "animation") {
@@ -115,8 +105,6 @@ fun LensSettingsScreen(
                 step = 50f,
                 valueLabel = { stringResource(R.string.value_ms, it.roundToInt()) },
                 onValueChangeFinished = { v -> onUpdate { it.copy(animationDurationMs = v.roundToInt()) } },
-                index = 3,
-                count = 4,
             )
         }
     }
