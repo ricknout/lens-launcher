@@ -2,7 +2,6 @@
 
 package nickrout.lenslauncher.settings
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -24,7 +24,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,10 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.R
@@ -61,8 +60,8 @@ fun SettingsHomeScreen(
             R.string.category_lens_summary,
             icon = null,
             shape = remember(iconShape) { iconShape.toComposeShape() },
-            container = colors.primary,
-            content = colors.onPrimary,
+            container = colors.secondaryContainer,
+            content = colors.onSecondaryContainer,
         ),
         Category(
             AppsRoute,
@@ -135,8 +134,7 @@ fun SettingsHomeScreen(
 }
 
 /**
- * A category row, with its icon on a tonal circle. The lens category's badge is drawn in the chosen icon shape,
- * filled with the primary colour.
+ * A category row, with its icon on a tonal circle. The lens category's badge is drawn in the chosen icon shape.
  */
 private data class Category(
     val route: Any,
@@ -192,23 +190,16 @@ private fun DefaultHomeBanner(onSetDefaultHome: () -> Unit, iconShape: IconShape
     }
 }
 
-/** The app icon's motif, a magnified dot grid, as a 24dp glyph in the current content colour. */
+/**
+ * The Lens Launcher logo, from the launcher icon's foreground, as a glyph in the current content colour. The
+ * logo spans 45 of the drawable's 108 units, so it's drawn at 48dp for the logo to fill the 20dp a Material
+ * icon's artwork does.
+ */
 @Composable
 private fun LensGlyph() {
-    val color = LocalContentColor.current
-    Canvas(Modifier.size(24.dp)) {
-        val step = 5.dp.toPx()
-        val big = 2.6.dp.toPx()
-        val medium = 1.7.dp.toPx()
-        val small = 1.1.dp.toPx()
-        drawCircle(color, big, center)
-        for (x in -1..1) {
-            for (y in -1..1) {
-                if (x != 0 || y != 0) drawCircle(color, medium, center + Offset(x * step, y * step))
-            }
-        }
-        listOf(Offset(2f, 0f), Offset(-2f, 0f), Offset(0f, 2f), Offset(0f, -2f)).forEach {
-            drawCircle(color, small, center + it * step)
-        }
-    }
+    Icon(
+        painterResource(R.drawable.ic_launcher_foreground),
+        contentDescription = null,
+        modifier = Modifier.requiredSize(48.dp),
+    )
 }

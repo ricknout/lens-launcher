@@ -39,7 +39,7 @@ private const val SOURCE_URL = "https://github.com/nicholasrout/lens-launcher"
 private const val PLAY_URL = "https://play.google.com/store/apps/details?id=nickrout.lenslauncher"
 
 @Composable
-fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit, iconShape: IconShape = IconShape.CIRCLE) {
+fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
     val uriHandler = LocalUriHandler.current
     SettingsScaffold(title = stringResource(R.string.category_about), onBack = onBack) {
         item(key = "header") {
@@ -50,10 +50,10 @@ fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit, iconShape: IconShape
             ) {
                 val context = LocalContext.current
                 val iconPx = with(LocalDensity.current) { 96.dp.roundToPx() }
-                // Masked to the chosen shape the same way app icons are in the lens.
-                val icon = remember(iconPx, iconShape) {
+                // Always round, masked the same way app icons are in the lens.
+                val icon = remember(iconPx) {
                     val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)!!
-                    IconRenderer.renderShaped(drawable, iconPx, iconShape).asImageBitmap()
+                    IconRenderer.renderShaped(drawable, iconPx, IconShape.CIRCLE).asImageBitmap()
                 }
                 Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(96.dp))
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineLargeEmphasized)

@@ -121,11 +121,7 @@ fun SettingsApp(
             }
             entry<AboutRoute> { key ->
                 Screen(key) {
-                    AboutScreen(
-                        onLicenses = { backStack.add(LicensesRoute) },
-                        onBack = back,
-                        iconShape = settings?.iconShape ?: IconShape.CIRCLE,
-                    )
+                    AboutScreen(onLicenses = { backStack.add(LicensesRoute) }, onBack = back)
                 }
             }
             entry<LicensesRoute> { key -> Screen(key) { LicensesScreen(onBack = back) } }
