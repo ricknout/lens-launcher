@@ -1,0 +1,18 @@
+[versions]
+agp = "9.5.2"
+kotlin = "2.4.21"
+ksp = "2.3.6"
+composeBom = "2026.09.00"
+junit = "4.13.2"
+truth = "1.4.5"
+
+[libraries]
+junit = { module = "junit:junit", version.ref = "junit" }
+truth = { module = "com.google.truth:truth", version.ref = "truth" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

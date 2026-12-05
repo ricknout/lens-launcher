@@ -45,3 +45,9 @@ captures/
 # Android SDK
 /android-sdk.zip
 /android-studio
+
+# Kotlin
+.kotlin/
+
+# Signing
+*.keystore
