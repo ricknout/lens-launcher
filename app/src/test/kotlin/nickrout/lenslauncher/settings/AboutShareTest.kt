@@ -21,17 +21,19 @@ class AboutShareTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
-    fun share_opensAChooserWithTheTaglineAndPlayLink() {
+    fun share_opensATitledChooserWithTheTaglineAndPlayLink() {
         compose.setContent { LensTheme(ThemeMode.LIGHT, dynamicColor = false) { AboutScreen({}, {}) } }
 
         compose.onNodeWithContentDescription("Share").performClick()
 
         val chooser = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
         assertThat(chooser.action).isEqualTo(Intent.ACTION_CHOOSER)
+        assertThat(chooser.getCharSequenceExtra(Intent.EXTRA_TITLE)).isEqualTo("Share Lens Launcher")
         @Suppress("DEPRECATION")
         val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
         assertThat(send.action).isEqualTo(Intent.ACTION_SEND)
         assertThat(send.type).isEqualTo("text/plain")
+        assertThat(send.getStringExtra(Intent.EXTRA_TITLE)).isEqualTo("Share Lens Launcher")
         assertThat(send.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo(
             "Check out Lens Launcher - A unique, efficient way to browse and launch your apps.\n" +
                 "https://play.google.com/store/apps/details?id=nickrout.lenslauncher",

@@ -40,13 +40,19 @@ fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val shareText = stringResource(R.string.about_share_text, PLAY_URL)
     val shareTitle = stringResource(R.string.about_share)
+    val sheetTitle = stringResource(R.string.about_share_title)
     SettingsScaffold(
         title = stringResource(R.string.category_about),
         onBack = onBack,
         actions = {
             SymbolButton(R.drawable.ic_share, shareTitle, onClick = {
-                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText)
-                context.startActivity(Intent.createChooser(send, null))
+                // EXTRA_TITLE titles the text preview in the Android 10+ share sheet, which ignores chooser titles
+                // for ACTION_SEND; the chooser title covers older versions.
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, shareText)
+                    .putExtra(Intent.EXTRA_TITLE, sheetTitle)
+                context.startActivity(Intent.createChooser(send, sheetTitle))
             })
         },
     ) {
