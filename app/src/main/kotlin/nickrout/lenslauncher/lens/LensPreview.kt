@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 import nickrout.lenslauncher.data.settings.IconShape
 
 /**
- * A live preview of the lens over [itemCount] items in the chosen icon shape, with the lens fully raised. The lens rests in the
+ * A live preview of the lens over about [itemCount] items in the chosen icon shape, with the lens fully raised. The lens rests in the
  * center and follows a drag, springing back on release.
  */
 @Composable
@@ -47,6 +47,9 @@ fun LensPreview(
     // One path at the shape's native size, scaled into each item's rect so drawing allocates nothing per frame.
     val shapePath = rememberShapePath(style.iconShape, IconShape.VIEWPORT)
 
+    // A full rectangle of dots, with no partly empty last row.
+    val count = remember(size, itemCount) { LensCalculator.fullGridCount(size.width, size.height, itemCount) }
+
     Canvas(
         modifier
             .onSizeChanged { size = it }
@@ -65,9 +68,9 @@ fun LensPreview(
         val touch = (center + offset.value).let {
             Offset(it.x.coerceIn(0f, this.size.width), it.y.coerceIn(0f, this.size.height))
         }
-        engine.compute(itemCount, size, LensInsets(), iconSizePx, touch, 1f, style)
+        engine.compute(count, size, LensInsets(), iconSizePx, touch, 1f, style)
         val rects = engine.rects
-        for (i in 0 until itemCount) {
+        for (i in 0 until count) {
             val o = i * 4
             val scale = (rects[o + 2] - rects[o]) / IconShape.VIEWPORT
             withTransform({

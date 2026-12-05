@@ -90,10 +90,11 @@ fun LensSettingsScreen(
                 title = stringResource(R.string.setting_scale),
                 value = settings.scaleFactor,
                 range = LauncherSettings.SCALE_RANGE,
-                step = 0.5f,
+                // Fine steps: each 0.1 makes the icon under the lens 10% larger.
+                step = 0.1f,
                 valueLabel = { stringResource(R.string.value_factor, it.oneDecimal()) },
                 onValueChange = { draft = draft.copy(scaleFactor = it) },
-                onValueChangeFinished = { v -> onUpdate { it.copy(scaleFactor = v.halfStep()) } },
+                onValueChangeFinished = { v -> onUpdate { it.copy(scaleFactor = v.tenthStep()) } },
             )
         }
         item(key = "animation") {
@@ -111,5 +112,7 @@ fun LensSettingsScreen(
 }
 
 private fun Float.halfStep(): Float = (this * 2).roundToInt() / 2f
+
+private fun Float.tenthStep(): Float = (this * 10).roundToInt() / 10f
 
 private fun Float.oneDecimal(): String = String.format(Locale.getDefault(), "%.1f", this)

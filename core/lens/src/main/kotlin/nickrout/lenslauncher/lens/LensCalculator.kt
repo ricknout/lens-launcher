@@ -12,6 +12,22 @@ import kotlin.math.sqrt
  */
 object LensCalculator {
 
+    /**
+     * The item count nearest [target] that fills a [width] × [height] grid exactly, with no partly empty last row.
+     * [calculateGrid] fills rows from the top, so most counts leave the last row short; this searches outward
+     * from [target], alternating below and above, for a count whose grid is a full rectangle. Returns [target] if
+     * none is found within half of it either way.
+     */
+    fun fullGridCount(width: Int, height: Int, target: Int): Int {
+        if (width <= 0 || height <= 0 || target <= 1) return target
+        fun isFull(count: Int) = calculateGrid(width, height, count, 0f).let { it.columns * it.rows == count }
+        for (offset in 0..target / 2) {
+            if (isFull(target - offset)) return target - offset
+            if (isFull(target + offset)) return target + offset
+        }
+        return target
+    }
+
     fun calculateGrid(width: Int, height: Int, itemCount: Int, itemSize: Float): Grid {
         val columns: Int
         val rows: Int

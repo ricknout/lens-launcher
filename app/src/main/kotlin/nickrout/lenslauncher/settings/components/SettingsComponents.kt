@@ -84,6 +84,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
 
 /*
@@ -361,7 +362,8 @@ fun SliderItem(
     onValueChange: (Float) -> Unit = {},
 ) {
     // Track the drag locally and persist on release, so DataStore isn't written on every frame.
-    val steps = (((range.endInclusive - range.start) / step).toInt() - 1).coerceAtLeast(0)
+    // Rounded, as 2.5 / 0.1 is 24.99… in floating point.
+    val steps = (((range.endInclusive - range.start) / step).roundToInt() - 1).coerceAtLeast(0)
     val state = rememberSliderState(value, steps, range)
     var dragging by remember { mutableStateOf(false) }
     LaunchedEffect(value) { if (!dragging) state.value = value }

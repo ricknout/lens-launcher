@@ -139,4 +139,23 @@ class LensCalculatorTest {
     fun distortionForProgress_staysFiniteForLargeOvershoot() {
         assertThat(LensCalculator.distortionForProgress(10f, 5f).isFinite()).isTrue()
     }
+
+    @Test
+    fun fullGridCount_fillsEveryRowAndColumn() {
+        for ((w, h) in screens) {
+            for (target in listOf(25, 64, 100, 151)) {
+                val count = LensCalculator.fullGridCount(w, h, target)
+                val grid = LensCalculator.calculateGrid(w, h, count, 0f)
+                assertWithMessage("w=$w h=$h target=$target").that(grid.columns * grid.rows).isEqualTo(count)
+                assertWithMessage("w=$w h=$h target=$target").that(count).isIn(target / 2..target * 3 / 2)
+            }
+        }
+    }
+
+    @Test
+    fun fullGridCount_keepsACountThatAlreadyFills() {
+        val grid = LensCalculator.calculateGrid(1000, 1000, 100, 0f)
+        assertThat(grid.columns * grid.rows).isEqualTo(100)
+        assertThat(LensCalculator.fullGridCount(1000, 1000, 100)).isEqualTo(100)
+    }
 }
