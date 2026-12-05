@@ -4,6 +4,7 @@ import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import nickrout.lenslauncher.data.settings.IconShape
@@ -29,6 +30,18 @@ class IconRendererTest {
                 .isAtLeast(size - 4)
             assertWithMessage("$shape height").that(filled.maxOf { it.second } - filled.minOf { it.second })
                 .isAtLeast(size - 4)
+        }
+    }
+
+    @Test
+    fun everyShape_staysInsideTheIconSquare() {
+        // Launcher3's seven-sided cookie overhangs the top of its viewport, which flattened it when masked.
+        IconShape.entries.forEach { shape ->
+            val points = IconRenderer.shapePath(shape, size.toFloat()).approximate(0.05f)
+            for (i in points.indices step 3) {
+                assertWithMessage("$shape x").that(points[i + 1]).isIn(Range.closed(-0.01f, size + 0.01f))
+                assertWithMessage("$shape y").that(points[i + 2]).isIn(Range.closed(-0.01f, size + 0.01f))
+            }
         }
     }
 

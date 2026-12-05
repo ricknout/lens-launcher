@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
 import androidx.annotation.ColorInt
@@ -32,10 +33,35 @@ object IconRenderer {
     /** The outline of [shape], scaled to a square of [sizePx]. */
     fun shapePath(shape: IconShape, sizePx: Float): Path {
         val base = synchronized(basePaths) {
-            basePaths.getOrPut(shape) { PathParser.createPathFromPathData(shape.pathData) }
+            basePaths.getOrPut(shape) { fitToViewport(PathParser.createPathFromPathData(shape.pathData)) }
         }
         val scale = sizePx / IconShape.VIEWPORT
         return Path(base).apply { transform(Matrix().apply { setScale(scale, scale) }) }
+    }
+
+    /**
+     * Keeps [path]'s outline inside the viewport. Some Launcher3 paths spill past it (the seven-sided cookie
+     * spans about -1.3 to 97.4 vertically), which flattens the overhanging edge when an icon is masked into a
+     * bitmap of the viewport's size. Those are centred, and shrunk only if too big to fit; paths already inside
+     * keep Launcher3's size and margins.
+     */
+    private fun fitToViewport(path: Path): Path {
+        // computeBounds includes Bézier control points, so measure the flattened outline instead.
+        val points = path.approximate(0.05f)
+        val bounds = RectF(Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE)
+        for (i in points.indices step 3) bounds.union(points[i + 1], points[i + 2])
+        val viewport = IconShape.VIEWPORT
+        if (bounds.left >= 0f && bounds.top >= 0f && bounds.right <= viewport && bounds.bottom <= viewport) return path
+        val scale = minOf(1f, viewport / maxOf(bounds.width(), bounds.height()))
+        return Path(path).apply {
+            transform(
+                Matrix().apply {
+                    setTranslate(-bounds.centerX(), -bounds.centerY())
+                    postScale(scale, scale)
+                    postTranslate(viewport / 2, viewport / 2)
+                },
+            )
+        }
     }
 
     /** Renders [drawable] into a square ARGB bitmap of [sizePx], as is. */
