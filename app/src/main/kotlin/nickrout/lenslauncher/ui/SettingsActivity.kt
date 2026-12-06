@@ -2,14 +2,17 @@ package nickrout.lenslauncher.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import nickrout.lenslauncher.settings.SettingsApp
@@ -33,12 +36,17 @@ class SettingsActivity : ComponentActivity() {
     private var homeRoleRequestedAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Follows the system theme until settings load, then the theme chosen in them.
+        val systemNight = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        drawEdgeToEdge(lightSystemBars = !systemNight)
         setContent {
             val settings by viewModel.settings.collectAsStateWithLifecycle()
             val s = settings ?: return@setContent
             LensTheme(s.themeMode) {
+                val lightBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
+                LaunchedEffect(lightBars) { setLightSystemBars(lightBars) }
                 SettingsApp(
                     settingsViewModel = viewModel,
                     onSetDefaultHome = ::requestDefaultHome,

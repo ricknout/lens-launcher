@@ -1,6 +1,6 @@
 ---
 name: readme-screenshots
-description: Retake the README screenshots in resources/art/screenshots/ on a clean emulator, with demo-mode status bar and no personal data. Use when the README screenshots are out of date after UI changes.
+description: Retake the README screenshots in resources/art/screenshots/ and the Play phone and tablet screenshots in resources/art/play/ on clean emulators, with demo-mode status bar and no personal data. Use when the screenshots are out of date after UI changes.
 ---
 
 # Refresh the README screenshots
@@ -53,6 +53,25 @@ Drive the app with `.claude/skills/launch-app/scripts/tap.sh`.
 Capture with `adb exec-out screencap -p`. Save at half resolution with
 `sips -Z 1212 in.png --out resources/art/screenshots/<file>.png`, and look at each image before committing.
 
-## 4. Clean up
+## 4. Play screenshots
 
-Run `adb emu kill`. Keep the `lens_readme` AVD for next time.
+`resources/art/play/` holds the five screens above, numbered in that order (`1-home.png` … `5-settings_appearance.png`),
+uploaded by hand in Play Console under Store presence → Main store listing:
+
+| Folder | Emulator | Size |
+|---|---|---|
+| `phone/` | `lens_readme` (Pixel 9), cropped to 2:1 | 1080×2160 |
+| `tablet-7/` | `lens_tablet_7_api35`: Nexus 7 2013, `system-images;android-35;google_apis_playstore;arm64-v8a` | 1200×1920 |
+| `tablet-10/` | `lens_tablet_10`: `pixel_tablet`, `system-images;android-36.1;google_apis_playstore;arm64-v8a` | 1600×2560 |
+
+- Create a missing tablet AVD with `avdmanager create avd -n <name> -k "<image>" -d "<device>"`.
+- Take tablet shots in **portrait**, like the phone set. The Pixel Tablet is landscape by default, so run
+  `adb shell cmd window user-rotation lock 1` first.
+- **Icon size** for the home shots: 32dp on the 7-inch tablet, 40dp on the 10-inch one.
+- On the lens shot, put the touch on an icon (find it in a screenshot of the grid), or no name label shows.
+- Use the Android 15 image for the 7-inch tablet: on the Android 16 Nexus 7 image, every demo-mode or status bar
+  change adds a satellite icon. Add `-e fully true` to the demo `network` command if Wi-Fi shows a "!".
+
+## 5. Clean up
+
+Run `adb emu kill`. Keep the AVDs for next time.

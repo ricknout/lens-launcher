@@ -9,7 +9,8 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -18,10 +19,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.theme.LensTheme
@@ -108,7 +111,42 @@ class SettingsScreensTest {
         compose.onNodeWithText("Maps").performClick()
         assertThat(query).isEqualTo("ma")
         assertThat(toggled).isEqualTo(maps.key to false)
+        compose.onNodeWithContentDescription("Cancel").performClick()
+        compose.waitForIdle()
+        assertThat(query).isEmpty()
     }
+
+    @Test
+    fun apps_hiddenCountAppearing_keepsSortChipInPlace() {
+        var sortType by mutableStateOf(SortType.LABEL_ASCENDING)
+        var hiddenCount by mutableStateOf(0)
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, hiddenCount = hiddenCount, sortType = sortType),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+            )
+        }
+        // The longest labels leave too little room beside the chip for the hidden count.
+        for (type in SortType.entries) {
+            sortType = type
+            hiddenCount = 0
+            val label = compose.onNodeWithText(sortLabel(type))
+            val before = label.getBoundsInRoot()
+            hiddenCount = 1
+            compose.onNodeWithText("Show all").assertExists()
+            assertWithMessage("chip position with $type").that(label.getBoundsInRoot()).isEqualTo(before)
+        }
+    }
+
+    private fun sortLabel(sortType: SortType): String =
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+            .getString(sortType.labelRes)
 
     @Test
     fun screenshot_home_light() {
@@ -153,6 +191,14 @@ class SettingsScreensTest {
     fun screenshot_appearance() {
         themed { AppearanceScreen(LauncherSettings(), {}, {}, {}) }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance.png")
+    }
+
+    /** On a wide window the content is centered at its maximum width rather than stretched. */
+    @Test
+    @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
+    fun screenshot_appearance_wide() {
+        themed { AppearanceScreen(LauncherSettings(), {}, {}, {}) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance_wide.png")
     }
 
     @Test

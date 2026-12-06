@@ -32,6 +32,8 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.LensTopBar
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingRow
+import nickrout.lenslauncher.settings.components.centered
+import nickrout.lenslauncher.settings.components.contentCenteringInset
 
 /**
  * Every bundled library, laid out like the other settings pages: the page title, then one row per library with
@@ -51,13 +53,22 @@ internal fun LicensesScreen(libraries: Libs?, onBack: () -> Unit) {
     val titleScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     var shown by remember { mutableStateOf<Library?>(null) }
     val colors = MaterialTheme.colorScheme
+    val inset = contentCenteringInset()
     Scaffold(
         containerColor = colors.background,
-        topBar = { LensTopBar(title = title, showTitle = titleScrolledAway, onBack = onBack) },
+        topBar = {
+            LensTopBar(
+                title = title,
+                showTitle = titleScrolledAway,
+                onBack = onBack,
+                contentInset = inset,
+            )
+        },
     ) { padding ->
         LibrariesContainer(
             libraries,
-            Modifier.fillMaxSize().padding(padding),
+            Modifier.fillMaxSize(),
+            contentPadding = padding.centered(inset),
             lazyListState = listState,
             header = {
                 item(key = "page-title") {

@@ -2,14 +2,11 @@ package nickrout.lenslauncher.ui
 
 import android.app.ActivityOptions
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
@@ -18,7 +15,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.luminance
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -46,11 +42,9 @@ class HomeActivity : ComponentActivity() {
     private var resetKey by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-        )
         super.onCreate(savedInstanceState)
+        // Light icons suit most wallpapers; a light background color switches them to dark below.
+        drawEdgeToEdge(lightSystemBars = false)
         // Back does nothing on a home screen, but leaves the lens when it is being tried out from Settings.
         onBackPressedDispatcher.addCallback(this) {
             if (!homeRole.isDefaultHome()) finish()
@@ -61,11 +55,7 @@ class HomeActivity : ComponentActivity() {
             LensTheme(state.settings.themeMode) {
                 val background = state.settings.toLensStyle(MaterialTheme.colorScheme).backgroundColor
                 LaunchedEffect(background) {
-                    val lightBars = background != null && background.luminance() > 0.5f
-                    WindowCompat.getInsetsController(window, window.decorView).apply {
-                        isAppearanceLightStatusBars = lightBars
-                        isAppearanceLightNavigationBars = lightBars
-                    }
+                    setLightSystemBars(background != null && background.luminance() > 0.5f)
                 }
                 HomeScreen(state = state, onLaunch = ::launch, resetKey = resetKey)
             }
