@@ -1,5 +1,2 @@
-Lens Launcher 4.0.1:
-• Settings fit tablets and landscape screens, centered instead of stretched
-• Status bar icons in settings follow the theme you choose in the app
-• Fixes the sort chip jumping when you hide an app
-• Updated for Android 15's edge-to-edge display
+Lens Launcher 4.0.3:
+• App icons have a soft shadow, as on Pixel, so they stand out on any wallpaper
