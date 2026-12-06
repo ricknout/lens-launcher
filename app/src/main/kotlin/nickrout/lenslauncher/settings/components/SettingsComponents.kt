@@ -19,10 +19,15 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -74,6 +79,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -101,6 +109,16 @@ val PageMargin = 24.dp
 
 /** The only stroke width. */
 val StrokeWidth = 2.dp
+
+/** The widest a settings page's content gets, margins included; a wider window centers it. */
+val MaxContentWidth = GridUnit * 80
+
+/** Horizontal padding on each side that centers content no wider than [MaxContentWidth] in the window. */
+@Composable
+fun contentCenteringInset(): Dp {
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    return ((windowWidth - MaxContentWidth) / 2).coerceAtLeast(0.dp)
+}
 
 private val RowPadding = 16.dp
 private val IconSize = 24.dp
@@ -141,21 +159,19 @@ fun SettingsScaffold(
     val stretchWhenFits = remember(listState, overscroll) { StretchWhenContentFits(listState, overscroll) }
     val titleScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
     val colors = MaterialTheme.colorScheme
+    val inset = contentCenteringInset()
     Scaffold(
         modifier = modifier.nestedScroll(stretchWhenFits),
         containerColor = colors.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { LensTopBar(title, titleScrolledAway, onBack, actions) },
+        topBar = { LensTopBar(title, titleScrolledAway, onBack, contentInset = inset, actions = actions) },
     ) { padding ->
         LazyColumn(
             state = listState,
             overscrollEffect = overscroll,
-            // Fill the page so drags below short content still reach the list and stretch it.
+            // Fill the page so drags below short content, or beside it on a wide window, still reach the list.
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + GridUnit * 5,
-            ),
+            contentPadding = padding.centered(inset, bottomExtra = GridUnit * 5),
         ) {
             item(key = "page-title") {
                 Text(
@@ -177,6 +193,21 @@ fun SettingsScaffold(
 }
 
 /**
+ * Content padding for a page list: the scaffold's [padding] top and bottom (plus [bottomExtra]), and on each side
+ * the larger of its side padding and the centering [inset].
+ */
+@Composable
+fun PaddingValues.centered(inset: Dp, bottomExtra: Dp = 0.dp): PaddingValues {
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = maxOf(calculateStartPadding(direction), inset),
+        top = calculateTopPadding(),
+        end = maxOf(calculateEndPadding(direction), inset),
+        bottom = calculateBottomPadding() + bottomExtra,
+    )
+}
+
+/**
  * The top bar: background color, no title until [showTitle], and its edge icons inset onto the page margin
  * (the bar's own 4dp inset plus a 48dp button's 12dp padding, plus 8dp).
  */
@@ -185,10 +216,21 @@ fun LensTopBar(
     title: String,
     showTitle: Boolean,
     onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    contentInset: Dp = 0.dp,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
+    // Each side takes the larger of the bar's own inset (a cutout or side navigation bar) and the content's
+    // centering inset, as the page list does, so the edge icons stay on the content's margins.
+    val direction = LocalLayoutDirection.current
+    val barInsets = TopAppBarDefaults.windowInsets.asPaddingValues()
     TopAppBar(
+        windowInsets = TopAppBarDefaults.windowInsets.only(WindowInsetsSides.Top),
+        modifier = modifier.padding(
+            start = maxOf(barInsets.calculateStartPadding(direction), contentInset),
+            end = maxOf(barInsets.calculateEndPadding(direction), contentInset),
+        ),
         title = {
             AnimatedVisibility(showTitle, enter = fadeIn(), exit = fadeOut()) { Text(title, color = colors.primary) }
         },
