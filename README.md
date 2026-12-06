@@ -12,7 +12,7 @@ A unique, efficient way to browse and launch your apps.
 
 Instead of scrolling long lists or swiping through pages, Lens Launcher shows every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch them with a single gesture.
 
-The fisheye lens is derived from methods proposed by Manojit Sarkar and Marc H. Brown in their 1993 paper, [Graphical Fisheye Views](https://drive.google.com/file/d/0B6Nqy9y098RLa2pqNVFUcUhIZXM/view).
+The fisheye lens is derived from methods proposed by Manojit Sarkar and Marc H. Brown in their 1993 paper, [Graphical Fisheye Views](resources/graphical_fisheye_views.pdf).
 
 Written by Nick Rout, with major contributions from Rish Bhardwaj.
 
