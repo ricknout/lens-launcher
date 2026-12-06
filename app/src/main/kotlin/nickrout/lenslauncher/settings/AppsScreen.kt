@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -92,23 +93,32 @@ fun AppsScreen(
             SearchField(state.query, onQueryChange, Modifier.padding(horizontal = PageMargin))
         }
         item(key = "controls") {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
+            // When a long sort label leaves too little room, the hidden count moves to a line of its own rather than
+            // wrapping onto two lines, which would make the row taller and shift the chip.
+            FlowRow(
+                itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(GridUnit),
-                // Always as tall as the Show all button, so it appearing doesn't shift the sort chip.
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = PageMargin, end = TrailingButtonInset, top = GridUnit * 2, bottom = GridUnit)
-                    .heightIn(min = GridUnit * 6),
+                    .padding(start = PageMargin, end = TrailingButtonInset, top = GridUnit * 2, bottom = GridUnit),
             ) {
-                SortChip(state.sortType, onSortTypeChange)
-                Spacer(Modifier.weight(1f))
+                // As tall as the Show all button, so it appearing beside the chip doesn't shift the chip.
+                Box(Modifier.heightIn(min = GridUnit * 6), contentAlignment = Alignment.CenterStart) {
+                    SortChip(state.sortType, onSortTypeChange)
+                }
                 if (state.hiddenCount > 0) {
-                    Text(
-                        pluralStringResource(R.plurals.hidden_count, state.hiddenCount, state.hiddenCount),
-                        color = colors.secondary,
-                    )
-                    TextButton(onClick = onShowAll) { Text(stringResource(R.string.show_all)) }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(GridUnit, Alignment.End),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            pluralStringResource(R.plurals.hidden_count, state.hiddenCount, state.hiddenCount),
+                            color = colors.secondary,
+                            softWrap = false,
+                        )
+                        TextButton(onClick = onShowAll) { Text(stringResource(R.string.show_all), softWrap = false) }
+                    }
                 }
             }
         }
