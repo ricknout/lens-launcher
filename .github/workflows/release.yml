@@ -58,7 +58,7 @@ jobs:
         run: ./gradlew :app:publishReleaseBundle --track internal
 
       - name: Keep bundle and R8 mapping
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: release-${{ env.VERSION_CODE }}
           path: |
