@@ -3,7 +3,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [master]
+    branches: [main]
     # A successful run here uploads to Play, so pushes that only touch docs, art or Claude config skip it.
     paths-ignore:
       - '**.md'
@@ -33,7 +33,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Format
         run: ./gradlew spotlessCheck
@@ -62,7 +62,7 @@ jobs:
 
   instrumented:
     name: Instrumented tests (Gradle Managed Device)
-    # Slower: always on master, on demand for pull requests via the "run-instrumented" label.
+    # Slower: always on main, on demand for pull requests via the "run-instrumented" label.
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'run-instrumented')
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -82,7 +82,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
         with:
-          cache-read-only: ${{ github.ref != 'refs/heads/master' }}
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Run instrumented tests
         run: >

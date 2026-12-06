@@ -77,11 +77,11 @@ Commit the generated profile so it ships with release builds.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | Pull requests, pushes to `master` (except docs-, art- or `.claude`-only changes) | Formatting, lint, unit and screenshot tests, debug and release builds. Instrumented tests run on `master` and on PRs labeled `run-instrumented` |
-| `release.yml` | CI succeeds on `master` | Builds a signed App Bundle and uploads it to the Play **internal** track (versionCode `1000 + run number`) |
+| `ci.yml` | Pull requests, pushes to `main` (except docs-, art- or `.claude`-only changes) | Formatting, lint, unit and screenshot tests, debug and release builds. Instrumented tests run on `main` and on PRs labeled `run-instrumented` |
+| `release.yml` | CI succeeds on `main` | Builds a signed App Bundle and uploads it to the Play **internal** track (versionCode `1000 + run number`) |
 | `promote.yml` | Tag `vX.Y.Z` pushed | Promotes the latest internal release to **production** as a 10% staged rollout and creates a GitHub release |
 
 Release notes come from `app/src/main/play/release-notes/en-US/default.txt`.
 
-To ship: merge to `master`, test the internal build, then tag that commit, e.g. `git tag v4.0.0 && git push origin v4.0.0`.
+To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v4.0.1 && git push origin v4.0.1`.
 Increase the rollout from Play Console.
