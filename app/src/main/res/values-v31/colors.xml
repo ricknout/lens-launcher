@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same system tones settings' background and primary colors come from (see theme/Theme.kt). -->
+    <color name="shortcut_background">@android:color/system_neutral1_10</color>
+    <color name="shortcut_foreground">@android:color/system_accent1_900</color>
+</resources>

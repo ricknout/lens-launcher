@@ -1,2 +1,2 @@
-Lens Launcher 4.0.3:
-• App icons have a soft shadow, as on Pixel, so they stand out on any wallpaper
+Lens Launcher 4.0.4:
+• Cleaner Settings and Apps shortcut icons that match your system colors

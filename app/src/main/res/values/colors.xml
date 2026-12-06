@@ -3,4 +3,7 @@
     <color name="ic_launcher_background">#111111</color>
     <!-- Behind settings while it starts; values-v34 matches the dynamic background, so launch shows no flash. -->
     <color name="window_background">@android:color/white</color>
+    <!-- App shortcut icons: the settings background with a primary glyph; values-v31 takes the system colors. -->
+    <color name="shortcut_background">#FFFFFBFF</color>
+    <color name="shortcut_foreground">#FF400014</color>
 </resources>

@@ -50,6 +50,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   `Symbol(...)`. To add one, download
   `symbols/android/<name>/materialsymbolsoutlined/<name>_24px.xml` from github.com/google/material-design-icons
   and delete its `android:tint` attribute.
+- **App shortcut icons** (`ic_shortcut_*.xml`) are adaptive icons: a symbol's path in `ic_shortcut_*_glyph.xml`
+  (36dp on the 108dp canvas, `shortcut_foreground`) over `shortcut_background`, the settings primary and background.
 - Each page opens with its title as the first list item. `LensTopBar` shows the title in body text once that
   item has scrolled away.
 
