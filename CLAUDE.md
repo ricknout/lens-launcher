@@ -1,0 +1,80 @@
+# Lens Launcher
+
+An Android home app: every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch.
+Kotlin, Jetpack Compose, Material 3 Expressive, Hilt, Room, DataStore, Navigation 3. The README covers the modules,
+build, test and release commands; this file covers what isn't obvious from it.
+
+## Verify before every commit
+
+```bash
+./gradlew spotlessCheck lint testDebugUnitTest verifyRoborazziDebug assembleRelease
+```
+
+- `./gradlew spotlessApply` fixes formatting (ktlint, 120 columns, SCREAMING_SNAKE_CASE for private constants).
+- Lint runs with `warningsAsErrors`. A resource used only from generated XML needs `tools:keep` in
+  `app/src/main/res/raw/keep.xml`.
+- After a visual change, run `./gradlew recordRoborazziDebug`, then open the changed PNGs in
+  `app/src/test/screenshots/` and look at them before committing.
+- `LicensesScreenTest` sometimes hits its 5s timeout under load. Rerun it before treating a failure as real.
+
+## Conventions
+
+- US English spelling everywhere: strings, identifiers, test names, comments, docs and commit messages.
+  Bundled third-party license texts stay as published.
+- Commit messages: a short imperative subject, then a body explaining why.
+- Debug builds use the `nickrout.lenslauncher.debug` package and the label "Lens Debug". Robolectric tests run
+  the debug variant, so version strings in screenshots end in `-debug`.
+
+## Settings design system
+
+Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
+`settings/components/SettingsComponents.kt`, `theme/Theme.kt` and `theme/Type.kt`.
+
+- **Three colors only**, from `LensPalette`: background, primary (very high contrast) and secondary (lower contrast,
+  still readable). They come from the system's `system_accent1`/`system_neutral1` tones on Android 12+, with
+  Lens pink below that. Every Material color role maps onto these three, so use `MaterialTheme.colorScheme`
+  roles and never hard-code another color.
+- **Two text styles**: `TitleStyle` (Google Sans Flex semi-bold, 40/48sp, slightly expanded) for page titles,
+  and `BodyStyle` (18/24sp) for everything else. Display and headline roles map to Title; every other role maps
+  to Body. Roundness (`ROND`) is 0, so strokes end flat.
+- **8dp grid.** The page margin is 24dp, icons are 24dp with a 16dp gap to their text, rows have 16dp vertical
+  padding, and groups have a 40dp gap above them. Trailing buttons are inset so their content lands on the margin.
+- **No containers** except buttons and chips. Rows sit directly on the background (`SettingRow`,
+  `NavigationItem`, `SwitchItem`, `SliderItem`, `ChoiceItem`).
+- **Fills and strokes.** Use solid primary for selected and solid secondary for unselected, with the background
+  color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`).
+  A component is filled or stroked, never both.
+- **Icons** are Material Symbols Outlined (weight 400) vector drawables in `res/drawable/ic_*.xml`, drawn with
+  `Symbol(...)`. To add one, download
+  `symbols/android/<name>/materialsymbolsoutlined/<name>_24px.xml` from github.com/google/material-design-icons
+  and delete its `android:tint` attribute.
+- Each page opens with its title as the first list item. `LensTopBar` shows the title in body text once that
+  item has scrolled away.
+
+## Lens behavior worth knowing
+
+- `:core:lens` is pure Kotlin and matches the legacy algorithm, checked by golden tests against
+  `LegacyLensOracle.java`. Don't change `shiftPoint` or `scalePoint`.
+- The home lens animates a **visual progress** value, not raw strength. `LensEngine.compute` converts it with
+  `LensCalculator.distortionForProgress`, so the largest icon shift is proportional to progress. Springs are in
+  `lens/LensMotion.kt`:
+  - `lensSpring` first arrives at its target after exactly the configured duration.
+  - The home grow uses `LENS_GROWTH_DAMPING_RATIO` (medium bouncy).
+  - The settings preview uses `LENS_DAMPING_RATIO` (low bouncy).
+- The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
+  its bounds, because outer items spill past the edge when the lens is near it.
+
+## Gotchas
+
+- Static shortcut intents need a literal package name, so `res/xml/shortcuts.xml` is generated per variant
+  from `app/src/main/shortcuts/shortcuts.xml` by `GenerateShortcutsTask` in `app/build.gradle.kts`.
+- To list assets that aren't Gradle dependencies (the font, Material Symbols) on the licenses screen, add
+  them under `config/aboutlibraries/libraries/`.
+- In the settings back stack, only the top entry accepts touches (`TouchableWhen` in `SettingsApp.kt`), so taps
+  can't land on a screen that's fading out.
+- GitHub strips `target="_blank"` from README links.
+
+## Working with a device
+
+Use the `launch-app` skill to install, open and tap through the app. Use the `readme-screenshots` skill to
+refresh `resources/art/screenshots/`. Never tap blind: find an element's bounds with `uiautomator dump` first.

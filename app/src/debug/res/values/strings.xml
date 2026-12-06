@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tells the debug build apart from the Play release when both are installed. -->
+    <string name="launcher_label" translatable="false">Lens Debug</string>
+</resources>

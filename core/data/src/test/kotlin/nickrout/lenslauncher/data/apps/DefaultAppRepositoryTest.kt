@@ -1,0 +1,93 @@
+package nickrout.lenslauncher.data.apps
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import nickrout.lenslauncher.data.FakeAppSource
+import nickrout.lenslauncher.data.FakeSettingsRepository
+import nickrout.lenslauncher.data.db.LensDatabase
+import nickrout.lenslauncher.data.settings.IconShape
+import nickrout.lenslauncher.data.settings.SortType
+import nickrout.lenslauncher.data.testApp
+import org.junit.After
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class DefaultAppRepositoryTest {
+
+    private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LensDatabase::class.java)
+        .allowMainThreadQueries()
+        .build()
+    private val source = FakeAppSource(listOf(testApp("Maps"), testApp("Browser"), testApp("Camera")))
+    private val settings = FakeSettingsRepository()
+    private val clock = Clock.fixed(Instant.ofEpochMilli(42_000), ZoneOffset.UTC)
+
+    @After fun tearDown() = db.close()
+
+    private fun kotlinx.coroutines.test.TestScope.repository() =
+        DefaultAppRepository(source, db.appPrefsDao(), settings, clock, backgroundScope)
+
+    private suspend fun AppRepository.labels() = apps.filterNotNull().first().map { it.app.label }
+
+    @Test
+    fun apps_areSortedPerSettings() = runTest {
+        val repo = repository()
+        assertThat(repo.labels()).containsExactly("Browser", "Camera", "Maps").inOrder()
+        settings.update { it.copy(sortType = SortType.LABEL_DESCENDING) }
+        assertThat(repo.apps.filterNotNull().first { it.first().app.label == "Maps" }.map { it.app.label })
+            .containsExactly("Maps", "Camera", "Browser").inOrder()
+    }
+
+    @Test
+    fun setHidden_marksEntryHidden() = runTest {
+        val repo = repository()
+        repo.labels()
+        val maps = source.apps.first { it.label == "Maps" }.key
+        repo.setHidden(maps, true)
+        val entry = repo.apps.filterNotNull().first { list -> list.any { it.hidden } }.single { it.hidden }
+        assertThat(entry.app.key).isEqualTo(maps)
+
+        repo.unhideAll()
+        assertThat(repo.apps.filterNotNull().first { list -> list.none { it.hidden } }).hasSize(3)
+    }
+
+    @Test
+    fun recordLaunch_incrementsOpenCountWithTimestamp() = runTest {
+        val repo = repository()
+        repo.labels()
+        val camera = source.apps.first { it.label == "Camera" }.key
+        repo.recordLaunch(camera)
+        repo.recordLaunch(camera)
+        val entry = repo.apps.filterNotNull().first { list -> list.any { it.openCount == 2L } }
+            .single { it.app.key == camera }
+        assertThat(entry.lastOpenedAt).isEqualTo(42_000)
+    }
+
+    @Test
+    fun sourceChange_reloadsApps() = runTest {
+        val repo = repository()
+        repo.labels()
+        source.apps = source.apps + testApp("Drive")
+        source.notifyChanged()
+        assertThat(repo.apps.filterNotNull().first { it.size == 4 }.map { it.app.label }).contains("Drive")
+    }
+
+    @Test
+    fun iconShapeChange_reloadsWithShape() = runTest {
+        val repo = repository()
+        repo.labels()
+        backgroundScope.launch { repo.apps.collect {} }
+        assertThat(source.lastIconShape.value).isEqualTo(IconShape.CIRCLE)
+        settings.update { it.copy(iconShape = IconShape.FOUR_SIDED_COOKIE) }
+        assertThat(source.lastIconShape.first { it == IconShape.FOUR_SIDED_COOKIE }).isNotNull()
+    }
+}

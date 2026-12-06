@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Template for res/xml/shortcuts.xml, generated per variant by app/build.gradle.kts. Shortcut intents need a
+  literal package (resource references aren't resolved), and debug builds use a .debug package, so
+  ${applicationId} is filled in with each variant's application ID.
+-->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_settings"
+        android:shortcutId="settings"
+        android:shortcutLongLabel="@string/shortcut_settings"
+        android:shortcutShortLabel="@string/shortcut_settings">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="nickrout.lenslauncher.ui.SettingsActivity"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_apps"
+        android:shortcutId="apps"
+        android:shortcutLongLabel="@string/shortcut_apps"
+        android:shortcutShortLabel="@string/shortcut_apps">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="nickrout.lenslauncher.ui.HomeActivity"
+            android:targetPackage="${applicationId}" />
+    </shortcut>
+
+</shortcuts>

@@ -1,0 +1,61 @@
+name: Promote to Play production
+
+# Pushing a vX.Y.Z tag promotes the latest internal-track release to production as a staged rollout.
+# Tag a commit only after its internal build has been uploaded and tested.
+on:
+  push:
+    tags: ['v*.*.*']
+
+concurrency:
+  group: play-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: play-production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the app's version name
+        run: |
+          version=$(grep 'versionName =' app/build.gradle.kts | sed 's/.*"\(.*\)".*/\1/')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match versionName $version in app/build.gradle.kts"
+            exit 1
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare Play credentials
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$RUNNER_TEMP/play.json"
+          echo "PLAY_CREDENTIALS_PATH=$RUNNER_TEMP/play.json" >> "$GITHUB_ENV"
+
+      - name: Promote internal to production (10% staged rollout)
+        run: >
+          ./gradlew :app:promoteReleaseArtifact
+          --from-track internal
+          --promote-track production
+          --release-status inProgress
+          --user-fraction 0.1
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --generate-notes --notes-file app/src/main/play/release-notes/en-US/default.txt
+
+      - name: Remove secrets
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play.json"

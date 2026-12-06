@@ -1,0 +1,77 @@
+package nickrout.lenslauncher.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.os.Bundle
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import nickrout.lenslauncher.settings.SettingsApp
+import nickrout.lenslauncher.settings.SettingsViewModel
+import nickrout.lenslauncher.theme.LensTheme
+
+/** Settings. Its class name is kept from 3.x so existing app-drawer shortcuts keep working. */
+@AndroidEntryPoint
+class SettingsActivity : ComponentActivity() {
+
+    private val viewModel: SettingsViewModel by viewModels()
+
+    // The role request dialog only appears when started for a result: it needs to know the calling package.
+    private val homeRoleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        viewModel.refreshDefaultHome()
+        // After repeated denials Android returns at once without showing the dialog; offer the system chooser
+        // instead. A slower return means the user saw the dialog and chose Cancel, which is respected.
+        val elapsed = SystemClock.elapsedRealtime() - homeRoleRequestedAt
+        if (!viewModel.isDefaultHome.value && elapsed < DIALOG_NOT_SHOWN_MS) openHomeSettings()
+    }
+    private var homeRoleRequestedAt = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            val settings by viewModel.settings.collectAsStateWithLifecycle()
+            val s = settings ?: return@setContent
+            LensTheme(s.themeMode) {
+                SettingsApp(
+                    settingsViewModel = viewModel,
+                    onSetDefaultHome = ::requestDefaultHome,
+                    onShowApps = ::showApps,
+                    onExit = ::finish,
+                )
+            }
+        }
+    }
+
+    private fun requestDefaultHome() {
+        try {
+            homeRoleRequestedAt = SystemClock.elapsedRealtime()
+            homeRoleRequest.launch(viewModel.homeRoleRequestIntent())
+        } catch (_: ActivityNotFoundException) {
+            openHomeSettings()
+        }
+    }
+
+    private fun openHomeSettings() {
+        try {
+            startActivity(Intent(android.provider.Settings.ACTION_HOME_SETTINGS))
+        } catch (_: ActivityNotFoundException) {
+            startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+        }
+    }
+
+    /** Opens the lens directly, so it can be tried without making Lens the default home app. */
+    private fun showApps() {
+        startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    private companion object {
+        const val DIALOG_NOT_SHOWN_MS = 500L
+    }
+}

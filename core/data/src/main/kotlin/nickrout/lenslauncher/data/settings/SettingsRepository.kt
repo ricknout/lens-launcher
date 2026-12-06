@@ -1,0 +1,102 @@
+package nickrout.lenslauncher.data.settings
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+interface SettingsRepository {
+    val settings: Flow<LauncherSettings>
+
+    /** Atomically applies [transform]; the result is clamped before being stored. */
+    suspend fun update(transform: (LauncherSettings) -> LauncherSettings)
+}
+
+@Singleton
+class DataStoreSettingsRepository @Inject constructor(private val dataStore: DataStore<Preferences>) :
+    SettingsRepository {
+
+    override val settings: Flow<LauncherSettings> = dataStore.data
+        .map { it.toSettings() }
+        .distinctUntilChanged()
+
+    override suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
+        dataStore.edit { prefs ->
+            val updated = transform(prefs.toSettings()).normalized()
+            prefs.write(updated)
+        }
+    }
+
+    private fun Preferences.toSettings(): LauncherSettings {
+        val defaults = LauncherSettings()
+        return LauncherSettings(
+            iconSizeDp = this[Keys.ICON_SIZE] ?: defaults.iconSizeDp,
+            distortionFactor = this[Keys.DISTORTION] ?: defaults.distortionFactor,
+            scaleFactor = this[Keys.SCALE] ?: defaults.scaleFactor,
+            animationDurationMs = this[Keys.ANIMATION] ?: defaults.animationDurationMs,
+            hapticOnHover = this[Keys.HAPTIC_HOVER] ?: defaults.hapticOnHover,
+            hapticOnLaunch = this[Keys.HAPTIC_LAUNCH] ?: defaults.hapticOnLaunch,
+            showNameOnHover = this[Keys.SHOW_NAME] ?: defaults.showNameOnHover,
+            showNewAppTag = this[Keys.SHOW_NEW_TAG] ?: defaults.showNewAppTag,
+            showTouchSelection = this[Keys.SHOW_TOUCH] ?: defaults.showTouchSelection,
+            background = enumOrDefault(this[Keys.BACKGROUND], defaults.background),
+            backgroundColor = this[Keys.BACKGROUND_COLOR],
+            highlightColor = this[Keys.HIGHLIGHT_COLOR],
+            iconShape = enumOrDefault(this[Keys.ICON_SHAPE], defaults.iconShape),
+            sortType = enumOrDefault(this[Keys.SORT], defaults.sortType),
+            themeMode = enumOrDefault(this[Keys.THEME], defaults.themeMode),
+        ).normalized()
+    }
+
+    private fun MutablePreferences.write(s: LauncherSettings) {
+        this[Keys.ICON_SIZE] = s.iconSizeDp
+        this[Keys.DISTORTION] = s.distortionFactor
+        this[Keys.SCALE] = s.scaleFactor
+        this[Keys.ANIMATION] = s.animationDurationMs
+        this[Keys.HAPTIC_HOVER] = s.hapticOnHover
+        this[Keys.HAPTIC_LAUNCH] = s.hapticOnLaunch
+        this[Keys.SHOW_NAME] = s.showNameOnHover
+        this[Keys.SHOW_NEW_TAG] = s.showNewAppTag
+        this[Keys.SHOW_TOUCH] = s.showTouchSelection
+        this[Keys.BACKGROUND] = s.background.name
+        setOrRemove(Keys.BACKGROUND_COLOR, s.backgroundColor)
+        setOrRemove(Keys.HIGHLIGHT_COLOR, s.highlightColor)
+        this[Keys.ICON_SHAPE] = s.iconShape.name
+        this[Keys.SORT] = s.sortType.name
+        this[Keys.THEME] = s.themeMode.name
+    }
+
+    private fun <T : Any> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {
+        if (value == null) remove(key) else this[key] = value
+    }
+
+    private inline fun <reified E : Enum<E>> enumOrDefault(name: String?, default: E): E =
+        name?.let { runCatching { enumValueOf<E>(it) }.getOrNull() } ?: default
+
+    private object Keys {
+        val ICON_SIZE = floatPreferencesKey("icon_size_dp")
+        val DISTORTION = floatPreferencesKey("distortion_factor")
+        val SCALE = floatPreferencesKey("scale_factor")
+        val ANIMATION = intPreferencesKey("animation_duration_ms")
+        val HAPTIC_HOVER = booleanPreferencesKey("haptic_on_hover")
+        val HAPTIC_LAUNCH = booleanPreferencesKey("haptic_on_launch")
+        val SHOW_NAME = booleanPreferencesKey("show_name_on_hover")
+        val SHOW_NEW_TAG = booleanPreferencesKey("show_new_app_tag")
+        val SHOW_TOUCH = booleanPreferencesKey("show_touch_selection")
+        val BACKGROUND = stringPreferencesKey("background")
+        val BACKGROUND_COLOR = intPreferencesKey("background_color")
+        val HIGHLIGHT_COLOR = intPreferencesKey("highlight_color")
+        val ICON_SHAPE = stringPreferencesKey("icon_shape")
+        val SORT = stringPreferencesKey("sort_type")
+        val THEME = stringPreferencesKey("theme_mode")
+    }
+}

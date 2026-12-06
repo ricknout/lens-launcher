@@ -1,0 +1,141 @@
+package nickrout.lenslauncher.data.apps
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toDrawable
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.withContext
+import nickrout.lenslauncher.data.di.DefaultDispatcher
+import nickrout.lenslauncher.data.settings.IconShape
+
+@Singleton
+class LauncherAppsSource @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val launcherApps: LauncherApps,
+    private val userManager: UserManager,
+    private val packageManager: PackageManager,
+    @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
+) : AppSource {
+
+    override val changes: Flow<Unit> = callbackFlow {
+        val callback = object : LauncherApps.Callback() {
+            override fun onPackageRemoved(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
+            override fun onPackageAdded(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
+            override fun onPackageChanged(packageName: String, user: UserHandle) {
+                trySend(Unit)
+            }
+            override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) {
+                trySend(Unit)
+            }
+            override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) {
+                trySend(Unit)
+            }
+            override fun onPackagesSuspended(packageNames: Array<String>, user: UserHandle) {
+                trySend(Unit)
+            }
+            override fun onPackagesUnsuspended(packageNames: Array<String>, user: UserHandle) {
+                trySend(Unit)
+            }
+        }
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(Unit)
+            }
+        }
+        val filter = IntentFilter().apply {
+            PROFILE_ACTIONS.forEach(::addAction)
+            addAction(Intent.ACTION_LOCALE_CHANGED)
+        }
+        // Collected on a background dispatcher, which has no Looper: callbacks must be given one explicitly.
+        launcherApps.registerCallback(callback, Handler(Looper.getMainLooper()))
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        trySend(Unit)
+        awaitClose {
+            launcherApps.unregisterCallback(callback)
+            context.unregisterReceiver(receiver)
+        }
+    }.conflate()
+
+    override suspend fun loadApps(iconShape: IconShape): List<LauncherApp> = withContext(dispatcher) {
+        val density = context.resources.displayMetrics.densityDpi
+        val iconSizePx = (ICON_SIZE_DP * context.resources.displayMetrics.density).toInt().coerceAtMost(MAX_ICON_PX)
+        val myUser = Process.myUserHandle()
+        userManager.userProfiles
+            .filterNot { it != myUser && userManager.isQuietModeEnabled(it) }
+            .flatMap { user ->
+                val serial = userManager.getSerialNumberForUser(user)
+                launcherApps.getActivityList(null, user).map { info ->
+                    coroutineContext.ensureActive()
+                    info.toLauncherApp(serial, user != myUser, user, density, iconSizePx, iconShape)
+                }
+            }
+    }
+
+    private fun LauncherActivityInfo.toLauncherApp(
+        serial: Long,
+        isWorkProfile: Boolean,
+        user: UserHandle,
+        density: Int,
+        iconSizePx: Int,
+        iconShape: IconShape,
+    ): LauncherApp {
+        val shaped = IconRenderer.renderShaped(getIcon(density), iconSizePx, iconShape)
+        val icon = if (isWorkProfile) {
+            val badged = packageManager.getUserBadgedIcon(shaped.toDrawable(context.resources), user)
+            IconRenderer.render(badged, iconSizePx)
+        } else {
+            shaped
+        }
+        return LauncherApp(
+            key = AppKey(componentName.packageName, componentName.className, serial),
+            label = label.toString(),
+            installTime = firstInstallTime,
+            icon = icon,
+            dominantColor = IconRenderer.dominantColor(shaped),
+            isWorkProfile = isWorkProfile,
+        )
+    }
+
+    companion object {
+        /** Icons are rasterized once at this size; large enough for a magnified lens without excess memory. */
+        const val ICON_SIZE_DP = 72
+        const val MAX_ICON_PX = 256
+
+        private val PROFILE_ACTIONS = buildList {
+            add(Intent.ACTION_MANAGED_PROFILE_ADDED)
+            add(Intent.ACTION_MANAGED_PROFILE_REMOVED)
+            add(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+            add(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+            add(Intent.ACTION_MANAGED_PROFILE_UNLOCKED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                add(Intent.ACTION_PROFILE_AVAILABLE)
+                add(Intent.ACTION_PROFILE_UNAVAILABLE)
+            }
+        }
+    }
+}

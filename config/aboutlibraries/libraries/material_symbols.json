@@ -1,0 +1,15 @@
+{
+  "uniqueId": "google:material-symbols",
+  "name": "Material Symbols",
+  "description": "The Outlined icons used throughout settings.",
+  "website": "https://github.com/google/material-design-icons",
+  "developers": [
+    {
+      "name": "Google"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ],
+  "tag": "icons"
+}

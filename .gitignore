@@ -45,3 +45,12 @@ captures/
 # Android SDK
 /android-sdk.zip
 /android-studio
+
+# Kotlin
+.kotlin/
+
+# Signing
+*.keystore
+
+# Claude Code personal settings
+.claude/settings.local.json

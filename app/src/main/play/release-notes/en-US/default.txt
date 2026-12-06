@@ -1,0 +1,7 @@
+Lens Launcher 4 is a ground-up rebuild:
+• The same equispaced grid and fisheye lens, now smoother and springier
+• A minimal new design that follows your system colors
+• Pixel-style icon shapes and themed app icons
+• Redesigned settings with a live lens preview
+• Sort and hide apps, with work profile support
+• Quick access to Wallpaper & style

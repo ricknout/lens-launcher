@@ -1,0 +1,15 @@
+{
+  "uniqueId": "googlefonts:google-sans-flex",
+  "name": "Google Sans Flex",
+  "description": "The variable typeface used for all text, subset to Latin with its slant axis removed.",
+  "website": "https://github.com/googlefonts/googlesans-flex",
+  "developers": [
+    {
+      "name": "The Google Sans Flex Authors"
+    }
+  ],
+  "licenses": [
+    "OFL-1.1"
+  ],
+  "tag": "font"
+}

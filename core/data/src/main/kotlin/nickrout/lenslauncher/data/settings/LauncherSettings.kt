@@ -1,0 +1,72 @@
+package nickrout.lenslauncher.data.settings
+
+import androidx.annotation.ColorInt
+
+enum class BackgroundMode { WALLPAPER, COLOR }
+
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+enum class SortType {
+    LABEL_ASCENDING,
+    LABEL_DESCENDING,
+    INSTALL_DATE_NEWEST_FIRST,
+    INSTALL_DATE_OLDEST_FIRST,
+    ICON_HUE_ASCENDING,
+    ICON_HUE_DESCENDING,
+    OPEN_COUNT_MOST_FIRST,
+    OPEN_COUNT_LEAST_FIRST,
+}
+
+/**
+ * Every user-facing setting. Colors set to null follow the current Material theme
+ * (dynamic color where available).
+ */
+data class LauncherSettings(
+    val iconSizeDp: Float = DEFAULT_ICON_SIZE_DP,
+    val distortionFactor: Float = DEFAULT_DISTORTION_FACTOR,
+    val scaleFactor: Float = DEFAULT_SCALE_FACTOR,
+    val animationDurationMs: Int = DEFAULT_ANIMATION_DURATION_MS,
+    val hapticOnHover: Boolean = false,
+    val hapticOnLaunch: Boolean = true,
+    val showNameOnHover: Boolean = true,
+    val showNewAppTag: Boolean = true,
+    val showTouchSelection: Boolean = false,
+    val background: BackgroundMode = BackgroundMode.WALLPAPER,
+    @param:ColorInt val backgroundColor: Int? = null,
+    @param:ColorInt val highlightColor: Int? = null,
+    val iconShape: IconShape = IconShape.CIRCLE,
+    val sortType: SortType = SortType.LABEL_ASCENDING,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+) {
+
+    /** Clamps every ranged value into its allowed range. */
+    fun normalized(): LauncherSettings = copy(
+        iconSizeDp = iconSizeDp.coerceIn(ICON_SIZE_RANGE),
+        distortionFactor = distortionFactor.coerceIn(DISTORTION_RANGE),
+        scaleFactor = scaleFactor.coerceIn(SCALE_RANGE),
+        animationDurationMs = animationDurationMs.coerceIn(ANIMATION_DURATION_RANGE),
+    )
+
+    /** Restores the lens parameters only. */
+    fun withDefaultLens(): LauncherSettings = copy(
+        iconSizeDp = DEFAULT_ICON_SIZE_DP,
+        distortionFactor = DEFAULT_DISTORTION_FACTOR,
+        scaleFactor = DEFAULT_SCALE_FACTOR,
+        animationDurationMs = DEFAULT_ANIMATION_DURATION_MS,
+    )
+
+    companion object {
+        const val DEFAULT_ICON_SIZE_DP = 18f
+        const val DEFAULT_DISTORTION_FACTOR = 2.5f
+        const val DEFAULT_SCALE_FACTOR = 1f
+        const val DEFAULT_ANIMATION_DURATION_MS = 200
+
+        val ICON_SIZE_RANGE = 10f..55f
+        val DISTORTION_RANGE = 0.5f..5f
+        val SCALE_RANGE = 1f..3.5f
+        val ANIMATION_DURATION_RANGE = 100..400
+
+        /** An app counts as new for this long after install, until it is first opened. */
+        const val NEW_APP_DURATION_MS = 12L * 60 * 60 * 1000
+    }
+}

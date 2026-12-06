@@ -1,73 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-
-    <!-- App & Activity Strings -->
     <string name="app_name">Lens Launcher</string>
-    <string name="activity_title_about">About</string>
-    <string name="activity_title_arranger">Order &amp; Visibility</string>
-    <string name="activity_title_settings">Settings</string>
-    <string name="activity_title_apps">Apps</string>
+    <!-- The name under the launcher icon and in the home app picker; debug builds override it. -->
+    <string name="launcher_label" translatable="false">@string/app_name</string>
 
-    <!-- Tab Strings -->
-    <string name="tab_lens">Lens</string>
-    <string name="tab_apps">Apps</string>
-    <string name="tab_settings">Settings</string>
+    <!-- Home -->
+    <string name="loading_apps">Loading apps</string>
+    <string name="error_app_not_found">App not found</string>
 
-    <!-- Settings Strings -->
-    <string name="setting_lens_diameter">Lens Diameter</string>
-    <string name="setting_min_icon_size">Icon Size</string>
-    <string name="setting_distortion_factor">Distortion Factor</string>
-    <string name="setting_scale_factor">Scale Factor</string>
-    <string name="setting_animation_time">Animation Time</string>
-    <string name="setting_vibrate_app_hover">Vibrate on App Hover</string>
-    <string name="setting_vibrate_app_launch">Vibrate on App Launch</string>
-    <string name="setting_show_name_app_hover">Show Name on App Hover</string>
-    <string name="setting_show_touch_selection">Show Touch Selection</string>
-    <string name="setting_show_new_app_tag">Show New App Tag</string>
-    <string name="setting_background_color">Background Color</string>
-    <string name="setting_highlight_color">Highlight Color</string>
-    <string name="setting_icon_pack">Icon Pack</string>
-    <string name="setting_home_launcher">Home Launcher</string>
-    <string name="setting_night_mode">Night Mode Theme</string>
+    <!-- Shortcuts -->
+    <string name="shortcut_settings">Settings</string>
+    <string name="shortcut_apps">Apps</string>
+
+    <!-- Settings home -->
+    <string name="settings_title">Settings</string>
+    <string name="show_apps">Show apps</string>
+    <string name="navigate_back">Back</string>
+    <string name="set_default_title">Lens Launcher isn\'t your home app</string>
+    <string name="set_default_body">Make Lens Launcher your home app to make it the default app when navigating home.</string>
+    <string name="set_default_action">Set as home app</string>
+    <string name="category_lens">Lens</string>
+    <string name="category_lens_summary">Icon size, distortion, scale, animation</string>
+    <string name="category_apps">Apps</string>
+    <string name="category_apps_summary">Hide apps and choose their order</string>
+    <string name="category_appearance">Appearance</string>
+    <string name="category_appearance_summary">Theme, background, colors, icon shape</string>
+    <string name="category_feedback">Feedback &amp; display</string>
+    <string name="category_feedback_summary">Haptics, labels, new app tags</string>
+    <string name="category_about">About</string>
+    <string name="category_about_summary">Version, credits, licenses</string>
+    <string name="reset_defaults">Reset to defaults</string>
+    <string name="reset_done">Values reset to default</string>
+
+    <!-- Lens -->
+    <string name="setting_icon_size">Icon size</string>
+    <string name="setting_distortion">Distortion</string>
+    <string name="setting_scale">Scale</string>
+    <string name="setting_animation">Animation duration</string>
+    <string name="value_dp">%1$s dp</string>
+    <string name="value_factor">%1$s×</string>
+    <string name="value_ms">%1$d ms</string>
+    <string name="lens_preview_description">Lens preview. Drag to move the lens.</string>
+
+    <!-- Apps -->
+    <string name="search_apps">Search apps</string>
+    <string name="sort_by">Sort by</string>
+    <plurals name="hidden_count">
+        <item quantity="one">%1$d hidden</item>
+        <item quantity="other">%1$d hidden</item>
+    </plurals>
+    <string name="show_all">Show all</string>
+    <string name="app_visible">Visible on home</string>
+    <string name="more_options">More options</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="work_profile">Work</string>
+    <string name="sort_label_ascending">Name (A–Z)</string>
+    <string name="sort_label_descending">Name (Z–A)</string>
+    <string name="sort_install_newest">Newest first</string>
+    <string name="sort_install_oldest">Oldest first</string>
+    <string name="sort_hue_ascending">Icon color (red to violet)</string>
+    <string name="sort_hue_descending">Icon color (violet to red)</string>
+    <string name="sort_open_most">Most opened</string>
+    <string name="sort_open_least">Least opened</string>
+
+    <!-- Appearance -->
+    <string name="about_licenses">Open-source licenses</string>
+    <string name="setting_theme">Theme</string>
+    <string name="setting_wallpaper_style">Wallpaper &amp; style</string>
+    <string name="setting_wallpaper_style_summary">Wallpaper and system colors</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="setting_background">Background</string>
-    <string name="setting_default_icon_pack">Default Icon Pack</string>
-    <string name="setting_default_sort_selected">@string/setting_sort_type_label_ascending</string>
-    <string name="setting_sort_type_label_ascending">App Name (Ascending)</string>
-    <string name="setting_sort_type_label_descending">App Name (Descending)</string>
-    <string name="setting_sort_type_install_date_ascending">Newest First</string>
-    <string name="setting_sort_type_install_date_descending">Oldest First</string>
-    <string name="setting_sort_type_open_count_ascending">Most Opened</string>
-    <string name="setting_sort_type_open_count_descending">Least Opened</string>
-    <string name="setting_sort_type_icon_color_ascending">Icon Color (Light to Dark)</string>
-    <string name="setting_sort_type_icon_color_descending">Icon Color (Dark to Light)</string>
-    <string name="setting_app_arranger">@string/activity_title_arranger</string>
-    <string name="setting_sort_apps">App Order</string>
+    <string name="background_wallpaper">Wallpaper</string>
+    <string name="background_color">Color</string>
+    <string name="setting_background_color">Background color</string>
+    <string name="setting_highlight_color">Highlight color</string>
+    <string name="color_match_theme">Match theme</string>
+    <string name="color_custom">Custom</string>
+    <string name="color_hue">Hue</string>
+    <string name="setting_icon_shape">Icon shape</string>
+    <string name="icon_shape_arch">Arch</string>
+    <string name="icon_shape_four_sided_cookie">4-sided cookie</string>
+    <string name="icon_shape_seven_sided_cookie">7-sided cookie</string>
+    <string name="icon_shape_sunny">Sunny</string>
+    <string name="icon_shape_circle">Circle</string>
+    <string name="icon_shape_square">Square</string>
+    <string name="done">Done</string>
+    <string name="cancel">Cancel</string>
 
-    <!-- Menu Strings -->
-    <string name="menu_title_about">About</string>
-    <string name="menu_title_reset_defaults">Reset Default Settings</string>
-    <string name="menu_title_change_home_launcher">Change Home Launcher</string>
-    <string name="menu_title_show_apps">Show Apps</string>
-    <string name="menu_app_open"><b>Open</b></string>
-    <string name="menu_app_info">App Info</string>
-    <string name="menu_app_uninstall">Uninstall</string>
+    <!-- Feedback -->
+    <string name="group_haptics">Haptics</string>
+    <string name="group_display">Display</string>
+    <string name="setting_haptic_hover">Vibrate on app hover</string>
+    <string name="setting_haptic_launch">Vibrate on app launch</string>
+    <string name="setting_show_name">Show name on hover</string>
+    <string name="setting_show_new_tag">Show new app tag</string>
+    <string name="setting_show_new_tag_summary">Mark apps installed in the last 12 hours</string>
+    <string name="setting_show_touch">Show touch selection</string>
 
-    <!-- Error Strings -->
-    <string name="error_app_not_found">App Not Found</string>
-    <string name="error_too_many_apps">Failed to Load Apps</string>
-
-    <!-- Progress Strings -->
-    <string name="progress_loading_apps">Loading Apps</string>
-    <string name="progress_loading_icons">Loading Icons</string>
-
-    <!-- Feedback Strings -->
-    <string name="snackbar_reset_successful">Values Reset To Default</string>
-
-    <!-- About Strings -->
-    <string name="about"><![CDATA[Lens Launcher is a unique, efficient way to browse and launch your apps.<br><br>Instead of scrolling long lists or swiping through multiple pages, Lens Launcher implements two unique features:<br><br><b>• An Equispaced Grid that displays all of your apps, regardless of screen size or app count.<br><br>• A Graphical Fisheye Lens to quickly zoom, pan and launch apps using touch gestures.</b><br><br>Lens Launcher also includes a full Settings menu to tweak all aspects of the Lens; Distortion, Scaling, Icon Size, Haptic Feedback, etc.<br><br>The Graphical Fisheye Lens algorithm is derived from methods proposed by Manojit Sarkar and Marc H. Brown. Their original 1993 paper, titled <i>Graphical Fisheye Views</i>, can be found <a href="https://drive.google.com/file/d/0B6Nqy9y098RLa2pqNVFUcUhIZXM/view?usp=sharing">here</a>.<br><br>Lens Launcher is written by Nick Rout<br><a href="https://twitter.com/ricknout">Twitter</a> | <a href="https://plus.google.com/+NicholasRout">Google+</a><br><br>Major contributions have been made by Rish Bhardwaj<br><a href="http://rish.pythonanywhere.com/home">Website</a> | <a href="http://www.linkedin.com/in/bhardwajrish/">LinkedIn</a><br><br>The source code and resources are available on <a href="https://github.com/nicholasrout/lens-launcher">Github</a><br><br>Check out <b>ShortStories</b> by Nick Rout. Interactive stories told through App Shortcuts and Notifications.<br><a href="https://play.google.com/store/apps/details?id=com.nickrout.shortstories">Get it on Google Play</a>]]></string>
-    <string name="title_activity_main">MainActivity</string>
-
-    <!-- PRO strings -->
-    <string name="pro">PRO</string>
-    <string name="get_pro">Get Lens Launcher PRO</string>
-
+    <!-- About -->
+    <string name="about_tagline">A unique, efficient way to browse and launch your apps.</string>
+    <string name="about_body">Instead of scrolling long lists or swiping through pages, Lens Launcher shows every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch them with a single gesture.</string>
+    <string name="about_algorithm">The fisheye lens is derived from methods proposed by Manojit Sarkar and Marc H. Brown in their 1993 paper, Graphical Fisheye Views.</string>
+    <string name="about_credits">Written by Nick Rout, with major contributions from Rish Bhardwaj.</string>
+    <string name="about_version">Version %1$s</string>
+    <string name="about_source">Source code on GitHub</string>
+    <string name="about_rate">Rate on Google Play</string>
+    <string name="about_paper">Read the paper</string>
+    <string name="about_share">Share</string>
+    <string name="about_share_title">Share Lens Launcher</string>
+    <string name="about_share_text">Check out Lens Launcher - A unique, efficient way to browse and launch your apps.\n%1$s</string>
 </resources>

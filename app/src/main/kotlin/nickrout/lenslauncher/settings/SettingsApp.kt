@@ -1,0 +1,145 @@
+package nickrout.lenslauncher.settings
+
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
+import androidx.navigation3.ui.NavDisplay
+
+private const val CROSSFADE_MS = 700
+
+/** Matches Navigation 3's default push/pop fade, so all three transitions look the same. */
+private fun crossfade(): ContentTransform = ContentTransform(fadeIn(tween(CROSSFADE_MS)), fadeOut(tween(CROSSFADE_MS)))
+
+/**
+ * Settings navigation. [settingsViewModel] is the activity-scoped instance that also drives the theme, so
+ * every preference screen shares one source of truth.
+ */
+@Composable
+fun SettingsApp(
+    settingsViewModel: SettingsViewModel,
+    onSetDefaultHome: () -> Unit,
+    onShowApps: () -> Unit,
+    onExit: () -> Unit,
+    startRoute: NavKey = SettingsHomeRoute,
+) {
+    val backStack = rememberNavBackStack(startRoute)
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val isDefaultHome by settingsViewModel.isDefaultHome.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(Unit) {
+        settingsViewModel.refreshDefaultHome()
+        onPauseOrDispose {}
+    }
+    val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else onExit() }
+
+    // Only the top entry takes touches. During a crossfade the leaving screen is still drawn above the
+    // destination, so a tap meant for Show apps (top right on Settings) would otherwise hit the leaving screen's
+    // Reset to defaults in the same spot.
+    @Composable
+    fun Screen(key: NavKey, content: @Composable () -> Unit) = TouchableWhen(backStack.lastOrNull() == key, content)
+
+    NavDisplay(
+        backStack = backStack,
+        onBack = back,
+        entryDecorators = listOf(
+            rememberSaveableStateHolderNavEntryDecorator(),
+            rememberViewModelStoreNavEntryDecorator(),
+        ),
+        // One crossfade for every navigation. The predictive back default (a fade plus scaling the old screen to
+        // 70%) differs from the push and pop fades, so a back gesture would animate differently to a back tap.
+        transitionSpec = { crossfade() },
+        popTransitionSpec = { crossfade() },
+        predictivePopTransitionSpec = { crossfade() },
+        entryProvider = entryProvider {
+            entry<SettingsHomeRoute> { key ->
+                Screen(key) {
+                    SettingsHomeScreen(
+                        isDefaultHome = isDefaultHome,
+                        onSetDefaultHome = onSetDefaultHome,
+                        onShowApps = onShowApps,
+                        onNavigate = { backStack.add(it as NavKey) },
+                    )
+                }
+            }
+            entry<LensRoute> { key ->
+                Screen(key) {
+                    settings?.let { s ->
+                        LensSettingsScreen(s, settingsViewModel::update, settingsViewModel::resetLens, back)
+                    }
+                }
+            }
+            entry<AppsRoute> { key ->
+                Screen(key) {
+                    val appsViewModel: AppsViewModel = hiltViewModel()
+                    val state by appsViewModel.uiState.collectAsStateWithLifecycle()
+                    AppsScreen(
+                        state = state,
+                        onQueryChange = appsViewModel::setQuery,
+                        onVisibleChange = appsViewModel::setVisible,
+                        onShowAll = appsViewModel::showAll,
+                        onSortTypeChange = appsViewModel::setSortType,
+                        onAppInfo = { appsViewModel.openAppInfo(it) },
+                        onUninstall = { appsViewModel.uninstall(it) },
+                        onBack = back,
+                    )
+                }
+            }
+            entry<AppearanceRoute> { key ->
+                Screen(key) {
+                    settings?.let { s ->
+                        AppearanceScreen(
+                            settings = s,
+                            onUpdate = settingsViewModel::update,
+                            onReset = settingsViewModel::resetAppearance,
+                            onBack = back,
+                        )
+                    }
+                }
+            }
+            entry<FeedbackRoute> { key ->
+                Screen(key) {
+                    settings?.let { s ->
+                        FeedbackScreen(s, settingsViewModel::update, settingsViewModel::resetFeedback, back)
+                    }
+                }
+            }
+            entry<AboutRoute> { key ->
+                Screen(key) {
+                    AboutScreen(onLicenses = { backStack.add(LicensesRoute) }, onBack = back)
+                }
+            }
+            entry<LicensesRoute> { key -> Screen(key) { LicensesScreen(onBack = back) } }
+        },
+    )
+}
+
+/** Shows [content], swallowing every touch on it unless [enabled]. */
+@Composable
+private fun TouchableWhen(enabled: Boolean, content: @Composable () -> Unit) {
+    Box {
+        content()
+        if (!enabled) {
+            Box(
+                Modifier.matchParentSize().pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+                    }
+                },
+            )
+        }
+    }
+}
