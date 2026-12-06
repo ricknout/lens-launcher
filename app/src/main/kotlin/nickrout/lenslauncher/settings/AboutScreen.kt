@@ -31,7 +31,7 @@ import nickrout.lenslauncher.settings.components.SymbolButton
 
 private const val PAPER_URL =
     "https://github.com/ricknout/lens-launcher/blob/master/resources/graphical_fisheye_views.pdf"
-private const val SOURCE_URL = "https://github.com/nicholasrout/lens-launcher"
+private const val SOURCE_URL = "https://github.com/ricknout/lens-launcher"
 private const val PLAY_URL = "https://play.google.com/store/apps/details?id=nickrout.lenslauncher"
 
 @Composable
