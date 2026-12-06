@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Theme.Lens" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
+    <!-- The light or dark platform theme; values-night swaps it. -->
+    <style name="Platform.Lens" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.Lens" parent="Platform.Lens">
+        <item name="android:windowBackground">@color/window_background</item>
+        <!-- Below Android 15, transparent bars and the cutout make the window edge-to-edge; see drawEdgeToEdge. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
     </style>
 
     <style name="Theme.Lens.Home" parent="android:Theme.Material.Wallpaper.NoTitleBar">
@@ -10,6 +17,11 @@
         <item name="android:windowShowWallpaper">true</item>
         <item name="android:colorBackgroundCacheHint">@null</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLayoutInDisplayCutoutMode" tools:targetApi="28">shortEdges</item>
+        <!-- No scrim behind three-button navigation: the wallpaper shows through, as on other launchers. -->
+        <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
     </style>
 
 </resources>
