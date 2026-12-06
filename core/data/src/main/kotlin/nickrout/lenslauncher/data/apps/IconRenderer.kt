@@ -1,9 +1,11 @@
 package nickrout.lenslauncher.data.apps
 
 import android.graphics.Bitmap
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
+import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
@@ -12,7 +14,9 @@ import androidx.annotation.ColorInt
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.scale
+import androidx.core.graphics.withTranslation
 import java.util.EnumMap
+import kotlin.math.ceil
 import nickrout.lenslauncher.data.settings.IconShape
 
 object IconRenderer {
@@ -27,6 +31,12 @@ object IconRenderer {
     private const val LEGACY_ICON_SCALE = 0.7f
 
     private const val COLOR_SAMPLE_PX = 48
+
+    // Launcher3's icon shadow (ShadowGenerator), as fractions of the icon bitmap's size and alphas out of 255.
+    private const val SHADOW_BLUR = 1.68f / 48
+    private const val KEY_SHADOW_DISTANCE = 1f / 48
+    private const val AMBIENT_SHADOW_ALPHA = 25
+    private const val KEY_SHADOW_ALPHA = 7
 
     private val basePaths = EnumMap<IconShape, Path>(IconShape::class.java)
 
@@ -74,8 +84,33 @@ object IconRenderer {
     /**
      * Renders an app icon masked to [shape], as Pixel Launcher does: adaptive icons draw both layers full-bleed
      * inside the shape, and legacy icons are scaled down onto a white shape.
+     *
+     * With [shadow], the shape is inset to leave room for Pixel Launcher's soft shadow beneath it: an ambient
+     * shadow all round and a fainter key shadow offset downward, both blurred from the shape's outline.
      */
-    fun renderShaped(drawable: Drawable, sizePx: Int, shape: IconShape): Bitmap {
+    fun renderShaped(drawable: Drawable, sizePx: Int, shape: IconShape, shadow: Boolean = false): Bitmap {
+        if (!shadow) return renderShapedFlat(drawable, sizePx, shape)
+        val blur = sizePx * SHADOW_BLUR
+        val inset = shadowInset(sizePx)
+        val contentPx = sizePx - 2 * inset
+        val bitmap = createBitmap(sizePx, sizePx)
+        val canvas = Canvas(bitmap)
+        val outline = shapePath(shape, contentPx.toFloat()).apply { offset(inset.toFloat(), inset.toFloat()) }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL) }
+        paint.alpha = AMBIENT_SHADOW_ALPHA
+        canvas.drawPath(outline, paint)
+        paint.alpha = KEY_SHADOW_ALPHA
+        canvas.withTranslation(y = sizePx * KEY_SHADOW_DISTANCE) { drawPath(outline, paint) }
+        val content = renderShapedFlat(drawable, contentPx, shape)
+        canvas.drawBitmap(content, inset.toFloat(), inset.toFloat(), null)
+        content.recycle()
+        return bitmap
+    }
+
+    /** How far a shadowed icon of [sizePx] insets its shape on each side, to leave room for the shadow. */
+    fun shadowInset(sizePx: Int): Int = ceil(sizePx * SHADOW_BLUR).toInt()
+
+    private fun renderShapedFlat(drawable: Drawable, sizePx: Int, shape: IconShape): Bitmap {
         val bitmap = createBitmap(sizePx, sizePx)
         val canvas = Canvas(bitmap)
         canvas.clipPath(shapePath(shape, sizePx.toFloat()))

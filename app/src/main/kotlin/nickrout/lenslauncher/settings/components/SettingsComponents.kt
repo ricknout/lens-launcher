@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -74,11 +75,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -89,11 +92,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.apps.IconRenderer
 
 /*
  * The layout grid. Everything sits on multiples of 8dp: a 24dp page margin, 24dp icons with a 16dp gap to their
@@ -190,6 +195,26 @@ fun SettingsScaffold(
             content()
         }
     }
+}
+
+/**
+ * An app icon rendered with its shadow ([IconRenderer.renderShaped] with `shadow = true`), sized so the shape fills
+ * [size] and sits on the layout edges while the shadow spills outside, the way a flat icon would.
+ */
+@Composable
+fun AppIcon(bitmap: ImageBitmap, size: Dp, modifier: Modifier = Modifier) {
+    Image(
+        bitmap = bitmap,
+        contentDescription = null,
+        modifier = modifier.layout { measurable, _ ->
+            val sizePx = size.roundToPx()
+            val shape = bitmap.width - 2 * IconRenderer.shadowInset(bitmap.width)
+            val drawnPx = (bitmap.width.toFloat() * sizePx / shape).roundToInt()
+            val placeable = measurable.measure(Constraints.fixed(drawnPx, drawnPx))
+            val spill = (drawnPx - sizePx) / 2
+            layout(sizePx, sizePx) { placeable.place(-spill, -spill) }
+        },
+    )
 }
 
 /**

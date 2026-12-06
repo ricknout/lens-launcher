@@ -104,7 +104,7 @@ class LauncherAppsSource @Inject constructor(
         iconSizePx: Int,
         iconShape: IconShape,
     ): LauncherApp {
-        val shaped = IconRenderer.renderShaped(getIcon(density), iconSizePx, iconShape)
+        val shaped = IconRenderer.renderShaped(getIcon(density), iconSizePx, iconShape, shadow = true)
         val icon = if (isWorkProfile) {
             val badged = packageManager.getUserBadgedIcon(shaped.toDrawable(context.resources), user)
             IconRenderer.render(badged, iconSizePx)

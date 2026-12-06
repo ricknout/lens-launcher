@@ -2,17 +2,19 @@ package nickrout.lenslauncher
 
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import kotlinx.coroutines.flow.MutableStateFlow
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
+import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.apps.LauncherApp
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.HomeRole
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
 
@@ -27,13 +29,13 @@ private val palette = intArrayOf(
     0xFFFB8C00.toInt(),
 )
 
-/** A round, solid-color icon so screenshots are deterministic. */
-fun fakeIcon(index: Int, size: Int = 96): Bitmap {
-    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = palette[index % palette.size] }
-    Canvas(bitmap).drawCircle(size / 2f, size / 2f, size / 2f, paint)
-    return bitmap
-}
+/** A round, solid-color icon so screenshots are deterministic, rendered with its shadow as real app icons are. */
+fun fakeIcon(index: Int, size: Int = 96): Bitmap = IconRenderer.renderShaped(
+    AdaptiveIconDrawable(ColorDrawable(palette[index % palette.size]), null),
+    size,
+    IconShape.CIRCLE,
+    shadow = true,
+)
 
 fun fakeApp(index: Int, label: String = "App $index", installTime: Long = 0): LauncherApp = LauncherApp(
     key = AppKey("com.example.app$index", "com.example.app$index.Main", 0),

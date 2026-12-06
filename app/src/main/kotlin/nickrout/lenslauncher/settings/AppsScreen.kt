@@ -56,6 +56,7 @@ import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.settings.SortType
+import nickrout.lenslauncher.settings.components.AppIcon
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.LensSwitch
 import nickrout.lenslauncher.settings.components.PageMargin
@@ -252,11 +253,7 @@ private fun AppRow(
             .heightIn(min = GridUnit * 9)
             .padding(start = PageMargin, end = TrailingButtonInset, top = GridUnit, bottom = GridUnit),
     ) {
-        Image(
-            bitmap = remember(entry.app.icon) { entry.app.icon.asImageBitmap() },
-            contentDescription = null,
-            modifier = Modifier.size(GridUnit * 5),
-        )
+        AppIcon(remember(entry.app.icon) { entry.app.icon.asImageBitmap() }, GridUnit * 5)
         Column(Modifier.weight(1f)) {
             Text(entry.app.label, color = MaterialTheme.colorScheme.primary)
             if (entry.app.isWorkProfile) {
