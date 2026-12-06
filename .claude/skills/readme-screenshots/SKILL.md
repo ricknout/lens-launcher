@@ -65,8 +65,8 @@ uploaded by hand in Play Console under Store presence → Main store listing:
 | `tablet-10/` | `lens_tablet_10`: `pixel_tablet`, `system-images;android-36.1;google_apis_playstore;arm64-v8a` | 1600×2560 |
 
 - Create a missing tablet AVD with `avdmanager create avd -n <name> -k "<image>" -d "<device>"`.
-- Take tablet shots in **portrait**; settings stretches very wide in landscape. The Pixel Tablet is landscape
-  by default, so run `adb shell cmd window user-rotation lock 1` first.
+- Take tablet shots in **portrait**, like the phone set. The Pixel Tablet is landscape by default, so run
+  `adb shell cmd window user-rotation lock 1` first.
 - **Icon size** for the home shots: 32dp on the 7-inch tablet, 40dp on the 10-inch one.
 - On the lens shot, put the touch on an icon (find it in a screenshot of the grid), or no name label shows.
 - Use the Android 15 image for the 7-inch tablet: on the Android 16 Nexus 7 image, every demo-mode or status bar
