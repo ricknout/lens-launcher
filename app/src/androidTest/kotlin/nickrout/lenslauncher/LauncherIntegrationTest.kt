@@ -32,8 +32,9 @@ class LauncherIntegrationTest {
     fun launcherApps_seesOtherAppsWithoutQueryAllPackages() {
         val launcherApps = context.getSystemService(LauncherApps::class.java)
         val packages = launcherApps.getActivityList(null, Process.myUserHandle()).map { it.componentName.packageName }
-        assertThat(packages).contains("com.android.settings")
         assertThat(packages).contains(context.packageName)
+        // Which apps are launchable varies by image (ATD images hide Settings), so accept any other app.
+        assertThat(packages.filter { it != context.packageName }).isNotEmpty()
     }
 
     @Test
