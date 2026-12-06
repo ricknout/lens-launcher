@@ -9,7 +9,7 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -108,6 +108,9 @@ class SettingsScreensTest {
         compose.onNodeWithText("Maps").performClick()
         assertThat(query).isEqualTo("ma")
         assertThat(toggled).isEqualTo(maps.key to false)
+        compose.onNodeWithContentDescription("Cancel").performClick()
+        compose.waitForIdle()
+        assertThat(query).isEmpty()
     }
 
     @Test

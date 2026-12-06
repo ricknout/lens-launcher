@@ -1,10 +1,11 @@
 package nickrout.lenslauncher.settings
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
+import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
-import android.content.pm.ResolveInfo
+import android.content.pm.PackageInfo
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
@@ -18,17 +19,20 @@ class WallpaperPickerTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private fun addHandler(packageName: String, activity: String, system: Boolean) {
-        val info = ResolveInfo().apply {
-            activityInfo = ActivityInfo().apply {
+        val packageManager = shadowOf(context.packageManager)
+        packageManager.installPackage(
+            PackageInfo().apply {
                 this.packageName = packageName
-                name = activity
                 applicationInfo = ApplicationInfo().apply {
                     this.packageName = packageName
                     flags = if (system) ApplicationInfo.FLAG_SYSTEM else 0
                 }
-            }
-        }
-        shadowOf(context.packageManager).addResolveInfoForIntent(Intent(Intent.ACTION_SET_WALLPAPER), info)
+            },
+        )
+        val component = ComponentName(packageName, activity)
+        packageManager.addActivityIfNotPresent(component)
+        val filter = IntentFilter(Intent.ACTION_SET_WALLPAPER).apply { addCategory(Intent.CATEGORY_DEFAULT) }
+        packageManager.addIntentFilterForActivity(component, filter)
     }
 
     @Test

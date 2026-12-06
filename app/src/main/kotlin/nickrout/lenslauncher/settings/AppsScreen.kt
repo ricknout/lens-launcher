@@ -19,6 +19,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,10 +33,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -132,14 +138,17 @@ private val TrailingButtonInset = PageMargin - 12.dp
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyLarge.copy(color = colors.primary)
+    // The field owns its text and reports each change; nothing else sets the query, so none flows back down.
+    val field = rememberTextFieldState(query)
+    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { currentOnQueryChange(it) } }
     BasicTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        singleLine = true,
+        state = field,
+        lineLimits = TextFieldLineLimits.SingleLine,
         textStyle = style,
         cursorBrush = SolidColor(colors.primary),
         modifier = modifier.fillMaxWidth(),
-        decorationBox = { field ->
+        decorator = { innerField ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
@@ -150,18 +159,18 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
             ) {
                 Symbol(R.drawable.ic_search, contentDescription = null, tint = colors.secondary)
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) {
+                    if (field.text.isEmpty()) {
                         Text(
                             stringResource(R.string.search_apps),
                             style = style,
                             color = colors.secondary,
                         )
                     }
-                    field()
+                    innerField()
                 }
-                if (query.isNotEmpty()) {
+                if (field.text.isNotEmpty()) {
                     CompositionLocalProvider(LocalContentColor provides colors.secondary) {
-                        SymbolButton(R.drawable.ic_close, stringResource(R.string.cancel), { onQueryChange("") })
+                        SymbolButton(R.drawable.ic_close, stringResource(R.string.cancel), { field.clearText() })
                     }
                 }
             }
