@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 20
     environment: play-production
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check the tag matches the app's version name
         run: |
