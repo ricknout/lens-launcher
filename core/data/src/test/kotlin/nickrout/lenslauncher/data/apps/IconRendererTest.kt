@@ -74,4 +74,28 @@ class IconRendererTest {
         assertThat(bitmap.getPixel(50, 8)).isEqualTo(Color.WHITE)
         assertThat(Color.alpha(bitmap.getPixel(1, 1))).isEqualTo(0)
     }
+
+    @Test
+    fun shadow_isAFaintHaloThatFallsDownward() {
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.RED), null)
+        val bitmap = IconRenderer.renderShaped(icon, size, IconShape.CIRCLE, shadow = true)
+
+        assertThat(bitmap.getPixel(50, 50)).isEqualTo(Color.RED)
+        // The circle is inset by the blur radius (4px of 100), leaving the edge pixels to the shadow.
+        val above = bitmap.getPixel(50, 1)
+        val below = bitmap.getPixel(50, size - 2)
+        assertThat(Color.alpha(above)).isGreaterThan(0)
+        assertThat(Color.alpha(below)).isGreaterThan(Color.alpha(above))
+        // Black and faint: well under the half opacity color sorting counts as visible.
+        assertThat(Color.red(below)).isEqualTo(0)
+        assertThat(Color.alpha(below)).isLessThan(64)
+    }
+
+    @Test
+    fun shadow_leavesTheIconColorUnchanged() {
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.BLUE), null)
+        val flat = IconRenderer.renderShaped(icon, size, IconShape.SQUARE)
+        val shadowed = IconRenderer.renderShaped(icon, size, IconShape.SQUARE, shadow = true)
+        assertThat(IconRenderer.dominantColor(shadowed)).isEqualTo(IconRenderer.dominantColor(flat))
+    }
 }

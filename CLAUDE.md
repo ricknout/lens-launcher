@@ -44,6 +44,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - **Fills and strokes.** Use solid primary for selected and solid secondary for unselected, with the background
   color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`).
   A component is filled or stroked, never both.
+- **App icons** (the home grid, the Apps list, About's Lens Launcher icon) keep Pixel Launcher's soft shadow,
+  from `IconRenderer.renderShaped(..., shadow = true)`. It is the only shadow in settings.
 - **Icons** are Material Symbols Outlined (weight 400) vector drawables in `res/drawable/ic_*.xml`, drawn with
   `Symbol(...)`. To add one, download
   `symbols/android/<name>/materialsymbolsoutlined/<name>_24px.xml` from github.com/google/material-design-icons

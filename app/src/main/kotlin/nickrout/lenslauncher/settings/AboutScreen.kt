@@ -22,6 +22,7 @@ import nickrout.lenslauncher.BuildConfig
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.settings.IconShape
+import nickrout.lenslauncher.settings.components.AppIcon
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.PageMargin
@@ -64,12 +65,14 @@ fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
             ) {
                 val iconSize = GridUnit * 12
                 val iconPx = with(LocalDensity.current) { iconSize.roundToPx() }
-                // Always round, masked the same way app icons are in the lens.
+                // Always round, masked and shadowed the same way app icons are in the lens. Rendered larger by the
+                // shadow's inset, so the circle is drawn at its own size rather than scaled up.
                 val icon = remember(iconPx) {
                     val drawable = ContextCompat.getDrawable(context, R.mipmap.ic_launcher)!!
-                    IconRenderer.renderShaped(drawable, iconPx, IconShape.CIRCLE).asImageBitmap()
+                    val bitmapPx = iconPx + 2 * IconRenderer.shadowInset(iconPx)
+                    IconRenderer.renderShaped(drawable, bitmapPx, IconShape.CIRCLE, shadow = true).asImageBitmap()
                 }
-                Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(iconSize))
+                AppIcon(icon, iconSize)
                 Column {
                     Text(stringResource(R.string.app_name), color = colors.primary)
                     Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), color = colors.secondary)
