@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
@@ -38,7 +39,13 @@ import nickrout.lenslauncher.settings.components.SettingRow
  */
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {
-    val libraries = produceLibraries(R.raw.aboutlibraries)
+    val libraries by produceLibraries(R.raw.aboutlibraries)
+    LicensesScreen(libraries, onBack)
+}
+
+/** The screen for already-parsed [libraries], or an empty list while they're null (still loading). */
+@Composable
+internal fun LicensesScreen(libraries: Libs?, onBack: () -> Unit) {
     val title = stringResource(R.string.about_licenses)
     val listState = rememberLazyListState()
     val titleScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
@@ -49,7 +56,7 @@ fun LicensesScreen(onBack: () -> Unit) {
         topBar = { LensTopBar(title = title, showTitle = titleScrolledAway, onBack = onBack) },
     ) { padding ->
         LibrariesContainer(
-            libraries.value,
+            libraries,
             Modifier.fillMaxSize().padding(padding),
             lazyListState = listState,
             header = {
