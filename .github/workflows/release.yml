@@ -1,11 +1,11 @@
 name: Release to Play (internal)
 
-# Every successful CI run on master uploads a signed bundle to the Play internal track.
+# Every successful CI run on main uploads a signed bundle to the Play internal track.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
