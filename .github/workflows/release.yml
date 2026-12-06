@@ -47,8 +47,8 @@ jobs:
       - name: Compute version
         run: |
           # Legacy releases ended at versionCode 48; run numbers only grow.
+          # The version name comes from versionName in app/build.gradle.kts; bump it there for each release.
           echo "VERSION_CODE=$((1000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          echo "VERSION_NAME=$(git describe --tags --match 'v*' --always | sed 's/^v//')" >> "$GITHUB_ENV"
 
       - name: Build and upload to internal track
         env:
