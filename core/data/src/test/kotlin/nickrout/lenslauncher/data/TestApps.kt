@@ -28,20 +28,32 @@ fun testApp(
 
 class FakeAppSource(var apps: List<LauncherApp> = emptyList()) : AppSource {
     private val trigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    var loads = 0
-        private set
+    val loadCount = MutableStateFlow(0)
+    val loads: Int get() = loadCount.value
     val lastIconShape = MutableStateFlow<IconShape?>(null)
+    val lastIconPack = MutableStateFlow<String?>(null)
+    private val dateTrigger = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     override val changes: Flow<Unit> = trigger.onSubscription { emit(Unit) }
 
-    override suspend fun loadApps(iconShape: IconShape): List<LauncherApp> {
-        loads++
+    override val dateChanges: Flow<Unit> = dateTrigger
+
+    override suspend fun loadApps(iconShape: IconShape, iconPack: String?): List<LauncherApp> {
+        loadCount.value++
         lastIconShape.value = iconShape
+        lastIconPack.value = iconPack
         return apps
     }
 
     fun notifyChanged() {
         trigger.tryEmit(Unit)
+    }
+
+    /** Whether anything is listening for date changes. */
+    val dateSubscribers get() = dateTrigger.subscriptionCount
+
+    fun notifyDateChanged() {
+        dateTrigger.tryEmit(Unit)
     }
 }
 

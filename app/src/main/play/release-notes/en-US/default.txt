@@ -1,2 +1,3 @@
-Lens Launcher 4.0.4:
-• Cleaner Settings and Apps shortcut icons that match your system colors
+Lens Launcher 4.1.0:
+• Icon packs are back. Choose one in Settings › Appearance › Icon pack
+• Works with packs made for Nova, Lawnchair, ADW and other launchers, on every Android version

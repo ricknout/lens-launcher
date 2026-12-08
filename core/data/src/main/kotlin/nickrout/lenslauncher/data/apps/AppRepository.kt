@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import nickrout.lenslauncher.data.db.AppPrefsDao
 import nickrout.lenslauncher.data.di.ApplicationScope
@@ -40,10 +41,11 @@ class DefaultAppRepository @Inject constructor(
 ) : AppRepository {
 
     private val installed = settings.settings
-        .map { it.iconShape }
+        .map { it.iconShape to it.iconPack }
         .distinctUntilChanged()
-        .flatMapLatest { shape ->
-            source.changes.flatMapLatest { flow { emit(source.loadApps(shape)) } }
+        .flatMapLatest { (shape, iconPack) ->
+            val changes = if (iconPack == null) source.changes else merge(source.changes, source.dateChanges)
+            changes.flatMapLatest { flow { emit(source.loadApps(shape, iconPack)) } }
         }
 
     override val apps: StateFlow<List<AppEntry>?> = combine(

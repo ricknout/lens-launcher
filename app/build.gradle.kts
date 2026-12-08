@@ -26,7 +26,7 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         // CI supplies a monotonically increasing code; legacy releases ended at 48.
         versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 100
-        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "4.0.4"
+        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "4.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -24,7 +24,7 @@
     <string name="category_apps">Apps</string>
     <string name="category_apps_summary">Hide apps and choose their order</string>
     <string name="category_appearance">Appearance</string>
-    <string name="category_appearance_summary">Theme, background, colors, icon shape</string>
+    <string name="category_appearance_summary">Theme, background, colors, icons</string>
     <string name="category_feedback">Feedback &amp; display</string>
     <string name="category_feedback_summary">Haptics, labels, new app tags</string>
     <string name="category_about">About</string>
@@ -87,6 +87,11 @@
     <string name="icon_shape_sunny">Sunny</string>
     <string name="icon_shape_circle">Circle</string>
     <string name="icon_shape_square">Square</string>
+    <string name="setting_icon_pack">Icon pack</string>
+    <string name="icon_pack_system">System icons</string>
+    <string name="icon_pack_get">Get icon packs</string>
+    <string name="icon_pack_get_summary">Find more on Google Play</string>
+    <string name="icon_pack_none">No icon packs installed</string>
     <string name="done">Done</string>
     <string name="cancel">Cancel</string>
 

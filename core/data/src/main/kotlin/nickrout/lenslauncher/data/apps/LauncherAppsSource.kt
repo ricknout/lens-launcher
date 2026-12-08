@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -16,6 +17,7 @@ import android.os.UserManager
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toDrawable
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.coroutineContext
@@ -27,6 +29,8 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 import nickrout.lenslauncher.data.di.DefaultDispatcher
+import nickrout.lenslauncher.data.iconpack.IconPack
+import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.settings.IconShape
 
 @Singleton
@@ -35,6 +39,7 @@ class LauncherAppsSource @Inject constructor(
     private val launcherApps: LauncherApps,
     private val userManager: UserManager,
     private val packageManager: PackageManager,
+    private val iconPacks: IconPackRepository,
     @param:DefaultDispatcher private val dispatcher: CoroutineDispatcher,
 ) : AppSource {
 
@@ -81,30 +86,80 @@ class LauncherAppsSource @Inject constructor(
         }
     }.conflate()
 
-    override suspend fun loadApps(iconShape: IconShape): List<LauncherApp> = withContext(dispatcher) {
-        val density = context.resources.displayMetrics.densityDpi
-        val iconSizePx = (ICON_SIZE_DP * context.resources.displayMetrics.density).toInt().coerceAtMost(MAX_ICON_PX)
-        val myUser = Process.myUserHandle()
-        userManager.userProfiles
-            .filterNot { it != myUser && userManager.isQuietModeEnabled(it) }
-            .flatMap { user ->
-                val serial = userManager.getSerialNumberForUser(user)
-                launcherApps.getActivityList(null, user).map { info ->
-                    coroutineContext.ensureActive()
-                    info.toLauncherApp(serial, user != myUser, user, density, iconSizePx, iconShape)
-                }
+    override val dateChanges: Flow<Unit> = callbackFlow {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                trySend(Unit)
             }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        awaitClose { context.unregisterReceiver(receiver) }
+    }.conflate()
+
+    override suspend fun loadApps(iconShape: IconShape, iconPack: String?): List<LauncherApp> =
+        withContext(dispatcher) {
+            val pack = iconPack?.let { iconPacks.load(it) }
+            val day = LocalDate.now().dayOfMonth
+            val density = context.resources.displayMetrics.densityDpi
+            val iconSizePx = (ICON_SIZE_DP * context.resources.displayMetrics.density).toInt().coerceAtMost(MAX_ICON_PX)
+            val myUser = Process.myUserHandle()
+            userManager.userProfiles
+                .filterNot { it != myUser && userManager.isQuietModeEnabled(it) }
+                .flatMap { user ->
+                    val serial = userManager.getSerialNumberForUser(user)
+                    launcherApps.getActivityList(null, user).map { info ->
+                        coroutineContext.ensureActive()
+                        val icon = info.renderIcon(density, iconSizePx, iconShape, pack, day)
+                        info.toLauncherApp(serial, user != myUser, user, iconSizePx, icon)
+                    }
+                }
+        }
+
+    /**
+     * The app's icon from [pack] if it has one, else drawn on the pack's fallback back and mask if it has those,
+     * else the app's own icon in [shape].
+     */
+    private fun LauncherActivityInfo.renderIcon(
+        density: Int,
+        sizePx: Int,
+        shape: IconShape,
+        pack: IconPack?,
+        dayOfMonth: Int,
+    ): Bitmap {
+        if (pack != null) {
+            // A pack's drawable can still fail as it draws. The app's own icon is better than no app.
+            try {
+                pack.iconFor(componentName, density, dayOfMonth)?.let {
+                    return IconRenderer.renderPackIcon(it, sizePx, shape)
+                }
+                pack.fallbackFor(componentName, density)?.let { f ->
+                    return IconRenderer.renderPackFallback(
+                        getIcon(density),
+                        f.back,
+                        f.mask,
+                        f.front,
+                        f.scale,
+                        sizePx,
+                        shape,
+                    )
+                }
+            } catch (_: RuntimeException) {
+            }
+        }
+        return IconRenderer.renderShaped(getIcon(density), sizePx, shape, shadow = true)
     }
 
     private fun LauncherActivityInfo.toLauncherApp(
         serial: Long,
         isWorkProfile: Boolean,
         user: UserHandle,
-        density: Int,
         iconSizePx: Int,
-        iconShape: IconShape,
+        shaped: Bitmap,
     ): LauncherApp {
-        val shaped = IconRenderer.renderShaped(getIcon(density), iconSizePx, iconShape, shadow = true)
         val icon = if (isWorkProfile) {
             val badged = packageManager.getUserBadgedIcon(shaped.toDrawable(context.resources), user)
             IconRenderer.render(badged, iconSizePx)

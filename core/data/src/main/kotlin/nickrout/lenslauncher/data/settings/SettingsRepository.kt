@@ -52,6 +52,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             backgroundColor = this[Keys.BACKGROUND_COLOR],
             highlightColor = this[Keys.HIGHLIGHT_COLOR],
             iconShape = enumOrDefault(this[Keys.ICON_SHAPE], defaults.iconShape),
+            iconPack = this[Keys.ICON_PACK],
             sortType = enumOrDefault(this[Keys.SORT], defaults.sortType),
             themeMode = enumOrDefault(this[Keys.THEME], defaults.themeMode),
         ).normalized()
@@ -71,6 +72,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         setOrRemove(Keys.BACKGROUND_COLOR, s.backgroundColor)
         setOrRemove(Keys.HIGHLIGHT_COLOR, s.highlightColor)
         this[Keys.ICON_SHAPE] = s.iconShape.name
+        setOrRemove(Keys.ICON_PACK, s.iconPack)
         this[Keys.SORT] = s.sortType.name
         this[Keys.THEME] = s.themeMode.name
     }
@@ -96,6 +98,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val BACKGROUND_COLOR = intPreferencesKey("background_color")
         val HIGHLIGHT_COLOR = intPreferencesKey("highlight_color")
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
+        val ICON_PACK = stringPreferencesKey("icon_pack")
         val SORT = stringPreferencesKey("sort_type")
         val THEME = stringPreferencesKey("theme_mode")
     }
