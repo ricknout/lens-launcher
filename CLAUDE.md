@@ -45,7 +45,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`).
   A component is filled or stroked, never both.
 - **App icons** (the home grid, the Apps list, About's Lens Launcher icon) keep Pixel Launcher's soft shadow,
-  from `IconRenderer.renderShaped(..., shadow = true)`. It is the only shadow in settings.
+  from `IconRenderer.renderShaped(..., shadow = true)`. It is the only shadow in settings. Icon pack icons that
+  aren't adaptive keep the pack's own shape, and `renderPackIcon` casts the shadow from their outline.
 - **Icons** are Material Symbols Outlined (weight 400) vector drawables in `res/drawable/ic_*.xml`, drawn with
   `Symbol(...)`. To add one, download
   `symbols/android/<name>/materialsymbolsoutlined/<name>_24px.xml` from github.com/google/material-design-icons
@@ -77,6 +78,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - In the settings back stack, only the top entry accepts touches (`TouchableWhen` in `SettingsApp.kt`), so taps
   can't land on a screen that's fading out.
 - GitHub strips `target="_blank"` from README links.
+- Icon packs are found by the intents in `AndroidIconPackRepository.ICON_PACK_INTENTS`. Each one also needs a
+  `<queries>` entry in the manifest, or Android 11+ hides the packs; `IconPackQueriesTest` checks this.
 
 ## Working with a device
 

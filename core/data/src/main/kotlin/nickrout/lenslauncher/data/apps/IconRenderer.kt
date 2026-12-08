@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
@@ -103,6 +105,76 @@ object IconRenderer {
         canvas.withTranslation(y = sizePx * KEY_SHADOW_DISTANCE) { drawPath(outline, paint) }
         val content = renderShapedFlat(drawable, contentPx, shape)
         canvas.drawBitmap(content, inset.toFloat(), inset.toFloat(), null)
+        content.recycle()
+        return bitmap
+    }
+
+    /**
+     * Renders an icon pack's icon with the shadow app icons have. An adaptive one is masked to [shape] like any app
+     * icon; any other keeps the shape the pack drew, and its shadow follows that outline.
+     */
+    fun renderPackIcon(drawable: Drawable, sizePx: Int, shape: IconShape): Bitmap {
+        if (drawable is AdaptiveIconDrawable) return renderShaped(drawable, sizePx, shape, shadow = true)
+        val contentPx = sizePx - 2 * shadowInset(sizePx)
+        val content = createBitmap(contentPx, contentPx)
+        drawable.drawInto(Canvas(content), 0, 0, contentPx, contentPx)
+        return withShadow(content, sizePx)
+    }
+
+    /**
+     * Renders an app an icon pack doesn't cover the way the pack asks: [back], then the app's own icon (in [shape])
+     * at [scale] of the size with [mask]'s opaque parts cut away, then [front] on top.
+     */
+    fun renderPackFallback(
+        appIcon: Drawable,
+        back: Drawable,
+        mask: Drawable?,
+        front: Drawable?,
+        scale: Float,
+        sizePx: Int,
+        shape: IconShape,
+    ): Bitmap {
+        val contentPx = sizePx - 2 * shadowInset(sizePx)
+        val content = createBitmap(contentPx, contentPx)
+        val canvas = Canvas(content)
+        back.drawInto(canvas, 0, 0, contentPx, contentPx)
+        val iconPx = (contentPx * scale).toInt().coerceAtLeast(1)
+        val icon = renderShapedFlat(appIcon, iconPx, shape)
+        val layer = createBitmap(contentPx, contentPx)
+        val layerCanvas = Canvas(layer)
+        val offset = (contentPx - iconPx) / 2f
+        layerCanvas.drawBitmap(icon, offset, offset, Paint(Paint.FILTER_BITMAP_FLAG))
+        icon.recycle()
+        if (mask != null) {
+            val maskBitmap = createBitmap(contentPx, contentPx)
+            mask.drawInto(Canvas(maskBitmap), 0, 0, contentPx, contentPx)
+            val cut = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
+            layerCanvas.drawBitmap(maskBitmap, 0f, 0f, cut)
+            maskBitmap.recycle()
+        }
+        canvas.drawBitmap(layer, 0f, 0f, null)
+        layer.recycle()
+        front?.drawInto(canvas, 0, 0, contentPx, contentPx)
+        return withShadow(content, sizePx)
+    }
+
+    /** Places [content] inset in a bitmap of [sizePx] over the icon shadow cast from its own alpha. */
+    private fun withShadow(content: Bitmap, sizePx: Int): Bitmap {
+        val inset = shadowInset(sizePx).toFloat()
+        val bitmap = createBitmap(sizePx, sizePx)
+        val canvas = Canvas(bitmap)
+        val blur = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            maskFilter = BlurMaskFilter(sizePx * SHADOW_BLUR, BlurMaskFilter.Blur.NORMAL)
+        }
+        val offset = IntArray(2)
+        val shadow = content.extractAlpha(blur, offset)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        paint.alpha = AMBIENT_SHADOW_ALPHA
+        canvas.drawBitmap(shadow, inset + offset[0], inset + offset[1], paint)
+        paint.alpha = KEY_SHADOW_ALPHA
+        canvas.drawBitmap(shadow, inset + offset[0], inset + offset[1] + sizePx * KEY_SHADOW_DISTANCE, paint)
+        shadow.recycle()
+        canvas.drawBitmap(content, inset, inset, null)
         content.recycle()
         return bitmap
     }

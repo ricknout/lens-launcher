@@ -5,6 +5,9 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -12,6 +15,7 @@ import kotlinx.coroutines.test.setMain
 import nickrout.lenslauncher.FakeAppLauncher
 import nickrout.lenslauncher.FakeAppRepository
 import nickrout.lenslauncher.FakeHomeRole
+import nickrout.lenslauncher.FakeIconPackRepository
 import nickrout.lenslauncher.FakeSettingsRepository
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.settings.IconShape
@@ -19,6 +23,7 @@ import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
+import nickrout.lenslauncher.fakeIconPack
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -35,7 +40,7 @@ class SettingsViewModelsTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun settingsViewModel() = SettingsViewModel(settings, homeRole)
+    private fun settingsViewModel() = SettingsViewModel(settings, homeRole, FakeIconPackRepository())
 
     @Test
     fun resetLens_keepsOtherSettings() = runTest {
@@ -52,6 +57,7 @@ class SettingsViewModelsTest {
         settings.settings.value = LauncherSettings(
             themeMode = ThemeMode.DARK,
             iconShape = IconShape.SUNNY,
+            iconPack = "com.example.pack",
             hapticOnHover = true,
             scaleFactor = 3f,
         )
@@ -59,10 +65,23 @@ class SettingsViewModelsTest {
         vm.resetAppearance()
         assertThat(settings.settings.value.themeMode).isEqualTo(ThemeMode.SYSTEM)
         assertThat(settings.settings.value.iconShape).isEqualTo(IconShape.CIRCLE)
+        assertThat(settings.settings.value.iconPack).isNull()
         assertThat(settings.settings.value.hapticOnHover).isTrue()
         vm.resetFeedback()
         assertThat(settings.settings.value.hapticOnHover).isFalse()
         assertThat(settings.settings.value.scaleFactor).isEqualTo(3f)
+    }
+
+    @Test
+    fun iconPacks_areListedAndRelistedOnRefresh() = runTest {
+        val packs = FakeIconPackRepository(listOf(fakeIconPack(1, "Arcticons")))
+        val vm = SettingsViewModel(settings, homeRole, packs)
+        backgroundScope.launch { vm.iconPacks.collect {} }
+        assertThat(vm.iconPacks.filterNotNull().first().map { it.label }).containsExactly("Arcticons")
+        packs.packs = packs.packs + fakeIconPack(2, "Delta")
+        vm.refreshIconPacks()
+        assertThat(vm.iconPacks.filterNotNull().first { it.size == 2 }.map { it.label })
+            .containsExactly("Arcticons", "Delta")
     }
 
     @Test

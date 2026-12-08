@@ -90,4 +90,31 @@ class DefaultAppRepositoryTest {
         settings.update { it.copy(iconShape = IconShape.FOUR_SIDED_COOKIE) }
         assertThat(source.lastIconShape.first { it == IconShape.FOUR_SIDED_COOKIE }).isNotNull()
     }
+
+    @Test
+    fun iconPackChange_reloadsWithPack() = runTest {
+        val repo = repository()
+        repo.labels()
+        backgroundScope.launch { repo.apps.collect {} }
+        assertThat(source.lastIconPack.value).isNull()
+        settings.update { it.copy(iconPack = "com.example.pack") }
+        assertThat(source.lastIconPack.first { it == "com.example.pack" }).isNotNull()
+    }
+
+    @Test
+    fun dateChange_reloadsOnlyWithAnIconPack() = runTest {
+        val repo = repository()
+        repo.labels()
+        backgroundScope.launch { repo.apps.collect {} }
+        testScheduler.advanceUntilIdle()
+        // Without a pack nothing shows the date, so it isn't listened for.
+        assertThat(source.dateSubscribers.value).isEqualTo(0)
+
+        settings.update { it.copy(iconPack = "com.example.pack") }
+        source.lastIconPack.first { it == "com.example.pack" }
+        source.dateSubscribers.first { it > 0 }
+        val loads = source.loads
+        source.notifyDateChanged()
+        assertThat(source.loadCount.first { it > loads }).isEqualTo(loads + 1)
+    }
 }

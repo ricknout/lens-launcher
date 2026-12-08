@@ -12,6 +12,9 @@ import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.apps.LauncherApp
+import nickrout.lenslauncher.data.iconpack.IconPack
+import nickrout.lenslauncher.data.iconpack.IconPackInfo
+import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.settings.IconShape
@@ -84,6 +87,21 @@ class FakeAppLauncher(var succeeds: Boolean = true) : AppLauncher {
     override fun openAppInfo(key: AppKey): Boolean = infoOpened.add(key)
 
     override fun uninstall(key: AppKey): Boolean = uninstalled.add(key)
+}
+
+fun fakeIconPack(index: Int, label: String): IconPackInfo =
+    IconPackInfo("com.example.pack$index", label, fakeIcon(index, size = 120))
+
+class FakeIconPackRepository(var packs: List<IconPackInfo> = emptyList()) : IconPackRepository {
+    var listings = 0
+        private set
+
+    override suspend fun availablePacks(iconShape: IconShape): List<IconPackInfo> {
+        listings++
+        return packs
+    }
+
+    override suspend fun load(packageName: String): IconPack? = null
 }
 
 class FakeHomeRole(var isDefault: Boolean = false) : HomeRole {

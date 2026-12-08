@@ -25,7 +25,7 @@ Lens Launcher 4 is written in Kotlin with Jetpack Compose and Material 3 Express
 | Module | Contents |
 |---|---|
 | `:core:lens` | Pure Kotlin grid and fisheye maths (`LensCalculator`, `LensLayout`), verified against the original algorithm |
-| `:core:data` | `LauncherApps` app source (all user profiles), Room per-app data, DataStore settings, icon shape masking, app launching, home-role helpers |
+| `:core:data` | `LauncherApps` app source (all user profiles), Room per-app data, DataStore settings, icon packs, icon shape masking, app launching, home-role helpers |
 | `:app` | `HomeActivity` (the lens, drawn on a Compose `Canvas`) and `SettingsActivity` (Navigation 3, M3 Expressive), Hilt wiring |
 | `:baselineprofile` | Baseline Profile generator and Macrobenchmarks |
 
@@ -56,7 +56,7 @@ Release builds are signed only when `UPLOAD_KEYSTORE_PATH`, `UPLOAD_KEYSTORE_PAS
 ./gradlew :app:pixel6Api35DebugAndroidTest # instrumented tests on a Gradle Managed Device
 ```
 
-- Unit tests cover the lens maths, repositories, sorting, icon shape rendering and ViewModels.
+- Unit tests cover the lens maths, repositories, sorting, icon pack parsing, icon shape rendering and ViewModels.
 - Robolectric Compose tests cover lens gestures and the settings screens.
 - Roborazzi screenshots live in `app/src/test/screenshots/`.
 

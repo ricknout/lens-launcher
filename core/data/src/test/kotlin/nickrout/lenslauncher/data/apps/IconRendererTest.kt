@@ -2,7 +2,10 @@ package nickrout.lenslauncher.data.apps
 
 import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.InsetDrawable
+import android.view.Gravity
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
@@ -97,5 +100,43 @@ class IconRendererTest {
         val flat = IconRenderer.renderShaped(icon, size, IconShape.SQUARE)
         val shadowed = IconRenderer.renderShaped(icon, size, IconShape.SQUARE, shadow = true)
         assertThat(IconRenderer.dominantColor(shadowed)).isEqualTo(IconRenderer.dominantColor(flat))
+    }
+
+    @Test
+    fun packIcon_keepsThePacksOwnShapeWithAShadow() {
+        // A legacy pack icon: a red square inset within transparent space, as packs draw their own shapes.
+        val icon = InsetDrawable(ColorDrawable(Color.RED), 0.25f)
+        val bitmap = IconRenderer.renderPackIcon(icon, size, IconShape.CIRCLE)
+
+        assertThat(bitmap.getPixel(50, 50)).isEqualTo(Color.RED)
+        // The square's corner is kept, where a circle mask would have cut it, and nothing white is added behind.
+        assertThat(bitmap.getPixel(28, 28)).isEqualTo(Color.RED)
+        assertThat(Color.alpha(bitmap.getPixel(15, 50))).isLessThan(40)
+        // Its shadow follows the square's outline just outside it.
+        assertThat(Color.alpha(bitmap.getPixel(50, 75))).isGreaterThan(0)
+    }
+
+    @Test
+    fun adaptivePackIcon_isMaskedToShape() {
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.RED), null)
+        val bitmap = IconRenderer.renderPackIcon(icon, size, IconShape.CIRCLE)
+        assertThat(bitmap.getPixel(50, 50)).isEqualTo(Color.RED)
+        assertThat(Color.alpha(bitmap.getPixel(8, 8))).isLessThan(40)
+    }
+
+    @Test
+    fun packFallback_drawsTheAppScaledOnTheBackAndCutByTheMask() {
+        val app = AdaptiveIconDrawable(ColorDrawable(Color.RED), null)
+        val back = ColorDrawable(Color.BLUE)
+        // The mask cuts away the left half of the app's icon.
+        val mask = ClipDrawable(ColorDrawable(Color.BLACK), Gravity.START, ClipDrawable.HORIZONTAL).apply {
+            level = 5000
+        }
+        val bitmap = IconRenderer.renderPackFallback(app, back, mask, null, 0.5f, size, IconShape.SQUARE)
+
+        assertThat(bitmap.getPixel(60, 50)).isEqualTo(Color.RED)
+        assertThat(bitmap.getPixel(40, 50)).isEqualTo(Color.BLUE)
+        // Outside the half-size app icon, the back shows.
+        assertThat(bitmap.getPixel(10, 50)).isEqualTo(Color.BLUE)
     }
 }

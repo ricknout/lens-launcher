@@ -40,8 +40,10 @@ fun SettingsApp(
     val backStack = rememberNavBackStack(startRoute)
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val isDefaultHome by settingsViewModel.isDefaultHome.collectAsStateWithLifecycle()
+    val iconPacks by settingsViewModel.iconPacks.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         settingsViewModel.refreshDefaultHome()
+        settingsViewModel.refreshIconPacks()
         onPauseOrDispose {}
     }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else onExit() }
@@ -103,6 +105,7 @@ fun SettingsApp(
                     settings?.let { s ->
                         AppearanceScreen(
                             settings = s,
+                            iconPacks = iconPacks,
                             onUpdate = settingsViewModel::update,
                             onReset = settingsViewModel::resetAppearance,
                             onBack = back,

@@ -39,6 +39,7 @@ class DataStoreSettingsRepositoryTest {
                 background = BackgroundMode.COLOR,
                 backgroundColor = Color.RED,
                 iconShape = IconShape.SEVEN_SIDED_COOKIE,
+                iconPack = "com.example.pack",
                 sortType = SortType.OPEN_COUNT_MOST_FIRST,
                 themeMode = ThemeMode.DARK,
             )
@@ -49,6 +50,7 @@ class DataStoreSettingsRepositoryTest {
         assertThat(s.background).isEqualTo(BackgroundMode.COLOR)
         assertThat(s.backgroundColor).isEqualTo(Color.RED)
         assertThat(s.iconShape).isEqualTo(IconShape.SEVEN_SIDED_COOKIE)
+        assertThat(s.iconPack).isEqualTo("com.example.pack")
         assertThat(s.sortType).isEqualTo(SortType.OPEN_COUNT_MOST_FIRST)
         assertThat(s.themeMode).isEqualTo(ThemeMode.DARK)
     }
@@ -67,11 +69,12 @@ class DataStoreSettingsRepositoryTest {
 
     @Test
     fun nullableValues_canBeCleared() = testScope.runTest {
-        repository.update { it.copy(highlightColor = Color.BLUE, backgroundColor = Color.RED) }
-        repository.update { it.copy(highlightColor = null, backgroundColor = null) }
+        repository.update { it.copy(highlightColor = Color.BLUE, backgroundColor = Color.RED, iconPack = "a.pack") }
+        repository.update { it.copy(highlightColor = null, backgroundColor = null, iconPack = null) }
         val s = repository.settings.first()
         assertThat(s.highlightColor).isNull()
         assertThat(s.backgroundColor).isNull()
+        assertThat(s.iconPack).isNull()
     }
 
     @Test

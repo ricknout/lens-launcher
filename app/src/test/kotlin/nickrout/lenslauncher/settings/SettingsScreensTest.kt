@@ -1,15 +1,19 @@
 package nickrout.lenslauncher.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -27,6 +31,8 @@ import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
+import nickrout.lenslauncher.fakeIconPack
+import nickrout.lenslauncher.settings.components.IconPackList
 import nickrout.lenslauncher.theme.LensTheme
 import org.junit.Rule
 import org.junit.Test
@@ -82,12 +88,65 @@ class SettingsScreensTest {
     @Test
     fun appearance_iconShapeSelectionUpdatesSettings() {
         var settings by mutableStateOf(LauncherSettings())
-        themed { AppearanceScreen(settings, onUpdate = { settings = it(settings) }, onReset = {}, onBack = {}) }
+        themed {
+            AppearanceScreen(settings, iconPacks = emptyList(), onUpdate = {
+                settings = it(settings)
+            }, onReset = {}, onBack = {})
+        }
         compose.onNodeWithContentDescription("Circle").assertIsSelected()
         compose.onNodeWithContentDescription("4-sided cookie").assertIsNotSelected().performClick()
         compose.onNodeWithContentDescription("4-sided cookie").assertIsSelected()
         compose.onNodeWithContentDescription("Circle").assertIsNotSelected()
         assertThat(settings.iconShape).isEqualTo(IconShape.FOUR_SIDED_COOKIE)
+    }
+
+    @Test
+    fun appearance_iconPackSheetSelectsAPack() {
+        var settings by mutableStateOf(LauncherSettings())
+        val packs = listOf(fakeIconPack(1, "Arcticons"), fakeIconPack(2, "Delta"))
+        themed { AppearanceScreen(settings, packs, onUpdate = { settings = it(settings) }, onReset = {}, onBack = {}) }
+        compose.onNodeWithText("System icons").assertExists()
+        compose.onNodeWithText("Icon pack").performClick()
+        compose.onNodeWithText("Delta").performClick()
+        compose.waitUntil(5_000) { settings.iconPack == "com.example.pack2" }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Arcticons")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Delta").assertExists()
+    }
+
+    @Test
+    fun appearance_uninstalledIconPack_readsAsSystemIcons() {
+        themed {
+            AppearanceScreen(LauncherSettings(iconPack = "com.gone"), listOf(fakeIconPack(1, "Arcticons")), {}, {}, {})
+        }
+        compose.onNodeWithText("System icons").assertExists()
+    }
+
+    @Test
+    fun screenshot_iconPacks() {
+        themed {
+            IconPackList(
+                packs = listOf(fakeIconPack(1, "Arcticons"), fakeIconPack(4, "Delta"), fakeIconPack(6, "Lines")),
+                selected = "com.example.pack4",
+                onSelect = {},
+                onGetMore = {},
+                modifier = Modifier.background(MaterialTheme.colorScheme.background),
+            )
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_icon_packs.png")
+    }
+
+    @Test
+    fun screenshot_iconPacks_noneInstalled_dark() {
+        themed(dark = true) {
+            IconPackList(
+                packs = emptyList(),
+                selected = null,
+                onSelect = {},
+                onGetMore = {},
+                modifier = Modifier.background(MaterialTheme.colorScheme.background),
+            )
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_icon_packs_none_dark.png")
     }
 
     @Test
@@ -189,7 +248,7 @@ class SettingsScreensTest {
 
     @Test
     fun screenshot_appearance() {
-        themed { AppearanceScreen(LauncherSettings(), {}, {}, {}) }
+        themed { AppearanceScreen(LauncherSettings(), emptyList(), {}, {}, {}) }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance.png")
     }
 
@@ -197,13 +256,13 @@ class SettingsScreensTest {
     @Test
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
     fun screenshot_appearance_wide() {
-        themed { AppearanceScreen(LauncherSettings(), {}, {}, {}) }
+        themed { AppearanceScreen(LauncherSettings(), emptyList(), {}, {}, {}) }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance_wide.png")
     }
 
     @Test
     fun screenshot_appearance_dark() {
-        themed(dark = true) { AppearanceScreen(LauncherSettings(iconShape = IconShape.SUNNY), {}, {}, {}) }
+        themed(dark = true) { AppearanceScreen(LauncherSettings(iconShape = IconShape.SUNNY), emptyList(), {}, {}, {}) }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance_dark.png")
     }
 
