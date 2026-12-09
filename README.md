@@ -3,11 +3,11 @@
 A unique, efficient way to browse and launch your apps.
 
 <p>
-  <img src="resources/art/screenshots/home.png" width="19%" alt="The equispaced grid of apps on the home screen" />
-  <img src="resources/art/screenshots/home_lens.png" width="19%" alt="The fisheye lens magnifying Maps under a finger" />
-  <img src="resources/art/screenshots/settings.png" width="19%" alt="Settings" />
-  <img src="resources/art/screenshots/settings_lens.png" width="19%" alt="Lens settings with a live preview" />
-  <img src="resources/art/screenshots/settings_appearance.png" width="19%" alt="Appearance settings" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/1-home.png" width="19%" alt="The equispaced grid of apps on the home screen" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/2-home_lens.png" width="19%" alt="The fisheye lens magnifying Maps under a finger" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3-settings.png" width="19%" alt="Settings" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/4-settings_lens.png" width="19%" alt="Lens settings with a live preview" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/5-settings_appearance.png" width="19%" alt="Appearance settings" />
 </p>
 
 Instead of scrolling long lists or swiping through pages, Lens Launcher shows every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch them with a single gesture.
@@ -59,6 +59,9 @@ Release builds are signed only when `UPLOAD_KEYSTORE_PATH`, `UPLOAD_KEYSTORE_PAS
 - Unit tests cover the lens maths, repositories, sorting, icon pack parsing, icon shape rendering and ViewModels.
 - Robolectric Compose tests cover lens gestures and the settings screens.
 - Roborazzi screenshots live in `app/src/test/screenshots/`.
+- The Google Play screenshots, also shown above, are Roborazzi screenshots too: `StoreScreenshots` renders them for
+  phone, 7-inch and 10-inch tablet into `app/src/main/play/listings/en-US/graphics/`. Record them with the rest
+  (`./gradlew recordRoborazziDebug`); CI fails a change that alters them without re-recording.
 
 ### Baseline Profile and benchmarks
 
@@ -79,7 +82,7 @@ Commit the generated profile so it ships with release builds.
 |---|---|---|
 | `ci.yml` | Pull requests, pushes to `main` (except docs-, art- or `.claude`-only changes) | Formatting, lint, unit and screenshot tests, debug and release builds. Instrumented tests run on `main` and on PRs labeled `run-instrumented` |
 | `release.yml` | CI succeeds on `main` | Builds a signed App Bundle and uploads it to the Play **internal** track (versionCode `1000 + run number`) |
-| `promote.yml` | Tag `vX.Y.Z` pushed | Promotes the latest internal release to **production** as a 10% staged rollout and creates a GitHub release |
+| `promote.yml` | Tag `vX.Y.Z` pushed | Promotes the latest internal release to **production** as a 10% staged rollout, creates a GitHub release and uploads any changed Play screenshots |
 
 Release notes come from `app/src/main/play/release-notes/en-US/default.txt`.
 
