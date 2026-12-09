@@ -56,6 +56,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" --generate-notes --notes-file app/src/main/play/release-notes/en-US/default.txt
 
+      # Screenshots come from StoreScreenshots and are kept current by CI's screenshot check. Play Publisher compares
+      # each set with Play's copy and uploads only the sets that changed; there are no listing text files to upload.
+      - name: Upload changed Play screenshots
+        run: ./gradlew :app:publishReleaseListing
+
       - name: Remove secrets
         if: always()
         run: rm -f "$RUNNER_TEMP/play.json"

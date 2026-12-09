@@ -14,7 +14,7 @@ build, test and release commands; this file covers what isn't obvious from it.
 - Lint runs with `warningsAsErrors`. A resource used only from generated XML needs `tools:keep` in
   `app/src/main/res/raw/keep.xml`.
 - After a visual change, run `./gradlew recordRoborazziDebug`, then open the changed PNGs in
-  `app/src/test/screenshots/` and look at them before committing.
+  `app/src/test/screenshots/` and `app/src/main/play/listings/en-US/graphics/` and look at them before committing.
 - `LicensesScreenTest` sometimes hits its 5s timeout under load. Rerun it before treating a failure as real.
 
 ## Conventions
@@ -78,10 +78,15 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - In the settings back stack, only the top entry accepts touches (`TouchableWhen` in `SettingsApp.kt`), so taps
   can't land on a screen that's fading out.
 - GitHub strips `target="_blank"` from README links.
+- The Play and README screenshots come from `StoreScreenshots` (Robolectric, generic apps, the Lens brand palette),
+  written to `app/src/main/play/listings/en-US/graphics/`. Keep them to five per device, in the README's order.
+  promote.yml uploads them with `publishReleaseListing`, which skips unchanged sets and, with no text files there,
+  never touches the listing text. Don't add `title.txt` or descriptions there unless the listing should be managed
+  from the repo.
 - Icon packs are found by the intents in `AndroidIconPackRepository.ICON_PACK_INTENTS`. Each one also needs a
   `<queries>` entry in the manifest, or Android 11+ hides the packs; `IconPackQueriesTest` checks this.
 
 ## Working with a device
 
-Use the `launch-app` skill to install, open and tap through the app. Use the `readme-screenshots` skill to
-refresh `resources/art/screenshots/`. Never tap blind: find an element's bounds with `uiautomator dump` first.
+Use the `launch-app` skill to install, open and tap through the app. Never tap blind: find an element's bounds with
+`uiautomator dump` first.
