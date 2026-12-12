@@ -29,6 +29,8 @@ data class AppEntry(
     val hidden: Boolean = false,
     val openCount: Long = 0,
     val lastOpenedAt: Long? = null,
+    /** Place in the custom order, or null for apps not yet placed. */
+    val position: Int? = null,
 ) {
     fun isNew(nowMs: Long): Boolean = openCount == 0L && app.installTime >= nowMs - LauncherSettings.NEW_APP_DURATION_MS
 }

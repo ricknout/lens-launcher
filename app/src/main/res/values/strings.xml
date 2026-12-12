@@ -32,6 +32,7 @@
     <string name="category_pro">Pro</string>
     <string name="category_pro_summary">Widgets, app order, locked apps</string>
     <string name="category_pro_summary_owned">Unlocked. Thank you for your support</string>
+    <string name="pro_chip">Pro</string>
     <string name="pro_title">Pro</string>
     <string name="pro_intro">Lens Launcher Pro is a one-time purchase. It unlocks everything below on every device signed in to your Google account, and funds Lens Launcher\'s development. Everything that\'s free stays free.</string>
     <string name="pro_intro_owned">Thank you for supporting Lens Launcher. Everything below is unlocked on every device signed in to your Google account.</string>
@@ -96,6 +97,12 @@
     <string name="sort_hue_descending">Icon color (violet to red)</string>
     <string name="sort_open_most">Most opened</string>
     <string name="sort_open_least">Least opened</string>
+    <string name="sort_custom">Custom</string>
+    <string name="reorder_hint">Drag the handles to put apps in your order.</string>
+    <string name="reorder_search_hint">Clear the search to reorder apps.</string>
+    <string name="reorder_app">Reorder %1$s</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
 
     <!-- Appearance -->
     <string name="about_licenses">Open-source licenses</string>

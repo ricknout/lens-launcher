@@ -4,6 +4,7 @@ package nickrout.lenslauncher.settings
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -43,12 +45,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -64,6 +77,10 @@ import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.settings.components.SymbolButton
+import nickrout.lenslauncher.settings.pro.ProChip
+import nickrout.lenslauncher.settings.pro.ProFeature
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 val SortType.labelRes: Int
     get() = when (this) {
@@ -75,6 +92,7 @@ val SortType.labelRes: Int
         SortType.ICON_HUE_DESCENDING -> R.string.sort_hue_descending
         SortType.OPEN_COUNT_MOST_FIRST -> R.string.sort_open_most
         SortType.OPEN_COUNT_LEAST_FIRST -> R.string.sort_open_least
+        SortType.CUSTOM -> R.string.sort_custom
     }
 
 @Composable
@@ -87,9 +105,25 @@ fun AppsScreen(
     onAppInfo: (AppKey) -> Unit,
     onUninstall: (AppKey) -> Unit,
     onBack: () -> Unit,
+    onOrderChange: (List<AppKey>) -> Unit = {},
+    onLocked: (ProFeature) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
-    SettingsScaffold(title = stringResource(R.string.category_apps), onBack = onBack) {
+    val listState = rememberLazyListState()
+    val haptics = LocalHapticFeedback.current
+    // While an app is dragged, the order on screen leads; it's saved when the app is dropped.
+    var order by remember(state.apps) { mutableStateOf(state.apps) }
+    fun move(fromKey: Any?, toKey: Any?) {
+        val from = order.indexOfFirst { it.app.key.id == fromKey }
+        val to = order.indexOfFirst { it.app.key.id == toKey }
+        if (from >= 0 && to >= 0) order = order.toMutableList().apply { add(to, removeAt(from)) }
+    }
+    val save = { onOrderChange(order.map { it.app.key }) }
+    val reorder = rememberReorderableLazyListState(listState) { from, to ->
+        move(from.key, to.key)
+        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+    }
+    SettingsScaffold(title = stringResource(R.string.category_apps), onBack = onBack, listState = listState) {
         item(key = "search") {
             SearchField(state.query, onQueryChange, Modifier.padding(horizontal = PageMargin))
         }
@@ -105,7 +139,13 @@ fun AppsScreen(
             ) {
                 // As tall as the Show all button, so it appearing beside the chip doesn't shift the chip.
                 Box(Modifier.heightIn(min = GridUnit * 6), contentAlignment = Alignment.CenterStart) {
-                    SortChip(state.sortType, onSortTypeChange)
+                    SortChip(
+                        sortType = state.sortType,
+                        onChange = onSortTypeChange,
+                        customOffered = state.customOrderOffered,
+                        customLocked = state.customOrderLocked,
+                        onLocked = { onLocked(ProFeature.CUSTOM_ORDER) },
+                    )
                 }
                 if (state.hiddenCount > 0) {
                     Row(
@@ -123,6 +163,15 @@ fun AppsScreen(
                 }
             }
         }
+        if (state.sortType == SortType.CUSTOM) {
+            item(key = "reorder-hint") {
+                Text(
+                    stringResource(if (state.reorderable) R.string.reorder_hint else R.string.reorder_search_hint),
+                    color = colors.secondary,
+                    modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit),
+                )
+            }
+        }
         if (state.loading) {
             item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(GridUnit * 4), contentAlignment = Alignment.Center) {
@@ -130,13 +179,45 @@ fun AppsScreen(
                 }
             }
         }
-        items(state.apps, key = { entry -> entry.app.key.id }) { entry ->
-            AppRow(
-                entry = entry,
-                onVisibleChange = { onVisibleChange(entry.app.key, it) },
-                onAppInfo = { onAppInfo(entry.app.key) },
-                onUninstall = { onUninstall(entry.app.key) },
-            )
+        itemsIndexed(order, key = { _, entry -> entry.app.key.id }) { index, entry ->
+            ReorderableItem(reorder, key = entry.app.key.id, enabled = state.reorderable) { dragging ->
+                val handle: (@Composable () -> Unit)? = if (state.reorderable) {
+                    {
+                        DragHandle(
+                            label = entry.app.label,
+                            onMoveUp = if (index > 0) {
+                                { move(entry.app.key.id, order[index - 1].app.key.id).also { save() } }
+                            } else {
+                                null
+                            },
+                            onMoveDown = if (index < order.lastIndex) {
+                                { move(entry.app.key.id, order[index + 1].app.key.id).also { save() } }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.draggableHandle(
+                                onDragStarted = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                },
+                                onDragStopped = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                    save()
+                                },
+                            ),
+                        )
+                    }
+                } else {
+                    null
+                }
+                AppRow(
+                    entry = entry,
+                    onVisibleChange = { onVisibleChange(entry.app.key, it) },
+                    onAppInfo = { onAppInfo(entry.app.key) },
+                    onUninstall = { onUninstall(entry.app.key) },
+                    handle = handle,
+                    dragging = dragging,
+                )
+            }
         }
     }
 }
@@ -191,7 +272,13 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 
 /** The sort order as an outlined pill chip, opening a menu of orders. */
 @Composable
-private fun SortChip(sortType: SortType, onChange: (SortType) -> Unit) {
+private fun SortChip(
+    sortType: SortType,
+    onChange: (SortType) -> Unit,
+    customOffered: Boolean,
+    customLocked: Boolean,
+    onLocked: () -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
     Box {
@@ -213,20 +300,27 @@ private fun SortChip(sortType: SortType, onChange: (SortType) -> Unit) {
             }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = colors.background) {
-            SortType.entries.forEach { type ->
+            SortType.entries.filter { it != SortType.CUSTOM || customOffered }.forEach { type ->
                 val selected = type == sortType
+                val locked = type == SortType.CUSTOM && customLocked
                 DropdownMenuItem(
                     text = {
                         Text(stringResource(type.labelRes), color = if (selected) colors.primary else colors.secondary)
                     },
-                    trailingIcon = if (selected) {
-                        { Symbol(R.drawable.ic_check, contentDescription = null, tint = colors.primary) }
-                    } else {
-                        null
+                    trailingIcon = when {
+                        locked -> {
+                            { ProChip() }
+                        }
+
+                        selected -> {
+                            { Symbol(R.drawable.ic_check, contentDescription = null, tint = colors.primary) }
+                        }
+
+                        else -> null
                     },
                     onClick = {
-                        onChange(type)
                         expanded = false
+                        if (locked) onLocked() else onChange(type)
                     },
                     modifier = Modifier.semantics { this.selected = selected },
                 )
@@ -241,7 +335,10 @@ private fun AppRow(
     onVisibleChange: (Boolean) -> Unit,
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit,
+    handle: (@Composable () -> Unit)? = null,
+    dragging: Boolean = false,
 ) {
+    val colors = MaterialTheme.colorScheme
     val visible = !entry.hidden
     val visibleLabel = stringResource(R.string.app_visible)
     Row(
@@ -249,10 +346,26 @@ private fun AppRow(
         horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
         modifier = Modifier
             .fillMaxWidth()
+            // A dragged row covers the rows it passes over, outlined in a pill to show it's lifted.
+            .then(
+                if (dragging) {
+                    Modifier.background(colors.background).drawBehind {
+                        liftedOutline(colors.primary)
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .toggleable(value = visible, role = Role.Switch, onValueChange = onVisibleChange)
             .heightIn(min = GridUnit * 9)
-            .padding(start = PageMargin, end = TrailingButtonInset, top = GridUnit, bottom = GridUnit),
+            .padding(
+                start = if (handle != null) TrailingButtonInset else PageMargin,
+                end = TrailingButtonInset,
+                top = GridUnit,
+                bottom = GridUnit,
+            ),
     ) {
+        handle?.invoke()
         AppIcon(remember(entry.app.icon) { entry.app.icon.asImageBitmap() }, GridUnit * 5)
         Column(Modifier.weight(1f)) {
             Text(entry.app.label, color = MaterialTheme.colorScheme.primary)
@@ -268,6 +381,49 @@ private fun AppRow(
         }
         LensSwitch(visible, Modifier.semantics { contentDescription = visibleLabel })
         AppMenu(onAppInfo, onUninstall)
+    }
+}
+
+/** A 2dp pill around the row, inset from the screen's edges by a grid unit. */
+private fun DrawScope.liftedOutline(color: Color) {
+    val stroke = StrokeWidth.toPx()
+    val inset = GridUnit.toPx() + stroke / 2
+    drawRoundRect(
+        color = color,
+        topLeft = Offset(inset, stroke / 2),
+        size = Size(size.width - 2 * inset, size.height - stroke),
+        cornerRadius = CornerRadius((size.height - stroke) / 2),
+        style = Stroke(stroke),
+    )
+}
+
+/**
+ * The handle an app is dragged by, sized as an icon button so its symbol sits on the page margin. TalkBack users
+ * move the app with its Move up and Move down actions instead.
+ */
+@Composable
+private fun DragHandle(
+    label: String,
+    onMoveUp: (() -> Unit)?,
+    onMoveDown: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(R.string.reorder_app, label)
+    val moveUp = stringResource(R.string.move_up)
+    val moveDown = stringResource(R.string.move_down)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(GridUnit * 6)
+            .semantics {
+                contentDescription = description
+                customActions = listOfNotNull(
+                    onMoveUp?.let { CustomAccessibilityAction(moveUp) { it().let { true } } },
+                    onMoveDown?.let { CustomAccessibilityAction(moveDown) { it().let { true } } },
+                )
+            },
+    ) {
+        Symbol(R.drawable.ic_drag_indicator, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
     }
 }
 

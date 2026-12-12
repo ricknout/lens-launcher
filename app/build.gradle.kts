@@ -157,6 +157,7 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     baselineProfile(project(":baselineprofile"))
     implementation(libs.aboutlibraries.compose.m3)
+    implementation(libs.reorderable)
     implementation(libs.kotlinx.serialization.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)

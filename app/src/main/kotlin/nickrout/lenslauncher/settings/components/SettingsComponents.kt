@@ -157,9 +157,9 @@ fun SettingsScaffold(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    listState: LazyListState = rememberLazyListState(),
     content: LazyListScope.() -> Unit,
 ) {
-    val listState = rememberLazyListState()
     val overscroll = rememberOverscrollEffect()
     val stretchWhenFits = remember(listState, overscroll) { StretchWhenContentFits(listState, overscroll) }
     val titleScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }

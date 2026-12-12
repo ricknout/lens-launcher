@@ -16,8 +16,10 @@ import nickrout.lenslauncher.FakeAppLauncher
 import nickrout.lenslauncher.FakeAppRepository
 import nickrout.lenslauncher.FakeHomeRole
 import nickrout.lenslauncher.FakeIconPackRepository
+import nickrout.lenslauncher.FakeProRepository
 import nickrout.lenslauncher.FakeSettingsRepository
 import nickrout.lenslauncher.data.apps.AppEntry
+import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
@@ -102,7 +104,7 @@ class SettingsViewModelsTest {
                 AppEntry(fakeApp(3, "Camera")),
             ),
         )
-        val vm = AppsViewModel(repo, settings, FakeAppLauncher())
+        val vm = AppsViewModel(repo, settings, FakeAppLauncher(), FakeProRepository())
         vm.uiState.test {
             assertThat(expectMostRecentItem().apps).hasSize(3)
             vm.setQuery("ma")
@@ -117,7 +119,7 @@ class SettingsViewModelsTest {
         val maps = fakeApp(1, "Maps")
         val repo = FakeAppRepository(listOf(AppEntry(maps)))
         val launcher = FakeAppLauncher()
-        val vm = AppsViewModel(repo, settings, launcher)
+        val vm = AppsViewModel(repo, settings, launcher, FakeProRepository())
 
         vm.setVisible(maps.key, false)
         assertThat(repo.apps.value!!.single().hidden).isTrue()
@@ -131,5 +133,35 @@ class SettingsViewModelsTest {
         vm.uninstall(maps.key)
         assertThat(launcher.infoOpened).containsExactly(maps.key)
         assertThat(launcher.uninstalled).containsExactly(maps.key)
+    }
+
+    @Test
+    fun apps_customOrder_startsFromTheOrderOnScreen() = runTest {
+        val apps = listOf(fakeApp(1, "Camera"), fakeApp(2, "Maps"), fakeApp(3, "Browser"))
+        val repo = FakeAppRepository(apps.map { AppEntry(it) })
+        val vm = AppsViewModel(repo, settings, FakeAppLauncher(), FakeProRepository(ProState.PRO))
+
+        vm.setSortType(SortType.CUSTOM)
+        assertThat(repo.apps.value!!.map { it.position }).containsExactly(0, 1, 2).inOrder()
+        assertThat(settings.settings.value.sortType).isEqualTo(SortType.CUSTOM)
+
+        vm.setOrder(listOf(apps[2].key, apps[0].key, apps[1].key))
+        assertThat(repo.apps.value!!.map { it.position }).containsExactly(1, 2, 0).inOrder()
+    }
+
+    @Test
+    fun apps_customOrderWithoutPro_readsAsByName() = runTest {
+        settings.update { it.copy(sortType = SortType.CUSTOM) }
+        val pro = FakeProRepository(ProState.PRO)
+        val vm = AppsViewModel(FakeAppRepository(emptyList()), settings, FakeAppLauncher(), pro)
+        vm.uiState.test {
+            val owned = expectMostRecentItem()
+            assertThat(owned.sortType).isEqualTo(SortType.CUSTOM)
+            assertThat(owned.customOrderLocked).isFalse()
+            pro.state.value = ProState.FREE
+            val free = awaitItem()
+            assertThat(free.sortType).isEqualTo(SortType.LABEL_ASCENDING)
+            assertThat(free.customOrderLocked).isTrue()
+        }
     }
 }

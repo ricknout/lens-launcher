@@ -12,8 +12,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import nickrout.lenslauncher.data.FakeAppSource
+import nickrout.lenslauncher.data.FakeProRepository
 import nickrout.lenslauncher.data.FakeSettingsRepository
 import nickrout.lenslauncher.data.db.LensDatabase
+import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.testApp
@@ -29,12 +31,13 @@ class DefaultAppRepositoryTest {
         .build()
     private val source = FakeAppSource(listOf(testApp("Maps"), testApp("Browser"), testApp("Camera")))
     private val settings = FakeSettingsRepository()
+    private val pro = FakeProRepository(ProState.PRO)
     private val clock = Clock.fixed(Instant.ofEpochMilli(42_000), ZoneOffset.UTC)
 
     @After fun tearDown() = db.close()
 
     private fun kotlinx.coroutines.test.TestScope.repository() =
-        DefaultAppRepository(source, db.appPrefsDao(), settings, clock, backgroundScope)
+        DefaultAppRepository(source, db.appPrefsDao(), settings, pro, clock, backgroundScope)
 
     private suspend fun AppRepository.labels() = apps.filterNotNull().first().map { it.app.label }
 
@@ -43,6 +46,34 @@ class DefaultAppRepositoryTest {
         val repo = repository()
         assertThat(repo.labels()).containsExactly("Browser", "Camera", "Maps").inOrder()
         settings.update { it.copy(sortType = SortType.LABEL_DESCENDING) }
+        assertThat(repo.apps.filterNotNull().first { it.first().app.label == "Maps" }.map { it.app.label })
+            .containsExactly("Maps", "Camera", "Browser").inOrder()
+    }
+
+    @Test
+    fun customOrder_followsTheStoredOrder_withNewAppsLast() = runTest {
+        val repo = repository()
+        repo.labels()
+        val (maps, browser) = listOf("Maps", "Browser").map { label -> source.apps.first { it.label == label }.key }
+        repo.setOrder(listOf(maps, browser))
+        settings.update { it.copy(sortType = SortType.CUSTOM) }
+        assertThat(repo.apps.filterNotNull().first { it.first().app.label == "Maps" }.map { it.app.label })
+            .containsExactly("Maps", "Browser", "Camera").inOrder()
+    }
+
+    @Test
+    fun customOrder_withoutPro_sortsByName_andComesBackWithPro() = runTest {
+        val repo = repository()
+        repo.labels()
+        repo.setOrder(listOf("Maps", "Camera", "Browser").map { label -> source.apps.first { it.label == label }.key })
+        settings.update { it.copy(sortType = SortType.CUSTOM) }
+        repo.apps.filterNotNull().first { it.first().app.label == "Maps" }
+
+        pro.state.value = ProState.FREE
+        assertThat(repo.apps.filterNotNull().first { it.first().app.label == "Browser" }.map { it.app.label })
+            .containsExactly("Browser", "Camera", "Maps").inOrder()
+
+        pro.state.value = ProState.PRO
         assertThat(repo.apps.filterNotNull().first { it.first().app.label == "Maps" }.map { it.app.label })
             .containsExactly("Maps", "Camera", "Browser").inOrder()
     }

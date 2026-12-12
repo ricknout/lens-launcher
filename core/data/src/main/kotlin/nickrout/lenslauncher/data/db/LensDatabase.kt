@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.data.db
 
+import androidx.room.AutoMigration
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
@@ -16,6 +17,8 @@ data class AppPrefsEntity(
     val hidden: Boolean = false,
     @ColumnInfo(name = "open_count") val openCount: Long = 0,
     @ColumnInfo(name = "last_opened_at") val lastOpenedAt: Long? = null,
+    /** The app's place in the custom order, or null if it has none yet (it then sorts after those that do). */
+    val position: Int? = null,
 )
 
 @Dao
@@ -36,6 +39,18 @@ interface AppPrefsDao {
     @Query("UPDATE app_prefs SET hidden = 0")
     suspend fun unhideAll()
 
+    @Query("UPDATE app_prefs SET position = :position WHERE id = :id")
+    suspend fun updatePosition(id: String, position: Int)
+
+    /** Stores [ids] as the custom order, first to last. */
+    @Transaction
+    suspend fun setOrder(ids: List<String>) {
+        ids.forEachIndexed { position, id ->
+            ensure(id)
+            updatePosition(id, position)
+        }
+    }
+
     @Transaction
     suspend fun setHidden(id: String, hidden: Boolean) {
         ensure(id)
@@ -49,7 +64,12 @@ interface AppPrefsDao {
     }
 }
 
-@Database(entities = [AppPrefsEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [AppPrefsEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class LensDatabase : RoomDatabase() {
     abstract fun appPrefsDao(): AppPrefsDao
 

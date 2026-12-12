@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.settings.pro
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +32,20 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingRow
 import nickrout.lenslauncher.settings.components.Symbol
+
+/** Marks a Pro feature for free users: "Pro" in the background color on a solid secondary pill. */
+@Composable
+fun ProChip(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        stringResource(R.string.pro_chip),
+        style = MaterialTheme.typography.bodyLarge,
+        color = colors.background,
+        modifier = modifier
+            .background(colors.secondary, CircleShape)
+            .padding(horizontal = GridUnit * 1.5f),
+    )
+}
 
 /**
  * The Pro pitch, shared by the Pro screen and the Pro sheet: an intro, every [ProFeature] (with [first] leading, when

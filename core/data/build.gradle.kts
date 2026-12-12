@@ -25,6 +25,8 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
+    // Room's exported schemas, for MigrationTestHelper.
+    sourceSets["test"].assets.directories.add("$projectDir/schemas")
 }
 
 kotlin {
@@ -53,4 +55,5 @@ dependencies {
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.room.testing)
 }

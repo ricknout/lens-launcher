@@ -14,6 +14,8 @@ import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.launcher.AppLauncher
+import nickrout.lenslauncher.data.pro.ProRepository
+import nickrout.lenslauncher.data.pro.isPro
 import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.data.settings.SortType
 
@@ -23,13 +25,21 @@ data class AppsUiState(
     val apps: List<AppEntry> = emptyList(),
     val hiddenCount: Int = 0,
     val sortType: SortType = SortType.LABEL_ASCENDING,
-)
+    /** Whether the custom order is offered at all: it's Pro, so not before Pro is on sale. */
+    val customOrderOffered: Boolean = false,
+    /** Whether the custom order needs Pro, which isn't owned. */
+    val customOrderLocked: Boolean = true,
+) {
+    /** Apps can be dragged into order: the custom order is on and the whole list is showing. */
+    val reorderable: Boolean get() = sortType == SortType.CUSTOM && query.isBlank()
+}
 
 @HiltViewModel
 class AppsViewModel @Inject constructor(
     private val appRepository: AppRepository,
     private val settingsRepository: SettingsRepository,
     private val appLauncher: AppLauncher,
+    private val pro: ProRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -38,14 +48,25 @@ class AppsViewModel @Inject constructor(
         appRepository.apps,
         settingsRepository.settings,
         query,
-    ) { apps, settings, query ->
+        pro.state,
+    ) { apps, settings, query, proState ->
         val all = apps.orEmpty()
+        val locked = !proState.isPro
         AppsUiState(
             loading = apps == null,
             query = query,
             apps = if (query.isBlank()) all else all.filter { it.app.label.contains(query.trim(), ignoreCase = true) },
             hiddenCount = all.count { it.hidden },
-            sortType = settings.sortType,
+            // Without Pro the custom order isn't applied (apps sort by name), so that's what the chip shows.
+            sortType = if (settings.sortType == SortType.CUSTOM &&
+                locked
+            ) {
+                SortType.LABEL_ASCENDING
+            } else {
+                settings.sortType
+            },
+            customOrderOffered = pro.offered,
+            customOrderLocked = locked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppsUiState())
 
@@ -62,7 +83,19 @@ class AppsViewModel @Inject constructor(
     }
 
     fun setSortType(sortType: SortType) {
-        viewModelScope.launch { settingsRepository.update { it.copy(sortType = sortType) } }
+        viewModelScope.launch {
+            // The first time, the custom order starts as the order on screen, so nothing jumps.
+            val apps = appRepository.apps.value.orEmpty()
+            if (sortType == SortType.CUSTOM && apps.none { it.position != null }) {
+                appRepository.setOrder(apps.map { it.app.key })
+            }
+            settingsRepository.update { it.copy(sortType = sortType) }
+        }
+    }
+
+    /** Stores [keys] as the custom order, first to last. */
+    fun setOrder(keys: List<AppKey>) {
+        viewModelScope.launch { appRepository.setOrder(keys) }
     }
 
     fun openAppInfo(key: AppKey) = appLauncher.openAppInfo(key)

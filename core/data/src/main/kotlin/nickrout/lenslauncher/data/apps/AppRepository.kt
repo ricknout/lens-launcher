@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -16,7 +17,11 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import nickrout.lenslauncher.data.db.AppPrefsDao
 import nickrout.lenslauncher.data.di.ApplicationScope
+import nickrout.lenslauncher.data.pro.ProRepository
+import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.pro.isPro
 import nickrout.lenslauncher.data.settings.SettingsRepository
+import nickrout.lenslauncher.data.settings.SortType
 
 interface AppRepository {
 
@@ -27,6 +32,9 @@ interface AppRepository {
 
     suspend fun unhideAll()
 
+    /** Stores [keys] as the custom order, first to last. */
+    suspend fun setOrder(keys: List<AppKey>)
+
     suspend fun recordLaunch(key: AppKey)
 }
 
@@ -36,6 +44,7 @@ class DefaultAppRepository @Inject constructor(
     private val source: AppSource,
     private val dao: AppPrefsDao,
     settings: SettingsRepository,
+    pro: ProRepository,
     private val clock: Clock,
     @ApplicationScope scope: CoroutineScope,
 ) : AppRepository {
@@ -51,7 +60,7 @@ class DefaultAppRepository @Inject constructor(
     override val apps: StateFlow<List<AppEntry>?> = combine(
         installed,
         dao.observeAll(),
-        settings.settings.map { it.sortType }.distinctUntilChanged(),
+        effectiveSortType(settings, pro),
     ) { apps, prefs, sortType ->
         val prefsById = prefs.associateBy { it.id }
         val entries = apps.map { app ->
@@ -61,6 +70,7 @@ class DefaultAppRepository @Inject constructor(
                 hidden = pref?.hidden ?: false,
                 openCount = pref?.openCount ?: 0,
                 lastOpenedAt = pref?.lastOpenedAt,
+                position = pref?.position,
             )
         }
         AppSorter.sort(entries, sortType)
@@ -70,9 +80,22 @@ class DefaultAppRepository @Inject constructor(
 
     override suspend fun unhideAll() = dao.unhideAll()
 
+    override suspend fun setOrder(keys: List<AppKey>) = dao.setOrder(keys.map { it.id })
+
     override suspend fun recordLaunch(key: AppKey) = dao.recordOpened(key.id, clock.millis())
 
     private companion object {
+        /**
+         * The stored sort order, unless it's the Pro-only custom order without Pro (after a refund, say). Then apps
+         * sort by name, while the custom order stays stored for if Pro comes back. Waits until Pro's state is known,
+         * so the order doesn't jump at launch.
+         */
+        fun effectiveSortType(settings: SettingsRepository, pro: ProRepository) = combine(
+            settings.settings.map { it.sortType },
+            pro.state.filter { it != ProState.UNKNOWN }.map { it.isPro },
+        ) { sortType, isPro -> if (sortType == SortType.CUSTOM && !isPro) SortType.LABEL_ASCENDING else sortType }
+            .distinctUntilChanged()
+
         /** Keep the loaded list while Home briefly stops, e.g. when launching an app. */
         const val KEEP_ALIVE_MS = 5 * 60_000L
     }

@@ -15,6 +15,9 @@ enum class SortType {
     ICON_HUE_DESCENDING,
     OPEN_COUNT_MOST_FIRST,
     OPEN_COUNT_LEAST_FIRST,
+
+    /** The user's own order, dragged into place on the Apps screen. A Pro feature. */
+    CUSTOM,
 }
 
 /**

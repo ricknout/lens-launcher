@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -33,6 +34,7 @@ import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.fakeIconPack
 import nickrout.lenslauncher.settings.components.IconPackList
+import nickrout.lenslauncher.settings.pro.ProFeature
 import nickrout.lenslauncher.theme.LensTheme
 import org.junit.Rule
 import org.junit.Test
@@ -292,5 +294,89 @@ class SettingsScreensTest {
             )
         }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_dark.png")
+    }
+
+    private fun customApps(order: (List<AppKey>) -> Unit = {}, sortType: SortType = SortType.CUSTOM) = themed {
+        AppsScreen(
+            state = AppsUiState(
+                loading = false,
+                apps = listOf("Camera", "Maps", "Browser").mapIndexed { i, label -> AppEntry(fakeApp(i, label)) },
+                sortType = sortType,
+                customOrderOffered = true,
+                customOrderLocked = false,
+            ),
+            onQueryChange = {},
+            onVisibleChange = { _, _ -> },
+            onShowAll = {},
+            onSortTypeChange = {},
+            onAppInfo = {},
+            onUninstall = {},
+            onBack = {},
+            onOrderChange = order,
+        )
+    }
+
+    @Test
+    fun apps_custom_moveDownSavesTheNewOrder() {
+        var saved: List<String>? = null
+        customApps(order = { keys -> saved = keys.map { it.packageName } })
+        val actions = compose.onNodeWithContentDescription("Reorder Camera").fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        compose.runOnUiThread { actions.single { it.label == "Move down" }.action() }
+        assertThat(saved).containsExactly("com.example.app1", "com.example.app0", "com.example.app2").inOrder()
+    }
+
+    @Test
+    fun apps_handlesOnlyInCustomOrder() {
+        customApps(sortType = SortType.LABEL_ASCENDING)
+        compose.onNodeWithContentDescription("Reorder Camera").assertDoesNotExist()
+    }
+
+    @Test
+    fun apps_lockedCustomOrder_opensPro() {
+        var locked: ProFeature? = null
+        var chosen: SortType? = null
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, customOrderOffered = true, customOrderLocked = true),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = { chosen = it },
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+                onLocked = { locked = it },
+            )
+        }
+        compose.onNodeWithText("Name (A–Z)").performClick()
+        compose.onNodeWithText("Pro").assertExists()
+        compose.onNodeWithText("Custom").performClick()
+        assertThat(locked).isEqualTo(ProFeature.CUSTOM_ORDER)
+        assertThat(chosen).isNull()
+    }
+
+    @Test
+    fun apps_customOrderNotOffered_isntListed() {
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("Name (A–Z)").performClick()
+        compose.onNodeWithText("Custom").assertDoesNotExist()
+    }
+
+    @Test
+    fun screenshot_apps_custom() {
+        customApps()
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_custom.png")
     }
 }

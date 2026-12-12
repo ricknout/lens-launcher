@@ -1,14 +1,19 @@
 package nickrout.lenslauncher.data
 
+import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Color
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.onSubscription
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppSource
 import nickrout.lenslauncher.data.apps.LauncherApp
+import nickrout.lenslauncher.data.pro.ProEvent
+import nickrout.lenslauncher.data.pro.ProRepository
+import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
@@ -63,4 +68,21 @@ class FakeSettingsRepository(initial: LauncherSettings = LauncherSettings()) : S
     override suspend fun update(transform: (LauncherSettings) -> LauncherSettings) {
         settings.value = transform(settings.value).normalized()
     }
+}
+
+/** Pro, switched on and off by tests. Starts as [initial]. */
+class FakeProRepository(initial: ProState = ProState.FREE) : ProRepository {
+    override val offered: Boolean = true
+    override val state = MutableStateFlow(initial)
+    override val price = MutableStateFlow<String?>(null)
+    override val purchasable = MutableStateFlow(true)
+    override val events: Flow<ProEvent> = emptyFlow()
+
+    override fun refresh() = Unit
+
+    override fun purchase(activity: Activity) {
+        state.value = ProState.PRO
+    }
+
+    override fun restore() = Unit
 }

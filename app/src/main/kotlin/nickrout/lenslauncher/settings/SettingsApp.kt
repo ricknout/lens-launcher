@@ -24,6 +24,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.settings.pro.ProFeature
 import nickrout.lenslauncher.settings.pro.ProScreen
 import nickrout.lenslauncher.settings.pro.ProSheet
 import nickrout.lenslauncher.settings.pro.ProViewModel
@@ -53,6 +54,12 @@ fun SettingsApp(
     val activity = LocalActivity.current
     val purchase: () -> Unit = { activity?.let { pro?.purchase(it) } }
     var proSheet by rememberSaveable { mutableStateOf(false) }
+    // The locked feature that opened the sheet, which leads its list.
+    var proSheetFeature by rememberSaveable { mutableStateOf<ProFeature?>(null) }
+    val showPro: (ProFeature?) -> Unit = { feature ->
+        proSheetFeature = feature
+        proSheet = true
+    }
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val isDefaultHome by settingsViewModel.isDefaultHome.collectAsStateWithLifecycle()
     val iconPacks by settingsViewModel.iconPacks.collectAsStateWithLifecycle()
@@ -91,7 +98,7 @@ fun SettingsApp(
                         onShowApps = onShowApps,
                         onNavigate = { backStack.add(it as NavKey) },
                         pro = proState,
-                        onShowPro = { proSheet = true },
+                        onShowPro = { showPro(null) },
                         onSnoozeProPrompt = { pro?.snoozePrompt() },
                     )
                 }
@@ -116,6 +123,8 @@ fun SettingsApp(
                         onAppInfo = { appsViewModel.openAppInfo(it) },
                         onUninstall = { appsViewModel.uninstall(it) },
                         onBack = back,
+                        onOrderChange = appsViewModel::setOrder,
+                        onLocked = showPro,
                     )
                 }
             }
@@ -160,7 +169,14 @@ fun SettingsApp(
         },
     )
     if (proSheet && pro != null && proState != null) {
-        ProSheet(proState, purchase, pro::restore, onDismiss = { proSheet = false }, events = pro.events)
+        ProSheet(
+            proState,
+            purchase,
+            pro::restore,
+            onDismiss = { proSheet = false },
+            first = proSheetFeature,
+            events = pro.events,
+        )
     }
 }
 

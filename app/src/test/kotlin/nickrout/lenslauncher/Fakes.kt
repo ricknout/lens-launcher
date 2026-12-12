@@ -1,12 +1,15 @@
 package nickrout.lenslauncher
 
+import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
@@ -17,6 +20,9 @@ import nickrout.lenslauncher.data.iconpack.IconPackInfo
 import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.HomeRole
+import nickrout.lenslauncher.data.pro.ProEvent
+import nickrout.lenslauncher.data.pro.ProRepository
+import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
@@ -60,10 +66,31 @@ class FakeAppRepository(entries: List<AppEntry>? = null) : AppRepository {
         apps.value = apps.value?.map { it.copy(hidden = false) }
     }
 
+    override suspend fun setOrder(keys: List<AppKey>) {
+        apps.value = apps.value?.map { entry -> entry.copy(position = keys.indexOf(entry.app.key).takeIf { it >= 0 }) }
+    }
+
     override suspend fun recordLaunch(key: AppKey) {
         launches += key
         apps.value = apps.value?.map { if (it.app.key == key) it.copy(openCount = it.openCount + 1) else it }
     }
+}
+
+/** Pro, switched on and off by tests. */
+class FakeProRepository(initial: ProState = ProState.FREE) : ProRepository {
+    override val offered: Boolean = true
+    override val state = MutableStateFlow(initial)
+    override val price = MutableStateFlow<String?>("$4.99")
+    override val purchasable = MutableStateFlow(true)
+    override val events: Flow<ProEvent> = emptyFlow()
+
+    override fun refresh() = Unit
+
+    override fun purchase(activity: Activity) {
+        state.value = ProState.PRO
+    }
+
+    override fun restore() = Unit
 }
 
 class FakeSettingsRepository(initial: LauncherSettings = LauncherSettings()) : SettingsRepository {
