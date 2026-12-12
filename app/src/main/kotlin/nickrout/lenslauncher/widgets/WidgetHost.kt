@@ -1,6 +1,7 @@
 package nickrout.lenslauncher.widgets
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
@@ -77,12 +78,30 @@ class WidgetHost @Inject constructor(
 
     /** Opens [id]'s set-up activity; the result arrives in [activity]'s onActivityResult as [requestCode]. */
     fun startConfiguring(activity: Activity, id: Int, requestCode: Int): Boolean = try {
-        host.startAppWidgetConfigureActivityForResult(activity, id, 0, requestCode, null)
+        host.startAppWidgetConfigureActivityForResult(activity, id, 0, requestCode, configureOptions())
         true
     } catch (_: ActivityNotFoundException) {
         false
     } catch (_: SecurityException) {
         false
+    }
+
+    /**
+     * The set-up activity is started through an intent sender the system creates, so from Android 14 the system
+     * treats it as a background start and blocks it unless Lens, which is in front, allows it.
+     */
+    private fun configureOptions(): Bundle? = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA -> ActivityOptions.makeBasic()
+            .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS)
+            .toBundle()
+
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> ActivityOptions.makeBasic()
+            .setPendingIntentBackgroundActivityStartMode(
+                @Suppress("DEPRECATION") ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+            )
+            .toBundle()
+
+        else -> null
     }
 
     fun userSerial(info: AppWidgetProviderInfo): Long = users.getSerialNumberForUser(info.profile)

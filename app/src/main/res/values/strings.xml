@@ -42,7 +42,6 @@
     <string name="widgets_empty">Your widgets go here</string>
     <string name="add_widget">Add widget</string>
     <string name="widget_remove">Remove widget</string>
-    <string name="widget_resize">Resize widget</string>
     <string name="widget_add_again">Tap to add again</string>
     <string name="widget_not_available">That widget is no longer available</string>
     <string name="widget_add_failed">Couldn\'t add the widget</string>

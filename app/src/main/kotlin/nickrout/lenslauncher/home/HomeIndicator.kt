@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.home
 
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -28,9 +29,10 @@ import nickrout.lenslauncher.widgets.OnWallpaper
 import nickrout.lenslauncher.widgets.OnWallpaperFill
 
 /** Home's pages, in order. */
-enum class HomePage(@StringRes val label: Int) {
-    LENS(R.string.home_page_lens),
-    WIDGETS(R.string.home_page_widgets),
+enum class HomePage(@StringRes val label: Int, @DrawableRes val icon: Int) {
+    // The apps symbol, as Settings uses to open the lens.
+    LENS(R.string.home_page_lens, R.drawable.ic_apps),
+    WIDGETS(R.string.home_page_widgets, R.drawable.ic_widgets),
 }
 
 /** The indicator's height, which the lens leaves free at the bottom. */
@@ -64,24 +66,9 @@ fun HomeIndicator(current: HomePage, onSelect: (HomePage) -> Unit, modifier: Mod
                     contentAlignment = Alignment.Center,
                 ) {
                     val tint = if (selected) OnWallpaperFill else OnWallpaper
-                    when (page) {
-                        HomePage.LENS -> LensMark(tint)
-                        HomePage.WIDGETS -> Symbol(R.drawable.ic_widgets, contentDescription = null, tint = tint)
-                    }
+                    Symbol(page.icon, contentDescription = null, tint = tint)
                 }
             }
         }
     }
-}
-
-/** The Lens Launcher logo, at a symbol's size, as Settings shows it for Lens. */
-@Composable
-private fun LensMark(tint: Color) {
-    // The logo spans 45 of the drawable's 108 units, so 48dp draws it at a symbol's 20dp.
-    Icon(
-        painterResource(R.drawable.ic_launcher_foreground),
-        contentDescription = null,
-        tint = tint,
-        modifier = Modifier.requiredSize(GridUnit * 6),
-    )
 }

@@ -34,7 +34,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -101,6 +100,10 @@ fun WidgetsPage(
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
+        // The page's height inside its padding: the grid fills at least this, so empty space is part of it.
+        val available = (
+            maxHeight - contentPadding.calculateTopPadding() - contentPadding.calculateBottomPadding() - GridUnit * 2
+            ).coerceAtLeast(0.dp)
         val side = PageMargin - GridUnit
         val columnPx = with(density) { ((maxWidth - side * 2) / WidgetLayout.COLUMNS).roundToPx() }
         val rowPx = with(density) { WidgetLayout.ROW_HEIGHT_DP.dp.roundToPx() }
@@ -117,14 +120,19 @@ fun WidgetsPage(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (widgets.isEmpty()) {
-                Spacer(Modifier.height(GridUnit * 20))
-                Text(
-                    stringResource(R.string.widgets_empty),
-                    style = WallpaperText,
-                    color = OnWallpaper,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit * 3),
-                )
+                Column(
+                    Modifier.fillMaxWidth().height(available),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        stringResource(R.string.widgets_empty),
+                        style = WallpaperText,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit * 3),
+                    )
+                    AddWidgetButton(onAdd)
+                }
             } else {
                 WidgetGrid(
                     widgets = widgets,
@@ -136,10 +144,11 @@ fun WidgetsPage(
                     onResize = onResize,
                     onReorder = onReorder,
                     onRemove = onRemove,
+                    onAdd = onAdd,
+                    minHeightPx = with(density) { available.roundToPx() },
                     content = content,
                 )
             }
-            AddWidgetButton(onAdd, Modifier.padding(vertical = GridUnit * 2))
         }
     }
 }
@@ -162,6 +171,8 @@ private fun WidgetGrid(
     onResize: (Int, Int, Int) -> Unit,
     onReorder: (List<Int>) -> Unit,
     onRemove: (Int) -> Unit,
+    onAdd: () -> Unit,
+    minHeightPx: Int,
     content: @Composable (HomeWidget, DpSize) -> Unit,
 ) {
     val density = LocalDensity.current
@@ -195,6 +206,7 @@ private fun WidgetGrid(
     val currentOnEditing by rememberUpdatedState(onEditingChange)
     val currentOnResize by rememberUpdatedState(onResize)
     val currentOnReorder by rememberUpdatedState(onReorder)
+    val currentOnAdd by rememberUpdatedState(onAdd)
     val inset = with(density) { GridUnit.toPx() }
     val handleRadius = with(density) { HandleTouch.toPx() / 2 }
 
@@ -223,9 +235,8 @@ private fun WidgetGrid(
                     val editingId = state.editing
                     if (editingId == null) {
                         // Watches for a long press without taking the touch, so widgets work as usual until then.
-                        val id =
-                            state.order.firstOrNull { state.rect(it).contains(down.position) }
-                                ?: return@awaitEachGesture
+                        // On a widget it edits that widget; on empty space it adds one.
+                        val id = state.order.firstOrNull { state.rect(it).contains(down.position) }
                         // Null when the wait times out with the finger still resting: a long press.
                         val lifted = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
                             var moved = false
@@ -240,18 +251,27 @@ private fun WidgetGrid(
                         val held = lifted == null
                         if (!held) return@awaitEachGesture
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        if (id == null) {
+                            currentOnAdd()
+                            return@awaitEachGesture
+                        }
                         currentOnEditing(id)
                         moveDrag(down.id, id, state, preview) { currentOnReorder(it) }
                         return@awaitEachGesture
                     }
                     val rect = state.rect(editingId)
                     val remove = Offset(rect.right - inset, rect.top + inset)
-                    val handle = Offset(rect.right - inset, rect.bottom - inset)
+                    val edge = listOf(
+                        Offset(rect.left + inset, rect.center.y) to Edge.LEFT,
+                        Offset(rect.right - inset, rect.center.y) to Edge.RIGHT,
+                        Offset(rect.center.x, rect.top + inset) to Edge.TOP,
+                        Offset(rect.center.x, rect.bottom - inset) to Edge.BOTTOM,
+                    ).firstOrNull { (handle, _) -> (down.position - handle).getDistance() <= handleRadius }?.second
                     when {
                         // The remove button takes its own taps.
                         (down.position - remove).getDistance() <= handleRadius -> Unit
 
-                        (down.position - handle).getDistance() <= handleRadius -> {
+                        edge != null -> {
                             down.consume()
                             val widget = state.widgets.getValue(editingId)
                             val bounds = currentLimits(widget, columnPx, rowPx)
@@ -264,9 +284,20 @@ private fun WidgetGrid(
                                 drag += change.positionChange()
                                 change.consume()
                                 if (!change.pressed) break
+                                // Each handle moves its own edge: left and top grow as the finger moves away.
+                                val dx = when (edge) {
+                                    Edge.LEFT -> -drag.x
+                                    Edge.RIGHT -> drag.x
+                                    else -> 0f
+                                }
+                                val dy = when (edge) {
+                                    Edge.TOP -> -drag.y
+                                    Edge.BOTTOM -> drag.y
+                                    else -> 0f
+                                }
                                 val spans = bounds.clamp(
-                                    ((start.first * columnPx + drag.x) / columnPx).roundToInt(),
-                                    ((start.second * rowPx + drag.y) / rowPx).roundToInt(),
+                                    ((start.first * columnPx + dx) / columnPx).roundToInt(),
+                                    ((start.second * rowPx + dy) / rowPx).roundToInt(),
                                 )
                                 if (spans !=
                                     (preview.spans ?: start)
@@ -305,7 +336,7 @@ private fun WidgetGrid(
             val (cols, rowSpan) = spansOf(order[index])
             measurable.measure(Constraints.fixed(cols * columnPx, rowSpan * rowPx))
         }
-        layout(constraints.maxWidth, rows * rowPx) {
+        layout(constraints.maxWidth, maxOf(rows * rowPx, minHeightPx)) {
             placeables.forEachIndexed { index, placeable ->
                 val id = order[index]
                 val dragged = preview.dragTopLeft.takeIf { id == editing }
@@ -392,24 +423,24 @@ private fun EditFrame(onRemove: () -> Unit) {
                 modifier = Modifier.size(HandleIcon),
             )
         }
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = HandleTouch / 2, y = HandleTouch / 2)
-                // The handle can sit at the screen's edge, where a drag would otherwise be the back gesture.
-                .size(HandleTouch)
-                .systemGestureExclusion()
-                .padding((HandleTouch - HandleSize) / 2)
-                .background(OnWallpaper, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Symbol(
-                R.drawable.ic_open_in_full,
-                contentDescription = stringResource(R.string.widget_resize),
-                tint = OnWallpaperFill,
-                modifier = Modifier.size(HandleIcon).rotate(90f),
-            )
-        }
+        ResizeHandle(Modifier.align(Alignment.CenterStart).offset(x = -HandleTouch / 2))
+        ResizeHandle(Modifier.align(Alignment.CenterEnd).offset(x = HandleTouch / 2))
+        ResizeHandle(Modifier.align(Alignment.TopCenter).offset(y = -HandleTouch / 2))
+        ResizeHandle(Modifier.align(Alignment.BottomCenter).offset(y = HandleTouch / 2))
+    }
+}
+
+/** The four handles that resize the widget being edited, one on each edge. */
+private enum class Edge { LEFT, RIGHT, TOP, BOTTOM }
+
+/**
+ * A dot centered on one edge of the outline. The grid handles its drags; the dot only marks it, over a touch area
+ * that's kept from the system's back gesture, since side handles can sit at the screen's edge.
+ */
+@Composable
+private fun ResizeHandle(modifier: Modifier) {
+    Box(modifier.size(HandleTouch).systemGestureExclusion(), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(ResizeDotSize).background(OnWallpaper, CircleShape))
     }
 }
 
@@ -458,6 +489,7 @@ fun WidgetPlaceholder(label: String, onClick: () -> Unit, modifier: Modifier = M
 }
 
 private val HandleSize = GridUnit * 4
+private val ResizeDotSize = GridUnit * 1.5f
 private val HandleIcon = GridUnit * 2.5f
 
 /** Where a touch lands on a handle: 48dp across, around its center. */

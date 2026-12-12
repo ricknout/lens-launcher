@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -97,6 +98,16 @@ class WidgetsPageTest {
         page(widgets)
         compose.onNodeWithTag("widget-3").performClick()
         compose.waitForIdle()
+        assertThat(editing).isNull()
+    }
+
+    @Test
+    fun withWidgets_thereIsNoButton_andALongPressOnEmptySpaceAdds() {
+        page(widgets)
+        compose.onNodeWithText("Add widget").assertDoesNotExist()
+        compose.onRoot().performTouchInput { longClick(Offset(centerX, bottom - 200f)) }
+        compose.waitForIdle()
+        assertThat(added).isEqualTo(1)
         assertThat(editing).isNull()
     }
 
