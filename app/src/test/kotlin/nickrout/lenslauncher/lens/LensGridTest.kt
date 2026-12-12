@@ -68,8 +68,10 @@ class LensGridTest {
                     modifier = Modifier.size(360.dp, 640.dp).testTag("lens"),
                     holdDelayMs = holdDelayMs,
                     loadMenu = { item ->
-                        listOf("App info", "Hide from home").map { label ->
-                            LensMenuEntry(label, symbol = R.drawable.ic_info) { ran += "$label: ${item.label}" }
+                        listOf("New message", "App info", "Hide from home").map { label ->
+                            LensMenuEntry(label, symbol = R.drawable.ic_info, shortcut = label == "New message") {
+                                ran += "$label: ${item.label}"
+                            }
                         }
                     },
                 )
@@ -116,7 +118,23 @@ class LensGridTest {
     }
 
     @Test
-    fun hold_thenReleasingOffTheMenu_launchesTheApp() {
+    fun hold_thenMovingOffTheAppAndMenu_cancels() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_000)
+        compose.onNodeWithText("App info").assertExists()
+        val away = restingCenter(22) + Offset(0f, 300f)
+        compose.onNodeWithTag("lens").performTouchInput {
+            moveTo(away)
+            up()
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(ran).isEmpty()
+        assertThat(launched).isEmpty()
+        compose.onNodeWithText("App info").assertDoesNotExist()
+    }
+
+    @Test
+    fun hold_thenReleasingOnTheApp_launchesIt() {
         setContent(holdDelayMs = 500)
         holdOn(22, restMs = 1_000)
         compose.onNodeWithText("App info").assertExists()

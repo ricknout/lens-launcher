@@ -78,9 +78,9 @@ internal class LensGestureState {
     /** The held app's magnified icon, which the menu sits above. */
     var menuAnchor: Rect = Rect.Zero
 
-    /** The menu's items, once loaded, and where each sits. */
+    /** The menu's items, once loaded, and each one's layout, hit-tested as drawn when the finger moves. */
     var menuEntries: List<LensMenuEntry> by mutableStateOf(emptyList())
-    val menuBounds = mutableMapOf<Int, Rect>()
+    val menuItems = mutableMapOf<Int, LayoutCoordinates>()
 
     /** The menu item under the finger, or -1. */
     var menuHover: Int by mutableIntStateOf(-1)
@@ -88,7 +88,7 @@ internal class LensGestureState {
     fun closeMenu() {
         menuIndex = -1
         menuEntries = emptyList()
-        menuBounds.clear()
+        menuItems.clear()
         menuHover = -1
     }
 }
@@ -100,8 +100,8 @@ internal class LensGestureState {
  * A tap without dragging launches the app under the finger straight away.
  *
  * With [holdDelayMs], resting on one app in the raised lens for that long opens its menu from [loadMenu] above it.
- * The lens then stays still and the finger moves through the menu instead: releasing on an item runs it, and
- * releasing anywhere else launches the app as usual.
+ * The lens then stays still and the finger moves through the menu instead: releasing on an item runs it, releasing
+ * on the held app still launches it, and releasing anywhere else cancels.
  *
  * @param onLaunch called with the app and its resting bounds in this composable's coordinates
  * @param resetKey change to drop any in-progress lens, e.g. when Home is pressed
@@ -232,6 +232,7 @@ fun LensGrid(
                         state.touch = origin
                         state.moving = false
                         var released = false
+                        var releasedAt = origin
                         // The app the finger rests on in the raised lens, where, and for how long, to open its menu.
                         // The time is added up from the checks and events, so it follows the frame clock in tests.
                         var holdIndex = -1
@@ -260,14 +261,18 @@ fun LensGrid(
                                     continue
                                 }
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                val position = change.position.nonNegative()
                                 if (!change.pressed) {
                                     released = true
+                                    releasedAt = position
                                     break
                                 }
-                                val position = change.position.nonNegative()
                                 if (state.menuIndex >= 0) {
-                                    state.menuHover = state.menuBounds.entries
-                                        .firstOrNull { it.value.contains(position) }?.key ?: -1
+                                    val box = boxCoordinates
+                                    state.menuHover = state.menuItems.entries.firstOrNull { (_, item) ->
+                                        box != null && item.isAttached &&
+                                            box.localBoundingBoxOf(item).contains(position)
+                                    }?.key ?: -1
                                     change.consume()
                                     continue
                                 }
@@ -295,11 +300,14 @@ fun LensGrid(
                         } finally {
                             val menuIndex = state.menuIndex
                             val entry = if (released) state.menuEntries.getOrNull(state.menuHover) else null
+                            // With the menu open, the app opens only if the finger lifts where it held it: moving
+                            // off both the app and the menu cancels.
+                            val onHeldApp = state.menuAnchor.inflate(viewConfiguration.touchSlop).contains(releasedAt)
                             state.closeMenu()
                             entry?.run?.invoke()
                             val selected = when {
                                 !released || entry != null -> -1
-                                menuIndex >= 0 -> menuIndex
+                                menuIndex >= 0 -> if (onHeldApp) menuIndex else -1
                                 else -> selectionAt(state.touch, multiplier.value)
                             }
                             if (selected >= 0 && currentStyle.hapticOnLaunch) view.confirmTick()
@@ -365,17 +373,16 @@ fun LensGrid(
             AccessibleAppTargets(items, style, insets, iconSizePx, state.size, onClick = ::launch)
         }
 
-        if (state.menuIndex >= 0 && state.menuEntries.isNotEmpty()) {
-            AboveAnchor(state.menuAnchor, insets) {
-                LensAppMenu(
-                    state.menuEntries,
-                    state.menuHover,
-                    onItemPositioned = { index, coordinates ->
-                        boxCoordinates?.let { state.menuBounds[index] = it.localBoundingBoxOf(coordinates) }
-                    },
-                )
-            }
-        }
+        AnimatedLensAppMenu(
+            open = state.menuIndex >= 0 && state.menuEntries.isNotEmpty(),
+            entries = state.menuEntries,
+            anchor = state.menuAnchor,
+            hovered = state.menuHover,
+            insets = insets,
+            onItemPositioned = { index, coordinates ->
+                if (state.menuIndex >= 0) state.menuItems[index] = coordinates
+            },
+        )
     }
 }
 

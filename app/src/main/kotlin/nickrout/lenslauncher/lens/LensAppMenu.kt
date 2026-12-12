@@ -2,6 +2,9 @@ package nickrout.lenslauncher.lens
 
 import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -16,14 +19,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -31,18 +38,68 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.IconSize
+import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 
-/** One item of an app's menu as the lens shows it: a shortcut with its own [icon], or an action with a [symbol]. */
+/**
+ * One item of an app's menu as the lens shows it: a [shortcut] with its own [icon], or an action with a [symbol].
+ * Shortcuts come first, and a divider separates them from the actions, as in the Apps screen's menu.
+ */
 class LensMenuEntry(
     val label: String,
     val icon: Bitmap? = null,
     @param:DrawableRes val symbol: Int = 0,
+    val shortcut: Boolean = false,
     val run: () -> Unit,
 )
+
+/** What an open menu shows, kept as it was while the menu animates away. */
+private class ShownMenu {
+    var entries: List<LensMenuEntry> = emptyList()
+    var anchor: Rect = Rect.Zero
+    var hovered: Int = -1
+}
+
+/**
+ * The lens's app menu while [open], placed by [AboveAnchor], with the Apps screen menu's motion: it grows from the
+ * held icon and fades in, and shrinks back and fades out once closed, still showing what it last did.
+ */
+@Composable
+internal fun AnimatedLensAppMenu(
+    open: Boolean,
+    entries: List<LensMenuEntry>,
+    anchor: Rect,
+    hovered: Int,
+    insets: LensInsets,
+    onItemPositioned: (Int, LayoutCoordinates) -> Unit,
+) {
+    val expanded = remember { MutableTransitionState(false) }
+    expanded.targetState = open
+    if (!expanded.currentState && !expanded.targetState) return
+    val shown = remember { ShownMenu() }
+    if (open) {
+        shown.entries = entries
+        shown.anchor = anchor
+        shown.hovered = hovered
+    }
+    // The same motion as Material's DropdownMenu.
+    val motion = MaterialTheme.motionScheme
+    val transition = rememberTransition(expanded, label = "LensAppMenu")
+    val scale by transition.animateFloat({ motion.fastSpatialSpec() }) { if (it) 1f else CLOSED_SCALE }
+    val alpha by transition.animateFloat({ motion.fastEffectsSpec() }) { if (it) 1f else 0f }
+    AboveAnchor(shown.anchor, insets, layer = {
+        scaleX = scale
+        scaleY = scale
+        this.alpha = alpha
+    }) {
+        LensAppMenu(shown.entries, shown.hovered, onItemPositioned)
+    }
+}
 
 /**
  * The app menu held open over the lens. The finger that opened it never lifts, so it isn't tapped: the lens tracks
@@ -66,6 +123,13 @@ internal fun LensAppMenu(
     ) {
         Column(Modifier.width(IntrinsicSize.Max).widthIn(min = MinWidth).padding(GridUnit)) {
             entries.forEachIndexed { index, entry ->
+                if (index > 0 && entries[index - 1].shortcut && !entry.shortcut) {
+                    HorizontalDivider(
+                        thickness = StrokeWidth,
+                        color = colors.secondary,
+                        modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit),
+                    )
+                }
                 val selected = index == hovered
                 // Hovered is shown as selected is in settings: a solid primary pill with the background on top.
                 val content = if (selected) colors.background else colors.primary
@@ -94,10 +158,15 @@ internal fun LensAppMenu(
 
 /**
  * Places [content] (the menu) centered above [anchor], the held app's magnified icon, or below it when there isn't
- * room above, and always inside [insets].
+ * room above, and always inside [insets]. It's drawn in [layer], which scales from the side facing the anchor.
  */
 @Composable
-internal fun AboveAnchor(anchor: Rect, insets: LensInsets, content: @Composable () -> Unit) {
+internal fun AboveAnchor(
+    anchor: Rect,
+    insets: LensInsets,
+    layer: GraphicsLayerScope.() -> Unit = {},
+    content: @Composable () -> Unit,
+) {
     Layout(content) { measurables, constraints ->
         val margin = GridUnit.roundToPx()
         val gap = GridUnit.roundToPx() * 2
@@ -114,8 +183,21 @@ internal fun AboveAnchor(anchor: Rect, insets: LensInsets, content: @Composable 
         } else {
             (anchor.bottom + gap).coerceAtMost(height - insets.bottom - margin - placeable.height)
         }
-        layout(width, height) { placeable.place(left.roundToInt(), top.roundToInt()) }
+        // As DropdownMenu does: the pivot is the middle of the anchor's span on the menu's facing edge.
+        val spanStart = max(anchor.left, left)
+        val spanEnd = min(anchor.right, left + placeable.width)
+        val pivotX = if (placeable.width == 0) 0.5f else ((spanStart + spanEnd) / 2f - left) / placeable.width
+        val origin = TransformOrigin(pivotX.coerceIn(0f, 1f), if (top < anchor.top) 1f else 0f)
+        layout(width, height) {
+            placeable.placeWithLayer(left.roundToInt(), top.roundToInt()) {
+                layer()
+                transformOrigin = origin
+            }
+        }
     }
 }
 
 private val MinWidth = GridUnit * 25
+
+/** Material's DropdownMenu scale when closed. */
+private const val CLOSED_SCALE = 0.8f

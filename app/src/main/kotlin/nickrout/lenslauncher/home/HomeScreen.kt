@@ -62,7 +62,9 @@ fun HomeScreen(
     val loadMenu: suspend (LensItem) -> List<LensMenuEntry> = { item ->
         val key = item.key
         menu.loadShortcuts(key).map { shortcut ->
-            LensMenuEntry(shortcut.label, shortcut.icon, R.drawable.ic_open_in_new) { menu.onShortcut(shortcut) }
+            LensMenuEntry(shortcut.label, shortcut.icon, R.drawable.ic_open_in_new, shortcut = true) {
+                menu.onShortcut(shortcut)
+            }
         } + listOf(
             LensMenuEntry(appInfo, symbol = R.drawable.ic_info) { menu.onAppInfo(key) },
             LensMenuEntry(customize, symbol = R.drawable.ic_edit) { customizing = key.id },
