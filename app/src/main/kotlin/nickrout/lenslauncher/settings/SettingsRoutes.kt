@@ -13,6 +13,8 @@ import kotlinx.serialization.Serializable
 
 @Serializable data object FeedbackRoute : NavKey
 
+@Serializable data object HomeRoute : NavKey
+
 @Serializable data object ProRoute : NavKey
 
 @Serializable data object AboutRoute : NavKey

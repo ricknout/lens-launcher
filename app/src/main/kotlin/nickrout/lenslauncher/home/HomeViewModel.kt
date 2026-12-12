@@ -1,6 +1,8 @@
 package nickrout.lenslauncher.home
 
+import android.graphics.Bitmap
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Bundle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,12 +14,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
+import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppLauncher
+import nickrout.lenslauncher.data.launcher.AppShortcut
+import nickrout.lenslauncher.data.launcher.AppShortcuts
+import nickrout.lenslauncher.data.pro.ProRepository
+import nickrout.lenslauncher.data.pro.isPro
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.lens.LensItem
@@ -26,6 +36,10 @@ data class HomeUiState(
     val loading: Boolean = true,
     val items: List<LensItem> = emptyList(),
     val settings: LauncherSettings = LauncherSettings(),
+    /** Every app by key, for its menu and the Customize sheet. */
+    val entries: Map<AppKey, AppEntry> = emptyMap(),
+    /** Holding on an app in the lens opens its menu: it's on, and Pro is owned. */
+    val appMenu: Boolean = false,
 )
 
 sealed interface HomeEvent {
@@ -38,9 +52,19 @@ class HomeViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
     private val appLauncher: AppLauncher,
     private val clock: Clock,
+    pro: ProRepository,
+    private val appShortcuts: AppShortcuts,
+    private val customIcons: CustomIcons,
 ) : ViewModel() {
 
-    val uiState: StateFlow<HomeUiState> = combine(appRepository.apps, settingsRepository.settings) { apps, settings ->
+    private val settings = settingsRepository.settings
+
+    init {
+        // Home may start before Settings ever does, so it checks for Pro purchases itself.
+        pro.refresh()
+    }
+
+    val uiState: StateFlow<HomeUiState> = combine(appRepository.apps, settings, pro.state) { apps, settings, proState ->
         val now = clock.millis()
         HomeUiState(
             loading = apps == null,
@@ -48,6 +72,8 @@ class HomeViewModel @Inject constructor(
                 .filterNot { it.hidden }
                 .map { LensItem(it.app.key, it.app.label, it.app.icon, it.isNew(now)) },
             settings = settings,
+            entries = apps.orEmpty().associateBy { it.app.key },
+            appMenu = settings.lensAppMenu && proState.isPro,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
@@ -61,6 +87,27 @@ class HomeViewModel @Inject constructor(
             _events.trySend(HomeEvent.AppNotFound)
         }
     }
+
+    /** [key]'s shortcuts for its menu. */
+    suspend fun shortcuts(key: AppKey): List<AppShortcut> = appShortcuts.shortcutsFor(key)
+
+    fun startShortcut(shortcut: AppShortcut) {
+        if (!appShortcuts.start(shortcut)) _events.trySend(HomeEvent.AppNotFound)
+    }
+
+    fun openAppInfo(key: AppKey) = appLauncher.openAppInfo(key)
+
+    fun hide(key: AppKey) {
+        viewModelScope.launch { appRepository.setHidden(key, true) }
+    }
+
+    fun uninstall(key: AppKey) = appLauncher.uninstall(key)
+
+    suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean =
+        appRepository.customize(key, label, icon)
+
+    suspend fun previewIcon(source: Uri, sizePx: Int): Bitmap? =
+        customIcons.preview(source, settings.first().iconShape, sizePx)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

@@ -29,6 +29,11 @@
     <string name="category_feedback_summary">Haptics, labels, new app tags</string>
     <string name="category_about">About</string>
     <string name="category_about_summary">Version, credits, licenses</string>
+    <string name="category_home">Home</string>
+    <string name="category_home_summary">App menu on the lens</string>
+    <string name="setting_lens_menu">Hold for app menu</string>
+    <string name="setting_lens_menu_summary">Hold on an app in the lens for its shortcuts and actions</string>
+    <string name="setting_hold_delay">Hold delay</string>
     <string name="category_pro">Pro</string>
     <string name="category_pro_summary">Widgets, app order, locked apps</string>
     <string name="pro_unlocked">Unlocked</string>

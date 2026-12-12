@@ -24,6 +24,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.pro.isPro
 import nickrout.lenslauncher.settings.pro.ProFeature
 import nickrout.lenslauncher.settings.pro.ProScreen
 import nickrout.lenslauncher.settings.pro.ProSheet
@@ -141,6 +142,19 @@ fun SettingsApp(
                             iconPacks = iconPacks,
                             onUpdate = settingsViewModel::update,
                             onReset = settingsViewModel::resetAppearance,
+                            onBack = back,
+                        )
+                    }
+                }
+            }
+            entry<HomeRoute> { key ->
+                Screen(key) {
+                    settings?.let { s ->
+                        HomeSettingsScreen(
+                            settings = s,
+                            proLocked = proState?.state?.isPro != true,
+                            onUpdate = settingsViewModel::update,
+                            onLocked = showPro,
                             onBack = back,
                         )
                     }

@@ -47,6 +47,8 @@ fun SettingsHomeScreen(
     }
     val categories = listOfNotNull(
         Category(LensRoute, R.string.category_lens, R.string.category_lens_summary, icon = null),
+        // Home holds Pro features only so far, so it's listed once Pro is offered.
+        pro?.let { Category(HomeRoute, R.string.category_home, R.string.category_home_summary, R.drawable.ic_home) },
         Category(AppsRoute, R.string.category_apps, R.string.category_apps_summary, R.drawable.ic_apps),
         Category(
             AppearanceRoute,

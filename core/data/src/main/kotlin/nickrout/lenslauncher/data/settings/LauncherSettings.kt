@@ -42,6 +42,10 @@ data class LauncherSettings(
     val iconPack: String? = null,
     val sortType: SortType = SortType.LABEL_ASCENDING,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Holding on an app in the raised lens opens its app menu. A Pro feature. */
+    val lensAppMenu: Boolean = true,
+    /** How long a finger rests on an app in the lens before its menu opens. */
+    val holdDelayMs: Int = DEFAULT_HOLD_DELAY_MS,
 ) {
 
     /** Clamps every ranged value into its allowed range. */
@@ -50,6 +54,7 @@ data class LauncherSettings(
         distortionFactor = distortionFactor.coerceIn(DISTORTION_RANGE),
         scaleFactor = scaleFactor.coerceIn(SCALE_RANGE),
         animationDurationMs = animationDurationMs.coerceIn(ANIMATION_DURATION_RANGE),
+        holdDelayMs = holdDelayMs.coerceIn(HOLD_DELAY_RANGE),
     )
 
     /** Restores the lens parameters only. */
@@ -70,6 +75,8 @@ data class LauncherSettings(
         val DISTORTION_RANGE = 0.5f..5f
         val SCALE_RANGE = 1f..3.5f
         val ANIMATION_DURATION_RANGE = 100..400
+        const val DEFAULT_HOLD_DELAY_MS = 500
+        val HOLD_DELAY_RANGE = 300..1000
 
         /** An app counts as new for this long after install, until it is first opened. */
         const val NEW_APP_DURATION_MS = 12L * 60 * 60 * 1000

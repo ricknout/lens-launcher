@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.home.HomeEvent
+import nickrout.lenslauncher.home.HomeMenuActions
 import nickrout.lenslauncher.home.HomeScreen
 import nickrout.lenslauncher.home.HomeViewModel
 import nickrout.lenslauncher.lens.LensItem
@@ -57,7 +58,7 @@ class HomeActivity : ComponentActivity() {
                 LaunchedEffect(background) {
                     setLightSystemBars(background != null && background.luminance() > 0.5f)
                 }
-                HomeScreen(state = state, onLaunch = ::launch, resetKey = resetKey)
+                HomeScreen(state = state, onLaunch = ::launch, resetKey = resetKey, menu = menuActions)
             }
         }
 
@@ -76,6 +77,18 @@ class HomeActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) resetKey++
+    }
+
+    private val menuActions by lazy {
+        HomeMenuActions(
+            loadShortcuts = viewModel::shortcuts,
+            onShortcut = viewModel::startShortcut,
+            onAppInfo = { viewModel.openAppInfo(it) },
+            onHide = viewModel::hide,
+            onUninstall = { viewModel.uninstall(it) },
+            onCustomize = viewModel::customize,
+            previewIcon = viewModel::previewIcon,
+        )
     }
 
     private fun launch(item: LensItem, bounds: Rect) {

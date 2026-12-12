@@ -21,6 +21,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -38,6 +39,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -68,6 +71,26 @@ internal class LensGestureState {
     var moving: Boolean by mutableStateOf(false)
     var hiding: Boolean = false
     var size: IntSize by mutableStateOf(IntSize.Zero)
+
+    /** The app whose menu is held open, or -1. While it's open the lens stays still. */
+    var menuIndex: Int by mutableIntStateOf(-1)
+
+    /** The held app's magnified icon, which the menu sits above. */
+    var menuAnchor: Rect = Rect.Zero
+
+    /** The menu's items, once loaded, and where each sits. */
+    var menuEntries: List<LensMenuEntry> by mutableStateOf(emptyList())
+    val menuBounds = mutableMapOf<Int, Rect>()
+
+    /** The menu item under the finger, or -1. */
+    var menuHover: Int by mutableIntStateOf(-1)
+
+    fun closeMenu() {
+        menuIndex = -1
+        menuEntries = emptyList()
+        menuBounds.clear()
+        menuHover = -1
+    }
 }
 
 /**
@@ -75,6 +98,10 @@ internal class LensGestureState {
  *
  * Touch down then drag past the touch slop to raise the lens; release to lower it and launch the app beneath.
  * A tap without dragging launches the app under the finger straight away.
+ *
+ * With [holdDelayMs], resting on one app in the raised lens for that long opens its menu from [loadMenu] above it.
+ * The lens then stays still and the finger moves through the menu instead: releasing on an item runs it, and
+ * releasing anywhere else launches the app as usual.
  *
  * @param onLaunch called with the app and its resting bounds in this composable's coordinates
  * @param resetKey change to drop any in-progress lens, e.g. when Home is pressed
@@ -87,6 +114,8 @@ fun LensGrid(
     modifier: Modifier = Modifier,
     insets: LensInsets = LensInsets(),
     resetKey: Any? = null,
+    holdDelayMs: Int? = null,
+    loadMenu: suspend (LensItem) -> List<LensMenuEntry> = { emptyList() },
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
@@ -104,6 +133,9 @@ fun LensGrid(
     val currentStyle by rememberUpdatedState(style)
     val currentInsets by rememberUpdatedState(insets)
     val currentOnLaunch by rememberUpdatedState(onLaunch)
+    val currentHoldDelayMs by rememberUpdatedState(holdDelayMs)
+    val currentLoadMenu by rememberUpdatedState(loadMenu)
+    var boxCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val iconSizePx = with(density) { style.iconSize.toPx() }
     val touchSelectionSizePx = with(density) { TOUCH_SELECTION_SIZE.toPx() }
     val touchSelectionPath = rememberShapePath(style.iconShape, touchSelectionSizePx)
@@ -125,11 +157,39 @@ fun LensGrid(
         currentOnLaunch(item, touchEngine.rect(index))
     }
 
+    fun openMenu(index: Int) {
+        if (index < 0) return
+        touchEngine.compute(
+            currentItems.size,
+            state.size,
+            currentInsets,
+            currentIconSizePx,
+            state.touch,
+            multiplier.value,
+            currentStyle,
+        )
+        state.menuAnchor = touchEngine.rect(index)
+        state.menuIndex = index
+        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    }
+
     LaunchedEffect(resetKey) {
         multiplier.snapTo(0f)
         state.touch = null
         state.moving = false
         state.hiding = false
+        state.closeMenu()
+    }
+
+    // Loads the held app's menu as it opens.
+    LaunchedEffect(state.menuIndex) {
+        val item = currentItems.getOrNull(state.menuIndex) ?: return@LaunchedEffect
+        state.menuEntries = currentLoadMenu(item)
+    }
+
+    // A tick as the finger moves onto each menu item.
+    LaunchedEffect(Unit) {
+        snapshotFlow { state.menuHover }.distinctUntilChanged().collect { if (it >= 0) view.hoverTick() }
     }
 
     // Hover haptics: tick each time the finger enters an icon while the lens is up.
@@ -153,7 +213,7 @@ fun LensGrid(
     val iconPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG) }
     val iconRect = remember { RectF() }
 
-    Box(modifier) {
+    Box(modifier.onGloballyPositioned { boxCoordinates = it }) {
         Canvas(
             Modifier
                 .fillMaxSize()
@@ -172,14 +232,45 @@ fun LensGrid(
                         state.touch = origin
                         state.moving = false
                         var released = false
+                        // The app the finger rests on in the raised lens, where, and for how long, to open its menu.
+                        // The time is added up from the checks and events, so it follows the frame clock in tests.
+                        var holdIndex = -1
+                        var holdOrigin = origin
+                        var held = 0L
                         try {
                             while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                val holdDelay = currentHoldDelayMs
+                                val holding = holdDelay != null && state.moving && state.menuIndex < 0
+                                // A resting finger sends no events, yet the lens keeps growing under it and the hold
+                                // keeps running, so the wait is timed out to check on both.
+                                val event = if (holding) {
+                                    withTimeoutOrNull(HOLD_CHECK_MS) { awaitPointerEvent() }
+                                } else {
+                                    awaitPointerEvent()
+                                }
+                                if (event == null) {
+                                    val index = selectionAt(state.touch, multiplier.value)
+                                    if (index != holdIndex) {
+                                        holdIndex = index
+                                        held = 0L
+                                    } else {
+                                        held += HOLD_CHECK_MS
+                                        if (index >= 0 && held >= holdDelay!!) openMenu(index)
+                                    }
+                                    continue
+                                }
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
                                 if (!change.pressed) {
                                     released = true
                                     break
                                 }
                                 val position = change.position.nonNegative()
+                                if (state.menuIndex >= 0) {
+                                    state.menuHover = state.menuBounds.entries
+                                        .firstOrNull { it.value.contains(position) }?.key ?: -1
+                                    change.consume()
+                                    continue
+                                }
                                 if (!state.moving && (position - origin).getDistance() > viewConfiguration.touchSlop) {
                                     state.moving = true
                                     scope.launch {
@@ -189,10 +280,28 @@ fun LensGrid(
                                 if (state.moving) {
                                     state.touch = position
                                     change.consume()
+                                    val index = selectionAt(position, multiplier.value)
+                                    if (index != holdIndex ||
+                                        (position - holdOrigin).getDistance() > viewConfiguration.touchSlop
+                                    ) {
+                                        holdIndex = index
+                                        holdOrigin = position
+                                        held = 0L
+                                    } else {
+                                        held += change.uptimeMillis - change.previousUptimeMillis
+                                    }
                                 }
                             }
                         } finally {
-                            val selected = if (released) selectionAt(state.touch, multiplier.value) else -1
+                            val menuIndex = state.menuIndex
+                            val entry = if (released) state.menuEntries.getOrNull(state.menuHover) else null
+                            state.closeMenu()
+                            entry?.run?.invoke()
+                            val selected = when {
+                                !released || entry != null -> -1
+                                menuIndex >= 0 -> menuIndex
+                                else -> selectionAt(state.touch, multiplier.value)
+                            }
                             if (selected >= 0 && currentStyle.hapticOnLaunch) view.confirmTick()
                             if (state.moving) {
                                 state.hiding = true
@@ -239,7 +348,7 @@ fun LensGrid(
                     )
                 }
             }
-            if (style.showNameOnHover && state.moving && selected >= 0 && m > 0f) {
+            if (style.showNameOnHover && state.moving && selected >= 0 && m > 0f && state.menuIndex < 0) {
                 val layout = textMeasurer.measure(items[selected].label, labelStyle)
                 val o = selected * 4
                 val centerX = (rects[o] + rects[o + 2]) / 2f
@@ -254,6 +363,18 @@ fun LensGrid(
 
         if (rememberTouchExplorationEnabled()) {
             AccessibleAppTargets(items, style, insets, iconSizePx, state.size, onClick = ::launch)
+        }
+
+        if (state.menuIndex >= 0 && state.menuEntries.isNotEmpty()) {
+            AboveAnchor(state.menuAnchor, insets) {
+                LensAppMenu(
+                    state.menuEntries,
+                    state.menuHover,
+                    onItemPositioned = { index, coordinates ->
+                        boxCoordinates?.let { state.menuBounds[index] = it.localBoundingBoxOf(coordinates) }
+                    },
+                )
+            }
         }
     }
 }
@@ -332,6 +453,9 @@ private fun View.confirmTick() {
     }
     performHapticFeedback(constant)
 }
+
+/** How often a resting finger's hold is checked, as the lens grows beneath it. */
+private const val HOLD_CHECK_MS = 50L
 
 /** Size of the outline drawn around the finger when touch selection is shown. */
 private val TOUCH_SELECTION_SIZE = 100.dp
