@@ -28,7 +28,10 @@ interface WidgetRepository {
     /** Adds [widget] at the end of the page. */
     suspend fun add(widget: HomeWidget)
 
-    /** Puts [widget] in place of the widget [oldId], as when one lost in a restore is added again. */
+    /**
+     * Puts [widget] in place of the widget [oldId], at its size, as when one lost in a restore is added again. Its
+     * own spans apply only if [oldId] is gone.
+     */
     suspend fun replace(oldId: Int, widget: HomeWidget)
 
     suspend fun remove(id: Int)

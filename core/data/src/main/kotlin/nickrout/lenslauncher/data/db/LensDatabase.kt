@@ -125,12 +125,18 @@ interface WidgetDao {
     @Query("DELETE FROM widgets WHERE app_widget_id = :id")
     suspend fun delete(id: Int)
 
-    /** Puts [widget] where the widget [oldId] was, in its place on the page. */
+    /** Puts [widget] where the widget [oldId] was, in its place on the page and at its size. */
     @Transaction
     suspend fun replace(oldId: Int, widget: WidgetEntity) {
-        val position = get(oldId)?.position ?: nextPosition()
+        val old = get(oldId)
         delete(oldId)
-        insert(widget.copy(position = position))
+        insert(
+            if (old == null) {
+                widget.copy(position = nextPosition())
+            } else {
+                widget.copy(position = old.position, colSpan = old.colSpan, rowSpan = old.rowSpan)
+            },
+        )
     }
 
     @Query("UPDATE widgets SET col_span = :colSpan, row_span = :rowSpan WHERE app_widget_id = :id")

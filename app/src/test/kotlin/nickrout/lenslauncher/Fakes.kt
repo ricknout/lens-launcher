@@ -188,7 +188,9 @@ class FakeWidgetRepository(initial: List<HomeWidget> = emptyList()) : WidgetRepo
     }
 
     override suspend fun replace(oldId: Int, widget: HomeWidget) {
-        widgets.value = widgets.value.map { if (it.id == oldId) widget else it }
+        widgets.value = widgets.value.map {
+            if (it.id == oldId) widget.copy(colSpan = it.colSpan, rowSpan = it.rowSpan) else it
+        }
     }
 
     override suspend fun remove(id: Int) {

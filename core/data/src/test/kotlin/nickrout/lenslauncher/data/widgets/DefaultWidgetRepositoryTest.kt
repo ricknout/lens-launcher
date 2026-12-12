@@ -49,10 +49,13 @@ class DefaultWidgetRepositoryTest {
     }
 
     @Test
-    fun replace_keepsThePlace() = runTest {
+    fun replace_keepsThePlaceAndSize() = runTest {
         listOf(1, 2, 3).forEach { repository.add(widget(it)) }
-        repository.replace(2, widget(9))
-        assertThat(ids()).containsExactly(1, 9, 3).inOrder()
+        repository.resize(2, colSpan = 1, rowSpan = 6)
+        repository.replace(2, widget(9, colSpan = 2, rowSpan = 2))
+        val widgets = repository.widgets.first()
+        assertThat(widgets.map { it.id }).containsExactly(1, 9, 3).inOrder()
+        assertThat(widgets[1].colSpan to widgets[1].rowSpan).isEqualTo(1 to 6)
     }
 
     @Test
