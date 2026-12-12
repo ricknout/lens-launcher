@@ -58,7 +58,6 @@ fun LazyListScope.proItems(
     onPurchase: () -> Unit,
     onRestore: () -> Unit,
     first: ProFeature? = null,
-    onNotNow: (() -> Unit)? = null,
 ) {
     val owned = ui.state == ProState.PRO
     item(key = "pro-intro") {
@@ -70,7 +69,7 @@ fun LazyListScope.proItems(
     }
     if (!owned) {
         item(key = "pro-actions") {
-            ProActions(ui, message, onPurchase, onRestore, onNotNow)
+            ProActions(ui, message, onPurchase, onRestore)
         }
     }
     val features = listOfNotNull(first) + ProFeature.entries.filter { it != first }
@@ -86,13 +85,7 @@ fun LazyListScope.proItems(
 }
 
 @Composable
-private fun ProActions(
-    ui: ProUiState,
-    message: String?,
-    onPurchase: () -> Unit,
-    onRestore: () -> Unit,
-    onNotNow: (() -> Unit)?,
-) {
+private fun ProActions(ui: ProUiState, message: String?, onPurchase: () -> Unit, onRestore: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         verticalArrangement = Arrangement.spacedBy(GridUnit * 2),
@@ -124,7 +117,6 @@ private fun ProActions(
             modifier = Modifier.padding(start = PageMargin - TextButtonInset, end = PageMargin - TextButtonInset),
         ) {
             TextButton(onClick = onRestore) { Text(stringResource(R.string.pro_restore)) }
-            if (onNotNow != null) TextButton(onClick = onNotNow) { Text(stringResource(R.string.pro_not_now)) }
         }
         if (message != null) {
             Text(message, color = colors.secondary, modifier = Modifier.padding(horizontal = PageMargin))

@@ -128,6 +128,7 @@ fun SettingsApp(
                         loadShortcuts = appsViewModel::shortcuts,
                         onShortcut = { appsViewModel.startShortcut(it) },
                         onCustomize = appsViewModel::customize,
+                        onOpen = appsViewModel::open,
                         previewIcon = appsViewModel::previewIcon,
                     )
                 }

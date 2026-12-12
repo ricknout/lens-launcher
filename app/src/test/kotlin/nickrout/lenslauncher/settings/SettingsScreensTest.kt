@@ -18,6 +18,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -173,7 +174,8 @@ class SettingsScreensTest {
             )
         }
         compose.onNodeWithText("Search apps").performTextInput("ma")
-        compose.onNodeWithText("Maps").performClick()
+        // The state here doesn't filter, so Maps is still the first of two rows.
+        compose.onAllNodesWithContentDescription("Visible on home")[0].performClick()
         assertThat(query).isEqualTo("ma")
         assertThat(toggled).isEqualTo(maps.key to false)
         compose.onNodeWithContentDescription("Cancel").performClick()
@@ -388,6 +390,7 @@ class SettingsScreensTest {
         onVisibleChange: (AppKey, Boolean) -> Unit = { _, _ -> },
         onShortcut: (AppShortcut) -> Unit = {},
         onAppInfo: (AppKey) -> Unit = {},
+        onOpen: (AppKey) -> Unit = {},
     ) = themed {
         AppsScreen(
             state = AppsUiState(loading = false, apps = listOf(AppEntry(fakeApp(0, "Camera")))),
@@ -400,6 +403,7 @@ class SettingsScreensTest {
             onBack = {},
             loadShortcuts = { key -> listOf(AppShortcut(key, "selfie", "Take a selfie", icon = null)) },
             onShortcut = onShortcut,
+            onOpen = onOpen,
         )
     }
 
@@ -424,11 +428,15 @@ class SettingsScreensTest {
     }
 
     @Test
-    fun apps_tapOnRow_stillTogglesTheApp() {
+    fun apps_tapOnRow_opensTheApp_andOnlyTheSwitchHidesIt() {
         var change: Pair<AppKey, Boolean>? = null
-        menuApps(onVisibleChange = { key, visible -> change = key to visible })
+        var opened: AppKey? = null
+        menuApps(onVisibleChange = { key, visible -> change = key to visible }, onOpen = { opened = it })
         compose.onNodeWithText("Camera").performClick()
-        assertThat(change?.second).isFalse()
+        assertThat(opened?.packageName).isEqualTo("com.example.app0")
+        assertThat(change).isNull()
         compose.onNodeWithText("App info").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Visible on home").performClick()
+        assertThat(change?.second).isFalse()
     }
 }

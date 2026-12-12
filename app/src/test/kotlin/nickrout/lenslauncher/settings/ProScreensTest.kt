@@ -146,10 +146,19 @@ class ProScreensTest {
 
     @Test
     fun sheet_leadsWithTheFeatureThatOpenedIt() {
-        themed { ProSheetContent(free, {}, {}, onNotNow = {}, first = ProFeature.LOCKED_APPS) }
+        themed { ProSheetContent(free, {}, {}, onClose = {}, first = ProFeature.LOCKED_APPS) }
         val locked = compose.onNodeWithText("Locked apps").getBoundsInRoot().top
         val widgets = compose.onNodeWithText("Widgets page").getBoundsInRoot().top
         assertThat(locked).isLessThan(widgets)
+    }
+
+    @Test
+    fun sheet_closesFromItsCloseButton_withNoNotNow() {
+        var closed = false
+        themed { ProSheetContent(free, {}, {}, onClose = { closed = true }) }
+        compose.onNodeWithText("Not now").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Close").performClick()
+        assertThat(closed).isTrue()
     }
 
     @Test
@@ -184,7 +193,7 @@ class ProScreensTest {
                     free,
                     {},
                     {},
-                    onNotNow = {},
+                    onClose = {},
                     first = ProFeature.LOCKED_APPS,
                     modifier = Modifier.background(MaterialTheme.colorScheme.background),
                 )

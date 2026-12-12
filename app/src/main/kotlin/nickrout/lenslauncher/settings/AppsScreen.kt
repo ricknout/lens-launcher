@@ -67,8 +67,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.apps.AppMenu
@@ -120,6 +118,7 @@ fun AppsScreen(
     loadShortcuts: suspend (AppKey) -> List<AppShortcut> = { emptyList() },
     onShortcut: (AppShortcut) -> Unit = {},
     onCustomize: suspend (AppKey, String?, IconChange) -> Boolean = { _, _, _ -> true },
+    onOpen: (AppKey) -> Unit = {},
     previewIcon: suspend (Uri, Int) -> Bitmap? = { _, _ -> null },
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -256,6 +255,7 @@ fun AppsScreen(
                 AppRow(
                     entry = entry,
                     onVisibleChange = { onVisibleChange(entry.app.key, it) },
+                    onOpen = { onOpen(entry.app.key) },
                     menuActions = menuActions,
                     handle = handle,
                     dragging = dragging,
@@ -376,6 +376,7 @@ private fun SortChip(
 private fun AppRow(
     entry: AppEntry,
     onVisibleChange: (Boolean) -> Unit,
+    onOpen: () -> Unit,
     menuActions: AppMenuActions,
     handle: (@Composable () -> Unit)? = null,
     dragging: Boolean = false,
@@ -400,17 +401,17 @@ private fun AppRow(
                     Modifier
                 },
             )
-            // A tap toggles the app, as the switch does; a long press opens its menu, as the three dots do.
+            // A tap opens the app, as on home; a long press opens its menu, as the three dots do. Only the switch
+            // hides it.
             .combinedClickable(
-                role = Role.Switch,
+                onClickLabel = stringResource(R.string.open_app),
                 onLongClickLabel = stringResource(R.string.more_options),
                 onLongClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)
                     menu = true
                 },
-                onClick = { onVisibleChange(!visible) },
+                onClick = onOpen,
             )
-            .semantics { toggleableState = ToggleableState(visible) }
             .heightIn(min = GridUnit * 9)
             .padding(
                 start = if (handle != null) TrailingButtonInset else PageMargin,
@@ -433,7 +434,7 @@ private fun AppRow(
                 }
             }
         }
-        LensSwitch(visible, Modifier.semantics { contentDescription = visibleLabel })
+        LensSwitch(visible, Modifier.semantics { contentDescription = visibleLabel }, onCheckedChange = onVisibleChange)
         Box {
             CompositionLocalProvider(LocalContentColor provides colors.secondary) {
                 SymbolButton(R.drawable.ic_more_vert, stringResource(R.string.more_options), { menu = true })

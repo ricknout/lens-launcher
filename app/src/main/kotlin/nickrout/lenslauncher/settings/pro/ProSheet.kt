@@ -1,17 +1,21 @@
 package nickrout.lenslauncher.settings.pro
 
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,6 +27,7 @@ import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.settings.components.SymbolButton
 import nickrout.lenslauncher.theme.InverseLensTheme
 
 /**
@@ -54,7 +59,7 @@ fun ProSheet(
             tonalElevation = 0.dp,
             dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondary) },
         ) {
-            ProSheetContent(ui, onPurchase, onRestore, onNotNow = close, first = first, events = events)
+            ProSheetContent(ui, onPurchase, onRestore, onClose = close, first = first, events = events)
         }
     }
 }
@@ -65,7 +70,7 @@ fun ProSheetContent(
     ui: ProUiState,
     onPurchase: () -> Unit,
     onRestore: () -> Unit,
-    onNotNow: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     first: ProFeature? = null,
     events: Flow<ProEvent> = NoProEvents,
@@ -73,13 +78,30 @@ fun ProSheetContent(
     val message = rememberProMessage(events)
     LazyColumn(modifier, contentPadding = PaddingValues(bottom = GridUnit * 3)) {
         item(key = "title") {
-            Text(
-                stringResource(R.string.pro_title),
-                style = MaterialTheme.typography.headlineLarge,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 3),
-            )
+            // The close button's own padding is taken out of the margin, so its symbol lands on it.
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(
+                    start = PageMargin,
+                    end = PageMargin - CloseButtonInset,
+                    bottom =
+                        GridUnit * 3,
+                ),
+            ) {
+                Text(
+                    stringResource(R.string.pro_title),
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
+                )
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
+                    SymbolButton(R.drawable.ic_close, stringResource(R.string.close), onClose)
+                }
+            }
         }
-        proItems(ui, message, onPurchase, onRestore, first = first, onNotNow = onNotNow)
+        proItems(ui, message, onPurchase, onRestore, first = first)
     }
 }
+
+/** An icon button's padding around its 24dp symbol, (48dp - 24dp) / 2. */
+private val CloseButtonInset = GridUnit * 1.5f

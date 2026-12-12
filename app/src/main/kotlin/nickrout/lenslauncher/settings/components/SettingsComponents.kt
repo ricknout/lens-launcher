@@ -393,11 +393,11 @@ fun SwitchItem(
  * a 2dp secondary outline and thumb.
  */
 @Composable
-fun LensSwitch(checked: Boolean, modifier: Modifier = Modifier) {
+fun LensSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange: ((Boolean) -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     Switch(
         checked = checked,
-        onCheckedChange = null,
+        onCheckedChange = onCheckedChange,
         modifier = modifier,
         colors = SwitchDefaults.colors(
             checkedThumbColor = colors.background,

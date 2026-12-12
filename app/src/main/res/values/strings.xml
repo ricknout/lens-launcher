@@ -88,6 +88,7 @@
     <string name="more_options">More options</string>
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
+    <string name="open_app">Open</string>
     <string name="hide_from_home">Hide from home</string>
     <string name="show_on_home">Show on home</string>
     <string name="customize">Customize</string>
@@ -143,6 +144,7 @@
     <string name="icon_pack_none">No icon packs installed</string>
     <string name="done">Done</string>
     <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
 
     <!-- Feedback -->
     <string name="group_haptics">Haptics</string>

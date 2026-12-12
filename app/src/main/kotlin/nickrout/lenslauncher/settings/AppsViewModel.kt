@@ -120,6 +120,11 @@ class AppsViewModel @Inject constructor(
     suspend fun previewIcon(source: Uri, sizePx: Int): Bitmap? =
         customIcons.preview(source, settingsRepository.settings.first().iconShape, sizePx)
 
+    /** Opens [key], counting it as opened as the home grid does. */
+    fun open(key: AppKey) {
+        if (appLauncher.launch(key, null, null)) viewModelScope.launch { appRepository.recordLaunch(key) }
+    }
+
     fun openAppInfo(key: AppKey) = appLauncher.openAppInfo(key)
 
     fun uninstall(key: AppKey) = appLauncher.uninstall(key)
