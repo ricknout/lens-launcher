@@ -4,7 +4,6 @@ import android.appwidget.AppWidgetProviderInfo
 import android.os.Build
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-import nickrout.lenslauncher.data.widgets.WidgetLayout
 
 /** A provider's size rules, in px, as [AppWidgetProviderInfo] gives them. */
 data class WidgetSizeRules(
@@ -20,6 +19,9 @@ data class WidgetSizeRules(
     /** Cells wide on a launcher's grid (Android 12+), or 0 when not given. */
     val targetCellWidth: Int = 0,
 )
+
+/** The widgets page's grid as laid out: its [columns], and each column's and row's size in px. */
+data class WidgetGridSize(val columns: Int, val columnPx: Int, val rowPx: Int)
 
 /** The spans a widget can take: columns of the page's grid, and rows of its row height. */
 data class SpanLimits(val minCols: Int, val maxCols: Int, val minRows: Int, val maxRows: Int) {
@@ -42,45 +44,44 @@ fun AppWidgetProviderInfo.sizeRules(): WidgetSizeRules {
 }
 
 /**
- * The spans a widget starts with: full width if it's wide on a launcher's grid (three cells or more) or needs more
- * than one column, and as many rows as its minimum height needs.
+ * The spans a widget starts with: the cells it asks for on a launcher's grid (Android 12+), or as many columns as
+ * its minimum width needs, and as many rows as its minimum height needs.
  */
-fun WidgetSizeRules.defaultSpans(columnPx: Int, rowPx: Int): Pair<Int, Int> {
-    val cols = when {
-        targetCellWidth >= WIDE_CELLS -> WidgetLayout.COLUMNS
-        targetCellWidth > 0 -> 1
-        minWidth > columnPx -> WidgetLayout.COLUMNS
-        else -> 1
-    }
-    val rows = ceil(minHeight.toFloat() / rowPx).toInt().coerceAtLeast(1)
-    return limits(columnPx, rowPx, cols to rows).clamp(cols, rows)
+fun WidgetSizeRules.defaultSpans(grid: WidgetGridSize): Pair<Int, Int> {
+    val cols = if (targetCellWidth > 0) targetCellWidth else cellsFor(minWidth, grid.columnPx)
+    val rows = cellsFor(minHeight, grid.rowPx)
+    return limits(grid, cols.coerceIn(1, grid.columns) to rows).clamp(cols, rows)
 }
 
 /**
  * The spans a widget of these rules may be resized to. An axis it can't be resized along stays at [current]'s
  * span there; otherwise it's from the fewest columns or rows its minimum resize size fits in to as many as its
- * maximum allows, up to [MAX_ROWS] rows.
+ * maximum allows, up to the grid's columns and [MAX_ROWS] rows.
  */
-fun WidgetSizeRules.limits(columnPx: Int, rowPx: Int, current: Pair<Int, Int>): SpanLimits {
+fun WidgetSizeRules.limits(grid: WidgetGridSize, current: Pair<Int, Int>): SpanLimits {
     val (cols, rows) = current
-    val minCols = if (minResizeWidth > columnPx) WidgetLayout.COLUMNS else 1
-    val maxCols = if (maxResizeWidth in 1 until columnPx * WidgetLayout.COLUMNS) 1 else WidgetLayout.COLUMNS
-    val minRows = ceil(minResizeHeight.toFloat() / rowPx).toInt().coerceIn(1, MAX_ROWS)
+    val minCols = cellsFor(minResizeWidth, grid.columnPx).coerceIn(1, grid.columns)
+    val maxCols = if (maxResizeWidth > 0) {
+        (maxResizeWidth.toFloat() / grid.columnPx).roundToInt().coerceIn(minCols, grid.columns)
+    } else {
+        grid.columns
+    }
+    val minRows = cellsFor(minResizeHeight, grid.rowPx).coerceIn(1, MAX_ROWS)
     val maxRows = if (maxResizeHeight > 0) {
-        (maxResizeHeight.toFloat() / rowPx).roundToInt().coerceIn(minRows, MAX_ROWS)
+        (maxResizeHeight.toFloat() / grid.rowPx).roundToInt().coerceIn(minRows, MAX_ROWS)
     } else {
         MAX_ROWS
     }
     return SpanLimits(
         minCols = if (resizeHorizontally) minCols else cols,
-        maxCols = if (resizeHorizontally) maxOf(minCols, maxCols) else cols,
+        maxCols = if (resizeHorizontally) maxCols else cols,
         minRows = if (resizeVertically) minRows else rows,
         maxRows = if (resizeVertically) maxRows else rows,
     )
 }
 
-/** Three cells is wide on a four- or five-column launcher grid. */
-private const val WIDE_CELLS = 3
+/** The fewest cells of [cellPx] that [px] fits in, at least one. */
+private fun cellsFor(px: Int, cellPx: Int): Int = ceil(px.toFloat() / cellPx).toInt().coerceAtLeast(1)
 
 /** The tallest a widget can be: eight 80dp rows fill most phones. */
 const val MAX_ROWS = 8

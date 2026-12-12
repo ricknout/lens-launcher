@@ -1,5 +1,11 @@
 package nickrout.lenslauncher.widgets
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -13,6 +19,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,27 +32,37 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -53,6 +71,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.collectLatest
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.widgets.HomeWidget
 import nickrout.lenslauncher.data.widgets.WidgetCell
@@ -77,19 +96,21 @@ private val WallpaperText = BodyStyle.copy(
 )
 
 /**
- * The widgets page: [widgets] in two columns of rows [WidgetLayout.ROW_HEIGHT_DP] high, packed by [WidgetLayout],
- * then an "Add widget" button.
+ * The widgets page: [widgets] on a grid of [WidgetLayout.columnsFor] columns and rows [WidgetLayout.ROW_HEIGHT_DP]
+ * high, packed by [WidgetLayout]. With none, it offers to add one.
  *
  * Long-pressing a widget edits it ([editing]): it's outlined, with a remove button at its top corner and a resize
- * handle at its bottom one, and dragging it moves it through the order. Tapping anywhere else, or back, finishes.
- * [content] draws each widget at the size given.
+ * handle on each edge, and dragging it moves it through the order. Long-pressing empty space adds a widget. Tapping
+ * anywhere else, or back, finishes. [content] draws each widget at the size given.
+ *
+ * Widgets fade in and out as they're added and removed, and move and resize smoothly.
  */
 @Composable
 fun WidgetsPage(
     widgets: List<HomeWidget>,
     editing: Int?,
     onEditingChange: (Int?) -> Unit,
-    limits: (HomeWidget, columnPx: Int, rowPx: Int) -> SpanLimits,
+    limits: (HomeWidget, WidgetGridSize) -> SpanLimits,
     onResize: (id: Int, colSpan: Int, rowSpan: Int) -> Unit,
     onReorder: (List<Int>) -> Unit,
     onRemove: (Int) -> Unit,
@@ -100,13 +121,23 @@ fun WidgetsPage(
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val density = LocalDensity.current
+        val direction = LocalLayoutDirection.current
         // The page's height inside its padding: the grid fills at least this, so empty space is part of it.
         val available = (
             maxHeight - contentPadding.calculateTopPadding() - contentPadding.calculateBottomPadding() - GridUnit * 2
             ).coerceAtLeast(0.dp)
         val side = PageMargin - GridUnit
-        val columnPx = with(density) { ((maxWidth - side * 2) / WidgetLayout.COLUMNS).roundToPx() }
-        val rowPx = with(density) { WidgetLayout.ROW_HEIGHT_DP.dp.roundToPx() }
+        // In landscape the padding includes the side insets, as for a camera cutout.
+        val width = maxWidth - contentPadding.calculateStartPadding(direction) -
+            contentPadding.calculateEndPadding(direction) - side * 2
+        val columns = WidgetLayout.columnsFor(LocalConfiguration.current.smallestScreenWidthDp)
+        val grid = with(density) {
+            WidgetGridSize(
+                columns = columns,
+                columnPx = (width / columns).roundToPx(),
+                rowPx = WidgetLayout.ROW_HEIGHT_DP.dp.roundToPx(),
+            )
+        }
         Column(
             Modifier
                 .fillMaxSize()
@@ -119,45 +150,68 @@ fun WidgetsPage(
                 .padding(horizontal = side, vertical = GridUnit),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (widgets.isEmpty()) {
-                Column(
-                    Modifier.fillMaxWidth().height(available),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        stringResource(R.string.widgets_empty),
-                        style = WallpaperText,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit * 3),
+            val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            AnimatedContent(
+                targetState = widgets.isEmpty(),
+                transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) },
+                label = "widgets",
+            ) { empty ->
+                if (empty) {
+                    Column(
+                        Modifier.fillMaxWidth().height(available),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text(
+                            stringResource(R.string.widgets_empty),
+                            style = WallpaperText,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit * 3),
+                        )
+                        AddWidgetButton(onAdd)
+                    }
+                } else {
+                    WidgetGrid(
+                        widgets = widgets,
+                        editing = editing,
+                        onEditingChange = onEditingChange,
+                        grid = grid,
+                        limits = limits,
+                        onResize = onResize,
+                        onReorder = onReorder,
+                        onRemove = onRemove,
+                        onAdd = onAdd,
+                        minHeightPx = with(density) { available.roundToPx() },
+                        content = content,
                     )
-                    AddWidgetButton(onAdd)
                 }
-            } else {
-                WidgetGrid(
-                    widgets = widgets,
-                    editing = editing,
-                    onEditingChange = onEditingChange,
-                    columnPx = columnPx,
-                    rowPx = rowPx,
-                    limits = limits,
-                    onResize = onResize,
-                    onReorder = onReorder,
-                    onRemove = onRemove,
-                    onAdd = onAdd,
-                    minHeightPx = with(density) { available.roundToPx() },
-                    content = content,
-                )
             }
         }
     }
 }
 
-/** What the grid shows while a widget is being moved or resized, before it's stored. */
+/**
+ * What the grid shows while a widget is being moved or resized, and until the stored widgets catch up: [order] and
+ * [spans] stay until then, so a widget doesn't spring back to where it was before settling where it's put.
+ */
 private class EditPreview {
     var order: List<Int>? by mutableStateOf(null)
     var spans: Pair<Int, Int>? by mutableStateOf(null)
+
+    /** Where the widget being moved is, under the finger. */
     var dragTopLeft: Offset? by mutableStateOf(null)
+
+    /** Where the outline is while a handle is dragged: it follows the finger, and the widget snaps to cells. */
+    var frame: Rect? by mutableStateOf(null)
+
+    /** Whether a move or resize is under way. */
+    var active by mutableStateOf(false)
+}
+
+/** A widget's place on the grid as it animates there, and how visible it is as it fades in or out. */
+private class WidgetMotion(rect: Rect, visible: Boolean) {
+    val rect = Animatable(rect, Rect.VectorConverter)
+    val alpha = Animatable(if (visible) 1f else 0f)
 }
 
 @Composable
@@ -165,9 +219,8 @@ private fun WidgetGrid(
     widgets: List<HomeWidget>,
     editing: Int?,
     onEditingChange: (Int?) -> Unit,
-    columnPx: Int,
-    rowPx: Int,
-    limits: (HomeWidget, Int, Int) -> SpanLimits,
+    grid: WidgetGridSize,
+    limits: (HomeWidget, WidgetGridSize) -> SpanLimits,
     onResize: (Int, Int, Int) -> Unit,
     onReorder: (List<Int>) -> Unit,
     onRemove: (Int) -> Unit,
@@ -177,31 +230,59 @@ private fun WidgetGrid(
 ) {
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
+    val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<Rect>()
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    val (columns, columnPx, rowPx) = grid
     val preview = remember { EditPreview() }
     val byId = widgets.associateBy { it.id }
-    val order = preview.order?.filter { it in byId } ?: widgets.map { it.id }
-    fun spansOf(id: Int): Pair<Int, Int> = if (id == editing &&
-        preview.spans != null
-    ) {
-        preview.spans!!
-    } else {
-        byId.getValue(id).let { it.colSpan to it.rowSpan }
+    // Once the stored widgets change, they show what was previewed.
+    LaunchedEffect(widgets) {
+        if (!preview.active) {
+            preview.order = null
+            preview.spans = null
+        }
     }
-    fun pack(ids: List<Int>): List<WidgetCell> = WidgetLayout.pack(ids.map(::spansOf))
-    val cells = pack(order)
-    val rows = WidgetLayout.rowCount(order.map(::spansOf), cells)
-    fun rectOf(ids: List<Int>, packed: List<WidgetCell>, id: Int): Rect {
-        val cell = packed[ids.indexOf(id)]
-        val (cols, rowSpan) = spansOf(id)
-        return Rect(
-            Offset((cell.column * columnPx).toFloat(), (cell.row * rowPx).toFloat()),
-            androidx.compose.ui.geometry.Size((cols * columnPx).toFloat(), (rowSpan * rowPx).toFloat()),
-        )
+    val order = preview.order?.filter { it in byId }?.let { kept -> kept + (byId.keys - kept.toSet()) }
+        ?: widgets.map { it.id }
+    val state = GridState(order, editing, preview.spans, byId, grid)
+    // Where each widget is headed: its cell, or under the finger while it's moved.
+    val targets = order.associateWith { id ->
+        val rect = state.rect(id)
+        preview.dragTopLeft.takeIf { id == editing }?.let { Rect(it, rect.size) } ?: rect
+    }
+    val currentTargets by rememberUpdatedState(targets)
+
+    // Widgets shown last time, so one that's removed can fade out where it was.
+    val shown = remember { mutableMapOf<Int, HomeWidget>() }
+    val motions = remember { mutableMapOf<Int, WidgetMotion>() }
+    // Bumped as a removed widget finishes fading, to recompose without it.
+    var settled by remember { mutableIntStateOf(0) }
+    val leaving = settled.let { shown.filterKeys { id -> id !in byId } }
+    // The first widgets shown are simply there; later ones fade in.
+    val first = motions.isEmpty() && shown.isEmpty()
+    order.forEach { id -> motions.getOrPut(id) { WidgetMotion(targets.getValue(id), visible = first) } }
+    SideEffect { shown.putAll(byId) }
+
+    // The outline, as it fades in and out and follows the widget being edited.
+    val frame = remember { Animatable(Rect.Zero, Rect.VectorConverter) }
+    val frameAlpha = remember { Animatable(0f) }
+    val currentEditing by rememberUpdatedState(editing)
+    LaunchedEffect(editing != null) { frameAlpha.animateTo(if (editing != null) 1f else 0f, effects) }
+    LaunchedEffect(Unit) {
+        snapshotFlow {
+            val id = currentEditing
+            val target = preview.frame ?: id?.let { currentTargets[it] }
+            Triple(target, preview.frame != null || (id != null && preview.dragTopLeft != null), frameAlpha.value == 0f)
+        }.collectLatest { (target, following, hidden) ->
+            when {
+                target == null -> Unit
+                following || hidden -> frame.snapTo(target)
+                else -> frame.animateTo(target, spatial)
+            }
+        }
     }
 
-    val current by rememberUpdatedState(
-        GridState(order, editing, { id -> rectOf(order, cells, id) }, ::pack, byId, columnPx, rowPx),
-    )
+    val current by rememberUpdatedState(state)
     val currentLimits by rememberUpdatedState(limits)
     val currentOnEditing by rememberUpdatedState(onEditingChange)
     val currentOnResize by rememberUpdatedState(onResize)
@@ -213,23 +294,62 @@ private fun WidgetGrid(
 
     Layout(
         content = {
-            order.forEach { id ->
+            (order + leaving.keys).forEach { id ->
                 key(id) {
-                    val widget = byId.getValue(id)
-                    val (cols, rowSpan) = spansOf(id)
+                    val widget = byId[id] ?: leaving.getValue(id)
+                    val motion = motions.getValue(id)
+                    val isLeaving = id !in byId
+                    LaunchedEffect(isLeaving) {
+                        if (isLeaving) {
+                            motion.alpha.animateTo(0f, effects)
+                            motions.remove(id)
+                            shown.remove(id)
+                            settled++
+                        } else {
+                            motion.alpha.animateTo(1f, effects)
+                        }
+                    }
+                    if (!isLeaving) {
+                        LaunchedEffect(motion) {
+                            snapshotFlow {
+                                currentTargets[id] to (id == currentEditing && preview.dragTopLeft != null)
+                            }.collectLatest { (target, dragged) ->
+                                when {
+                                    target == null -> Unit
+                                    dragged -> motion.rect.snapTo(target)
+                                    else -> motion.rect.animateTo(target, spatial)
+                                }
+                            }
+                        }
+                    }
+                    val (cols, rowSpan) = if (isLeaving) {
+                        widget.colSpan.coerceIn(
+                            1,
+                            columns,
+                        ) to widget.rowSpan
+                    } else {
+                        state.spansOf(id)
+                    }
                     val size = with(density) {
                         DpSize((cols * columnPx).toDp() - GridUnit * 2, (rowSpan * rowPx).toDp() - GridUnit * 2)
                     }
-                    Box(Modifier.padding(GridUnit)) {
-                        content(widget, size)
-                        if (id == editing) EditFrame(onRemove = { onRemove(id) })
-                    }
+                    Box(
+                        Modifier
+                            .layoutId(id)
+                            .graphicsLayer { alpha = motion.alpha.value }
+                            .padding(GridUnit),
+                    ) { content(widget, size) }
+                }
+            }
+            if (editing != null || frameAlpha.value > 0f) {
+                Box(Modifier.layoutId(FRAME_ID).graphicsLayer { alpha = frameAlpha.value }.padding(GridUnit)) {
+                    EditFrame(onRemove = { currentEditing?.let(onRemove) })
                 }
             }
         },
         modifier = Modifier
             .fillMaxWidth()
-            .pointerInput(columnPx, rowPx) {
+            .pointerInput(grid) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                     val state = current
@@ -275,8 +395,9 @@ private fun WidgetGrid(
                         edge != null -> {
                             down.consume()
                             val widget = state.widgets.getValue(editingId)
-                            val bounds = currentLimits(widget, columnPx, rowPx)
-                            val start = widget.colSpan to widget.rowSpan
+                            val bounds = currentLimits(widget, state.grid)
+                            val start = state.spansOf(editingId)
+                            preview.active = true
                             var drag = Offset.Zero
                             while (true) {
                                 val change = awaitPointerEvent(PointerEventPass.Initial).changes
@@ -285,32 +406,26 @@ private fun WidgetGrid(
                                 drag += change.positionChange()
                                 change.consume()
                                 if (!change.pressed) break
-                                // Each handle moves its own edge: left and top grow as the finger moves away.
-                                val dx = when (edge) {
-                                    Edge.LEFT -> -drag.x
-                                    Edge.RIGHT -> drag.x
-                                    else -> 0f
-                                }
-                                val dy = when (edge) {
-                                    Edge.TOP -> -drag.y
-                                    Edge.BOTTOM -> drag.y
-                                    else -> 0f
-                                }
+                                // The outline's edge follows the finger, as far as the widget can grow or shrink.
+                                val outline = resizedFrame(rect, edge, drag, bounds, state.grid)
+                                preview.frame = outline
                                 val spans = bounds.clamp(
-                                    ((start.first * columnPx + dx) / columnPx).roundToInt(),
-                                    ((start.second * rowPx + dy) / rowPx).roundToInt(),
+                                    (outline.width / columnPx).roundToInt(),
+                                    (outline.height / rowPx).roundToInt(),
                                 )
-                                if (spans !=
-                                    (preview.spans ?: start)
-                                ) {
+                                if (spans != (preview.spans ?: start)) {
                                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                                 }
                                 preview.spans = spans
                             }
-                            preview.spans?.takeIf {
-                                it != start
-                            }?.let { currentOnResize(editingId, it.first, it.second) }
-                            preview.spans = null
+                            preview.frame = null
+                            preview.active = false
+                            val spans = preview.spans
+                            if (spans != null && spans != start) {
+                                currentOnResize(editingId, spans.first, spans.second)
+                            } else {
+                                preview.spans = null
+                            }
                         }
 
                         rect.contains(down.position) -> {
@@ -333,39 +448,102 @@ private fun WidgetGrid(
                 }
             },
     ) { measurables, constraints ->
-        val placeables = measurables.mapIndexed { index, measurable ->
-            val (cols, rowSpan) = spansOf(order[index])
-            measurable.measure(Constraints.fixed(cols * columnPx, rowSpan * rowPx))
-        }
-        layout(constraints.maxWidth, maxOf(rows * rowPx, minHeightPx)) {
-            placeables.forEachIndexed { index, placeable ->
-                val id = order[index]
-                val dragged = preview.dragTopLeft.takeIf { id == editing }
-                val cell = cells[index]
-                if (dragged != null) {
-                    placeable.place(dragged.x.roundToInt(), dragged.y.roundToInt(), zIndex = 1f)
+        val placed = measurables.map { measurable ->
+            val id = measurable.layoutId
+            val rect = if (id == FRAME_ID) frame.value else motions[id]?.rect?.value ?: Rect.Zero
+            val placeable = measurable.measure(
+                Constraints.fixed(
+                    rect.width.roundToInt().coerceAtLeast(0),
+                    rect.height.roundToInt().coerceAtLeast(0),
+                ),
+            )
+            Triple(
+                placeable,
+                rect,
+                if (id == FRAME_ID) {
+                    2f
+                } else if (id == editing) {
+                    1f
                 } else {
-                    placeable.place(cell.column * columnPx, cell.row * rowPx)
-                }
+                    0f
+                },
+            )
+        }
+        layout(constraints.maxWidth, maxOf(state.rows * rowPx, minHeightPx)) {
+            placed.forEach { (placeable, rect, z) ->
+                placeable.place(rect.left.roundToInt(), rect.top.roundToInt(), zIndex = z)
             }
         }
     }
 }
 
-/** The grid as the gesture handler reads it, kept current as it recomposes. */
+/** The layout ID of the outline drawn over the widget being edited. */
+private const val FRAME_ID = "frame"
+
+/**
+ * The outline of a widget whose [edge] has been dragged by [drag] from [start]: that edge follows the finger, kept
+ * to the sizes [bounds] allow and within the grid.
+ */
+private fun resizedFrame(start: Rect, edge: Edge, drag: Offset, bounds: SpanLimits, grid: WidgetGridSize): Rect {
+    val minWidth = (bounds.minCols * grid.columnPx).toFloat()
+    val maxWidth = (bounds.maxCols * grid.columnPx).toFloat()
+    val minHeight = (bounds.minRows * grid.rowPx).toFloat()
+    val maxHeight = (bounds.maxRows * grid.rowPx).toFloat()
+    val gridWidth = (grid.columns * grid.columnPx).toFloat()
+    fun Float.within(low: Float, high: Float) = coerceIn(low, maxOf(low, high))
+    return when (edge) {
+        Edge.LEFT -> start.copy(
+            left = (start.left + drag.x).within(maxOf(0f, start.right - maxWidth), start.right - minWidth),
+        )
+
+        Edge.RIGHT -> start.copy(
+            right = (start.right + drag.x).within(start.left + minWidth, minOf(gridWidth, start.left + maxWidth)),
+        )
+
+        Edge.TOP -> start.copy(
+            top = (start.top + drag.y).within(maxOf(0f, start.bottom - maxHeight), start.bottom - minHeight),
+        )
+
+        Edge.BOTTOM -> start.copy(
+            bottom = (start.bottom + drag.y).within(start.top + minHeight, start.top + maxHeight),
+        )
+    }
+}
+
+/**
+ * The grid's widgets in [order], packed into [grid], with the one being [editing] at its [previewSpans] if it's
+ * being resized. The gesture handler reads the latest one as it recomposes.
+ */
 private class GridState(
     val order: List<Int>,
     val editing: Int?,
-    val rect: (Int) -> Rect,
-    val pack: (List<Int>) -> List<WidgetCell>,
+    private val previewSpans: Pair<Int, Int>?,
     val widgets: Map<Int, HomeWidget>,
-    val columnPx: Int,
-    val rowPx: Int,
-)
+    val grid: WidgetGridSize,
+) {
+    fun spansOf(id: Int): Pair<Int, Int> = previewSpans.takeIf { id == editing }
+        ?: widgets.getValue(id).let { it.colSpan.coerceIn(1, grid.columns) to it.rowSpan }
+
+    fun pack(ids: List<Int>): List<WidgetCell> = WidgetLayout.pack(ids.map(::spansOf), grid.columns)
+
+    private val cells = pack(order)
+
+    val rows = WidgetLayout.rowCount(order.map(::spansOf), cells)
+
+    /** Where widget [id] sits, in px. */
+    fun rect(id: Int): Rect {
+        val cell = cells[order.indexOf(id)]
+        val (cols, rowSpan) = spansOf(id)
+        return Rect(
+            Offset((cell.column * grid.columnPx).toFloat(), (cell.row * grid.rowPx).toFloat()),
+            Size((cols * grid.columnPx).toFloat(), (rowSpan * grid.rowPx).toFloat()),
+        )
+    }
+}
 
 /**
  * Moves widget [id] with the finger [pointer], reordering live: the widget takes whichever place in the order puts
- * it nearest where it's been dragged. Stores the new order on release.
+ * it nearest where it's been dragged. Stores the new order on release, and the widget settles into its place.
  */
 private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.moveDrag(
     pointer: androidx.compose.ui.input.pointer.PointerId,
@@ -377,6 +555,7 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.mov
     val start = state.order
     var topLeft = state.rect(id).topLeft
     var order = start
+    preview.active = true
     while (true) {
         val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == pointer } ?: break
         val delta = change.positionChange()
@@ -389,7 +568,7 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.mov
         val best = (0..others.size).minBy { index ->
             val candidate = others.toMutableList().apply { add(index, id) }
             val cell = state.pack(candidate)[index]
-            (Offset((cell.column * state.columnPx).toFloat(), (cell.row * state.rowPx).toFloat()) - topLeft)
+            (Offset((cell.column * state.grid.columnPx).toFloat(), (cell.row * state.grid.rowPx).toFloat()) - topLeft)
                 .getDistanceSquared()
         }
         val next = others.toMutableList().apply { add(best, id) }
@@ -399,8 +578,8 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.mov
         }
     }
     preview.dragTopLeft = null
-    if (order != start) onReorder(order)
-    preview.order = null
+    preview.active = false
+    if (order != start) onReorder(order) else preview.order = null
 }
 
 /** The outline, remove button and four resize handles on the widget being edited. */

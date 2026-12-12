@@ -41,7 +41,6 @@ import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.widgets.HomeWidget
-import nickrout.lenslauncher.data.widgets.WidgetLayout
 import nickrout.lenslauncher.lens.LensGrid
 import nickrout.lenslauncher.lens.LensInsets
 import nickrout.lenslauncher.lens.LensItem
@@ -51,6 +50,7 @@ import nickrout.lenslauncher.settings.components.AppCustomizeSheet
 import nickrout.lenslauncher.widgets.MAX_ROWS
 import nickrout.lenslauncher.widgets.SpanLimits
 import nickrout.lenslauncher.widgets.WidgetChoice
+import nickrout.lenslauncher.widgets.WidgetGridSize
 import nickrout.lenslauncher.widgets.WidgetPickerSheet
 import nickrout.lenslauncher.widgets.WidgetsPage
 
@@ -71,7 +71,7 @@ class HomeMenuActions(
 
 /** What the widgets page can do, and how it draws each widget. */
 class HomeWidgetActions(
-    val limits: (HomeWidget, Int, Int) -> SpanLimits = { _, _, _ -> SpanLimits(1, WidgetLayout.COLUMNS, 1, MAX_ROWS) },
+    val limits: (HomeWidget, WidgetGridSize) -> SpanLimits = { _, grid -> SpanLimits(1, grid.columns, 1, MAX_ROWS) },
     val onResize: (Int, Int, Int) -> Unit = { _, _, _ -> },
     val onReorder: (List<Int>) -> Unit = {},
     val onRemove: (Int) -> Unit = {},

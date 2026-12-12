@@ -5,40 +5,41 @@ import org.junit.Test
 
 class WidgetSpansTest {
 
-    private val column = 500
-    private val row = 200
+    private val grid = WidgetGridSize(columns = 4, columnPx = 250, rowPx = 200)
 
     @Test
-    fun wideOnALauncherGrid_startsFullWidth() {
+    fun withTargetCells_startsThatWide() {
         val rules =
             WidgetSizeRules(
                 minWidth = 200,
                 minHeight = 300,
                 minResizeWidth = 100,
                 minResizeHeight = 100,
-                targetCellWidth = 4,
+                targetCellWidth = 3,
             )
-        assertThat(rules.defaultSpans(column, row)).isEqualTo(2 to 2)
+        assertThat(rules.defaultSpans(grid)).isEqualTo(3 to 2)
     }
 
     @Test
-    fun narrow_startsHalfWidth_andWithoutTargetCells_followsMinWidth() {
-        assertThat(WidgetSizeRules(200, 100, 200, 100, targetCellWidth = 2).defaultSpans(column, row)).isEqualTo(1 to 1)
-        assertThat(WidgetSizeRules(600, 100, 600, 100).defaultSpans(column, row)).isEqualTo(2 to 1)
+    fun withoutTargetCells_followsTheMinimumSize() {
+        assertThat(WidgetSizeRules(200, 100, 200, 100).defaultSpans(grid)).isEqualTo(1 to 1)
+        assertThat(WidgetSizeRules(600, 100, 600, 100).defaultSpans(grid)).isEqualTo(3 to 1)
+        assertThat(WidgetSizeRules(2000, 100, 2000, 100).defaultSpans(grid)).isEqualTo(4 to 1)
     }
 
     @Test
     fun limits_followTheMinimumAndMaximumResizeSizes() {
-        val rules = WidgetSizeRules(600, 300, 600, 250, maxResizeWidth = 0, maxResizeHeight = 700)
-        assertThat(
-            rules.limits(column, row, 2 to 2),
-        ).isEqualTo(SpanLimits(minCols = 2, maxCols = 2, minRows = 2, maxRows = 4))
+        val rules = WidgetSizeRules(600, 300, 600, 250, maxResizeWidth = 750, maxResizeHeight = 700)
+        assertThat(rules.limits(grid, 3 to 2))
+            .isEqualTo(SpanLimits(minCols = 3, maxCols = 3, minRows = 2, maxRows = 4))
+        assertThat(WidgetSizeRules(100, 100, 100, 100).limits(grid, 1 to 1))
+            .isEqualTo(SpanLimits(minCols = 1, maxCols = 4, minRows = 1, maxRows = MAX_ROWS))
     }
 
     @Test
     fun anAxisThatCantResize_staysAtItsSpan() {
         val rules = WidgetSizeRules(100, 100, 100, 100, resizeHorizontally = false, resizeVertically = true)
-        val limits = rules.limits(column, row, 1 to 3)
+        val limits = rules.limits(grid, 1 to 3)
         assertThat(limits.minCols to limits.maxCols).isEqualTo(1 to 1)
         assertThat(limits.minRows to limits.maxRows).isEqualTo(1 to MAX_ROWS)
         assertThat(limits.clamp(2, 12)).isEqualTo(1 to MAX_ROWS)

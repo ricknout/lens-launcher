@@ -56,7 +56,7 @@ class WidgetsPageTest {
                         widgets = widgets,
                         editing = editing,
                         onEditingChange = { editing = it },
-                        limits = { _, _, _ -> SpanLimits(1, 2, 1, MAX_ROWS) },
+                        limits = { _, grid -> SpanLimits(1, grid.columns, 1, MAX_ROWS) },
                         onResize = { _, _, _ -> },
                         onReorder = {},
                         onRemove = { removed += it },
@@ -80,7 +80,7 @@ class WidgetsPageTest {
         }
     }
 
-    private val widgets = listOf(fakeWidget(1, 2, 2), fakeWidget(2, 1, 2), fakeWidget(3, 1, 1), fakeWidget(4, 1, 1))
+    private val widgets = listOf(fakeWidget(1, 4, 2), fakeWidget(2, 2, 2), fakeWidget(3, 2, 1), fakeWidget(4, 2, 1))
 
     @Test
     fun longPress_editsTheWidget_andRemoveRemovesIt() {

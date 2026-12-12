@@ -9,8 +9,8 @@ import nickrout.lenslauncher.data.db.WidgetDao
 import nickrout.lenslauncher.data.db.WidgetEntity
 
 /**
- * A widget on the widgets page: its [id] from the widget host, its size in the page's grid of [WidgetLayout.COLUMNS]
- * columns and rows of [WidgetLayout.ROW_HEIGHT_DP], and the [provider] (in the profile [userSerial]) it came from.
+ * A widget on the widgets page: its [id] from the widget host, its size in the page's grid, in columns
+ * ([WidgetLayout.columnsFor]) and rows of [WidgetLayout.ROW_HEIGHT_DP], and the [provider] (in the profile [userSerial]) it came from.
  */
 data class HomeWidget(
     val id: Int,
@@ -62,7 +62,7 @@ class DefaultWidgetRepository @Inject constructor(private val dao: WidgetDao) : 
     override suspend fun remove(id: Int) = dao.delete(id)
 
     override suspend fun resize(id: Int, colSpan: Int, rowSpan: Int) =
-        dao.updateSpan(id, colSpan.coerceIn(1, WidgetLayout.COLUMNS), rowSpan.coerceAtLeast(1))
+        dao.updateSpan(id, colSpan.coerceIn(1, WidgetLayout.MAX_COLUMNS), rowSpan.coerceAtLeast(1))
 
     override suspend fun reorder(ids: List<Int>) = dao.setOrder(ids)
 
@@ -71,7 +71,7 @@ class DefaultWidgetRepository @Inject constructor(private val dao: WidgetDao) : 
     private fun HomeWidget.toEntity() = WidgetEntity(
         appWidgetId = id,
         position = 0,
-        colSpan = colSpan.coerceIn(1, WidgetLayout.COLUMNS),
+        colSpan = colSpan.coerceIn(1, WidgetLayout.MAX_COLUMNS),
         rowSpan = rowSpan.coerceAtLeast(1),
         provider = provider.flattenToString(),
         userSerial = userSerial,

@@ -40,6 +40,7 @@ import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.theme.LensTheme
 import nickrout.lenslauncher.widgets.HostedWidget
 import nickrout.lenslauncher.widgets.SpanLimits
+import nickrout.lenslauncher.widgets.WidgetGridSize
 import nickrout.lenslauncher.widgets.WidgetHost
 import nickrout.lenslauncher.widgets.WidgetPreviewSize
 import nickrout.lenslauncher.widgets.defaultSpans
@@ -149,9 +150,9 @@ class HomeActivity : ComponentActivity() {
 
     private val widgetActions by lazy {
         HomeWidgetActions(
-            limits = { widget, columnPx, rowPx ->
+            limits = { widget, grid ->
                 val current = widget.colSpan to widget.rowSpan
-                widgetHost.info(widget.id)?.sizeRules()?.limits(columnPx, rowPx, current)
+                widgetHost.info(widget.id)?.sizeRules()?.limits(grid, current)
                     ?: SpanLimits(widget.colSpan, widget.colSpan, widget.rowSpan, widget.rowSpan)
             },
             onResize = viewModel::resizeWidget,
@@ -218,11 +219,16 @@ class HomeActivity : ComponentActivity() {
     private fun commitWidget() {
         val id = adding ?: return
         val info = widgetHost.info(id) ?: return cancelWidget()
+        // The grid as it's laid out upright, so a widget starts at the same size whichever way the screen is turned.
         val density = resources.displayMetrics.density
-        val columnPx = ((resources.displayMetrics.widthPixels - 2 * WIDGET_SIDE_DP * density) / WidgetLayout.COLUMNS)
-            .roundToInt()
-        val rowPx = (WidgetLayout.ROW_HEIGHT_DP * density).roundToInt()
-        val (cols, rows) = info.sizeRules().defaultSpans(columnPx, rowPx)
+        val shortSide = resources.configuration.smallestScreenWidthDp
+        val columns = WidgetLayout.columnsFor(shortSide)
+        val grid = WidgetGridSize(
+            columns = columns,
+            columnPx = ((shortSide - 2 * WIDGET_SIDE_DP) * density / columns).roundToInt(),
+            rowPx = (WidgetLayout.ROW_HEIGHT_DP * density).roundToInt(),
+        )
+        val (cols, rows) = info.sizeRules().defaultSpans(grid)
         viewModel.addWidget(HomeWidget(id, cols, rows, info.provider, widgetHost.userSerial(info)), replacing)
         replacing?.let(widgetHost::delete)
         adding = null
