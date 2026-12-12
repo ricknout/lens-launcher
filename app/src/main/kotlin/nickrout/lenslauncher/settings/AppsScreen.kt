@@ -80,6 +80,7 @@ import nickrout.lenslauncher.settings.components.AppCustomizeSheet
 import nickrout.lenslauncher.settings.components.AppIcon
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.LensSwitch
+import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.StrokeWidth
@@ -342,7 +343,12 @@ private fun SortChip(
                 Text(stringResource(sortType.labelRes))
             }
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = colors.background) {
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = MenuShape,
+            containerColor = colors.background,
+        ) {
             SortType.entries.filter { it != SortType.CUSTOM || customOffered }.forEach { type ->
                 val selected = type == sortType
                 val locked = type == SortType.CUSTOM && customLocked

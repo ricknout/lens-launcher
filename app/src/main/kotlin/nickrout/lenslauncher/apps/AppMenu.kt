@@ -20,6 +20,7 @@ import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.IconSize
+import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.settings.pro.ProChip
@@ -52,7 +53,12 @@ fun AppMenu(app: AppKey, hidden: Boolean, expanded: Boolean, onDismiss: () -> Un
         onDismiss()
         action()
     }
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss, containerColor = colors.background) {
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = MenuShape,
+        containerColor = colors.background,
+    ) {
         shortcuts.forEach { shortcut ->
             DropdownMenuItem(
                 text = { Text(shortcut.label, color = colors.primary) },

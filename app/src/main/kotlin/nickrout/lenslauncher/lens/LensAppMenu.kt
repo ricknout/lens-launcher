@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,6 +42,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.IconSize
+import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 
@@ -115,7 +115,7 @@ internal fun LensAppMenu(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(GridUnit * 3),
+        shape = MenuShape,
         color = colors.background,
         contentColor = colors.primary,
         shadowElevation = 3.dp,

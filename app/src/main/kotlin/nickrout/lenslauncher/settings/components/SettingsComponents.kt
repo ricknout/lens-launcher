@@ -38,6 +38,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -127,6 +128,9 @@ fun contentCenteringInset(): Dp {
 
 private val RowPadding = 16.dp
 val IconSize = 24.dp
+
+/** The corners of every menu: the Apps screen's, its sort menu and the lens's. Menus are the one rounded rectangle. */
+val MenuShape = RoundedCornerShape(GridUnit * 3)
 private val IconGap = 16.dp
 
 /** A Material Symbol (Outlined, weight 400) from res/drawable, tinted with the current content color. */

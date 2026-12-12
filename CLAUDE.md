@@ -42,7 +42,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - **No containers** except buttons and chips. Rows sit directly on the background (`SettingRow`,
   `NavigationItem`, `SwitchItem`, `SliderItem`, `ChoiceItem`).
 - **Fills and strokes.** Use solid primary for selected and solid secondary for unselected, with the background
-  color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`).
+  color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`),
+  except menus, which use `MenuShape` (24dp corners).
   A component is filled or stroked, never both.
 - **App icons** (the home grid, the Apps list, About's Lens Launcher icon) keep Pixel Launcher's soft shadow,
   from `IconRenderer.renderShaped(..., shadow = true)`. It is the only shadow in settings. Icon pack icons that
