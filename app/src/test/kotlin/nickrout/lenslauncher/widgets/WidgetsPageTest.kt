@@ -112,6 +112,26 @@ class WidgetsPageTest {
     }
 
     @Test
+    fun whileEditing_aLongPressOnEmptySpace_finishesAndAdds() {
+        editing = 2
+        page(widgets)
+        compose.onRoot().performTouchInput { longClick(Offset(centerX, bottom - 200f)) }
+        compose.waitForIdle()
+        assertThat(added).isEqualTo(1)
+        assertThat(editing).isNull()
+    }
+
+    @Test
+    fun whileEditing_aLongPressOnAnotherWidget_editsThatOne() {
+        editing = 2
+        page(widgets)
+        compose.onNodeWithTag("widget-3").performTouchInput { longClick() }
+        compose.waitForIdle()
+        assertThat(editing).isEqualTo(3)
+        assertThat(added).isEqualTo(0)
+    }
+
+    @Test
     fun addWidget_opensThePicker() {
         page(emptyList())
         compose.onNodeWithText("Add widget").performClick()

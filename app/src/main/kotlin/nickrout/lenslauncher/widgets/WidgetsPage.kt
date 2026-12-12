@@ -145,7 +145,15 @@ fun WidgetsPage(
                 .verticalScroll(rememberScrollState(), enabled = editing == null)
                 // A tap on the page around the widgets finishes editing too; the grid handles its own touches.
                 .pointerInput(editing != null) {
-                    if (editing != null) detectTapGestures { onEditingChange(null) }
+                    if (editing != null) {
+                        detectTapGestures(
+                            onLongPress = {
+                                onEditingChange(null)
+                                onAdd()
+                            },
+                            onTap = { onEditingChange(null) },
+                        )
+                    }
                 }
                 .padding(contentPadding)
                 .padding(horizontal = side, vertical = GridUnit),
@@ -445,13 +453,43 @@ private fun WidgetGrid(
                         }
 
                         else -> {
-                            // A touch anywhere else finishes editing, and does nothing more.
+                            // A touch anywhere else finishes editing. Held, it does what it would have done if
+                            // nothing were being edited: on another widget it edits that one, and on empty space
+                            // it adds one.
                             down.consume()
-                            while (true) {
+                            val other = state.order.firstOrNull {
+                                it != editingId &&
+                                    state.rect(it).contains(down.position)
+                            }
+                            var lifted = false
+                            val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                                var moved = false
+                                while (!moved && !lifted) {
+                                    val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                                        .firstOrNull { it.id == down.id }
+                                    change?.consume()
+                                    lifted = change == null || !change.pressed
+                                    moved = change != null && change.pressed &&
+                                        (change.position - down.position).getDistance() > viewConfiguration.touchSlop
+                                }
+                                true
+                            }
+                            if (released == null) {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (other == null) {
+                                    currentOnEditing(null)
+                                    currentOnAdd()
+                                } else {
+                                    currentOnEditing(other)
+                                    moveDrag(down.id, other, state, preview) { currentOnReorder(it) }
+                                }
+                                return@awaitEachGesture
+                            }
+                            while (!lifted) {
                                 val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                                    .firstOrNull { it.id == down.id } ?: break
-                                change.consume()
-                                if (!change.pressed) break
+                                    .firstOrNull { it.id == down.id }
+                                change?.consume()
+                                lifted = change == null || !change.pressed
                             }
                             currentOnEditing(null)
                         }
