@@ -47,6 +47,23 @@ class LensDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun v3ToV4_keepsPrefs_andAddsAnEmptyWidgetsTable() {
+        helper.createDatabase(DB, 3).use { db ->
+            db.execSQL("INSERT INTO app_prefs (id, hidden, open_count, custom_label) VALUES ('a', 0, 2, 'Mine')")
+        }
+        helper.runMigrationsAndValidate(DB, 4, true).use { db ->
+            db.query("SELECT custom_label FROM app_prefs WHERE id = 'a'").use {
+                assertThat(it.moveToFirst()).isTrue()
+                assertThat(it.getString(0)).isEqualTo("Mine")
+            }
+            db.query("SELECT COUNT(*) FROM widgets").use {
+                assertThat(it.moveToFirst()).isTrue()
+                assertThat(it.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

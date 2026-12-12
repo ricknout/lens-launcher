@@ -114,6 +114,16 @@
                 android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- Gives widgets their new IDs after a restore. Only the system, which holds BIND_APPWIDGET, sends it. -->
+        <receiver
+            android:name=".widgets.WidgetRestoreReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_APPWIDGET">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_HOST_RESTORED" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

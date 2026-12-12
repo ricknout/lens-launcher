@@ -1,6 +1,7 @@
 package nickrout.lenslauncher
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Rect
@@ -31,6 +32,8 @@ import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
+import nickrout.lenslauncher.data.widgets.HomeWidget
+import nickrout.lenslauncher.data.widgets.WidgetRepository
 
 private val palette = intArrayOf(
     0xFFE53935.toInt(),
@@ -176,3 +179,36 @@ class FakeCustomIcons : CustomIcons {
 
     override suspend fun preview(source: Uri, shape: IconShape, sizePx: Int): Bitmap? = null
 }
+
+class FakeWidgetRepository(initial: List<HomeWidget> = emptyList()) : WidgetRepository {
+    override val widgets = MutableStateFlow(initial)
+
+    override suspend fun add(widget: HomeWidget) {
+        widgets.value += widget
+    }
+
+    override suspend fun replace(oldId: Int, widget: HomeWidget) {
+        widgets.value = widgets.value.map { if (it.id == oldId) widget else it }
+    }
+
+    override suspend fun remove(id: Int) {
+        widgets.value = widgets.value.filterNot { it.id == id }
+    }
+
+    override suspend fun resize(id: Int, colSpan: Int, rowSpan: Int) {
+        widgets.value = widgets.value.map { if (it.id == id) it.copy(colSpan = colSpan, rowSpan = rowSpan) else it }
+    }
+
+    override suspend fun reorder(ids: List<Int>) {
+        val byId = widgets.value.associateBy { it.id }
+        widgets.value = ids.mapNotNull(byId::get)
+    }
+
+    override suspend fun remap(oldIds: IntArray, newIds: IntArray) {
+        val ids = oldIds.zip(newIds).toMap()
+        widgets.value = widgets.value.map { it.copy(id = ids[it.id] ?: it.id) }
+    }
+}
+
+fun fakeWidget(id: Int, colSpan: Int = 2, rowSpan: Int = 2) =
+    HomeWidget(id, colSpan, rowSpan, ComponentName("com.example", "com.example.Widget$id"), 0L)

@@ -84,6 +84,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   promote.yml uploads them with `publishReleaseListing`, which skips unchanged sets and, with no text files there,
   never touches the listing text. Don't add `title.txt` or descriptions there unless the listing should be managed
   from the repo.
+- Widgets are hosted with `WidgetHost.HOST_ID` (1024). Never change it: every placed widget belongs to that host,
+  and the restore broadcast (`WidgetRestoreReceiver`) names it. In widget gestures, read `positionChange()` before
+  consuming a change, since a consumed change reports no movement.
 - Icon packs are found by the intents in `AndroidIconPackRepository.ICON_PACK_INTENTS`. Each one also needs a
   `<queries>` entry in the manifest, or Android 11+ hides the packs; `IconPackQueriesTest` checks this.
 

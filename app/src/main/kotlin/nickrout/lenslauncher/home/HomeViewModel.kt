@@ -30,6 +30,8 @@ import nickrout.lenslauncher.data.pro.ProRepository
 import nickrout.lenslauncher.data.pro.isPro
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
+import nickrout.lenslauncher.data.widgets.HomeWidget
+import nickrout.lenslauncher.data.widgets.WidgetRepository
 import nickrout.lenslauncher.lens.LensItem
 
 data class HomeUiState(
@@ -40,6 +42,9 @@ data class HomeUiState(
     val entries: Map<AppKey, AppEntry> = emptyMap(),
     /** Holding on an app in the lens opens its menu: it's on, and Pro is owned. */
     val appMenu: Boolean = false,
+    /** Home has a widgets page beside the lens, and an indicator to choose it: it's on, and Pro is owned. */
+    val widgetsPage: Boolean = false,
+    val widgets: List<HomeWidget> = emptyList(),
 )
 
 sealed interface HomeEvent {
@@ -55,6 +60,7 @@ class HomeViewModel @Inject constructor(
     pro: ProRepository,
     private val appShortcuts: AppShortcuts,
     private val customIcons: CustomIcons,
+    private val widgetRepository: WidgetRepository,
 ) : ViewModel() {
 
     private val settings = settingsRepository.settings
@@ -64,7 +70,12 @@ class HomeViewModel @Inject constructor(
         pro.refresh()
     }
 
-    val uiState: StateFlow<HomeUiState> = combine(appRepository.apps, settings, pro.state) { apps, settings, proState ->
+    val uiState: StateFlow<HomeUiState> = combine(
+        appRepository.apps,
+        settings,
+        pro.state,
+        widgetRepository.widgets,
+    ) { apps, settings, proState, widgets ->
         val now = clock.millis()
         HomeUiState(
             loading = apps == null,
@@ -74,6 +85,8 @@ class HomeViewModel @Inject constructor(
             settings = settings,
             entries = apps.orEmpty().associateBy { it.app.key },
             appMenu = settings.lensAppMenu && proState.isPro,
+            widgetsPage = settings.widgetsPage && proState.isPro,
+            widgets = widgets,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
@@ -108,6 +121,25 @@ class HomeViewModel @Inject constructor(
 
     suspend fun previewIcon(source: Uri, sizePx: Int): Bitmap? =
         customIcons.preview(source, settings.first().iconShape, sizePx)
+
+    /** Adds [widget] to the widgets page, in place of the widget [replacing] if given. */
+    fun addWidget(widget: HomeWidget, replacing: Int? = null) {
+        viewModelScope.launch {
+            if (replacing != null) widgetRepository.replace(replacing, widget) else widgetRepository.add(widget)
+        }
+    }
+
+    fun resizeWidget(id: Int, colSpan: Int, rowSpan: Int) {
+        viewModelScope.launch { widgetRepository.resize(id, colSpan, rowSpan) }
+    }
+
+    fun reorderWidgets(ids: List<Int>) {
+        viewModelScope.launch { widgetRepository.reorder(ids) }
+    }
+
+    fun removeWidget(id: Int) {
+        viewModelScope.launch { widgetRepository.remove(id) }
+    }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

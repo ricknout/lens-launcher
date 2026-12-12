@@ -18,10 +18,12 @@ import nickrout.lenslauncher.FakeAppShortcuts
 import nickrout.lenslauncher.FakeCustomIcons
 import nickrout.lenslauncher.FakeProRepository
 import nickrout.lenslauncher.FakeSettingsRepository
+import nickrout.lenslauncher.FakeWidgetRepository
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.fakeApp
+import nickrout.lenslauncher.fakeWidget
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -37,13 +39,14 @@ class HomeViewModelTest {
     private val settings = FakeSettingsRepository()
     private val launcher = FakeAppLauncher()
     private val pro = FakeProRepository()
+    private val widgets = FakeWidgetRepository(listOf(fakeWidget(1)))
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        HomeViewModel(repository, settings, launcher, clock, pro, FakeAppShortcuts(), FakeCustomIcons())
+        HomeViewModel(repository, settings, launcher, clock, pro, FakeAppShortcuts(), FakeCustomIcons(), widgets)
 
     @Test
     fun loading_untilAppsArrive() = runTest {
@@ -102,6 +105,20 @@ class HomeViewModelTest {
             assertThat(awaitItem().appMenu).isTrue()
             settings.update { it.copy(lensAppMenu = false) }
             assertThat(awaitItem().appMenu).isFalse()
+        }
+    }
+
+    @Test
+    fun widgetsPage_onlyWithPro_andTheSettingOn() = runTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            assertThat(expectMostRecentItem().widgetsPage).isFalse()
+            settings.update { it.copy(widgetsPage = true) }
+            assertThat(awaitItem().widgetsPage).isFalse()
+            pro.state.value = ProState.PRO
+            val on = awaitItem()
+            assertThat(on.widgetsPage).isTrue()
+            assertThat(on.widgets.map { it.id }).containsExactly(1)
         }
     }
 }

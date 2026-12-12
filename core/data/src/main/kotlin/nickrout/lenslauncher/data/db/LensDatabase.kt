@@ -5,6 +5,8 @@ import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
@@ -86,14 +88,94 @@ interface AppPrefsDao {
     }
 }
 
+/** A widget on the widgets page, in its place in the page's order, with its size in the page's grid. */
+@Entity(tableName = "widgets")
+data class WidgetEntity(
+    @PrimaryKey @ColumnInfo(name = "app_widget_id") val appWidgetId: Int,
+    val position: Int,
+    @ColumnInfo(name = "col_span") val colSpan: Int,
+    @ColumnInfo(name = "row_span") val rowSpan: Int,
+    /** The provider's flattened component name, so a widget whose ID is lost (as after a restore) can be added again. */
+    val provider: String,
+    /** The serial number of the user (profile) the provider belongs to. */
+    @ColumnInfo(name = "user_serial") val userSerial: Long,
+)
+
+@Dao
+interface WidgetDao {
+
+    @Query("SELECT * FROM widgets ORDER BY position")
+    fun observeAll(): Flow<List<WidgetEntity>>
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM widgets")
+    suspend fun nextPosition(): Int
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(widget: WidgetEntity)
+
+    /** Adds [widget] at the end of the page, whatever its [WidgetEntity.position]. */
+    @Transaction
+    suspend fun append(widget: WidgetEntity) {
+        insert(widget.copy(position = nextPosition()))
+    }
+
+    @Query("SELECT * FROM widgets WHERE app_widget_id = :id")
+    suspend fun get(id: Int): WidgetEntity?
+
+    @Query("DELETE FROM widgets WHERE app_widget_id = :id")
+    suspend fun delete(id: Int)
+
+    /** Puts [widget] where the widget [oldId] was, in its place on the page. */
+    @Transaction
+    suspend fun replace(oldId: Int, widget: WidgetEntity) {
+        val position = get(oldId)?.position ?: nextPosition()
+        delete(oldId)
+        insert(widget.copy(position = position))
+    }
+
+    @Query("UPDATE widgets SET col_span = :colSpan, row_span = :rowSpan WHERE app_widget_id = :id")
+    suspend fun updateSpan(id: Int, colSpan: Int, rowSpan: Int)
+
+    @Query("UPDATE widgets SET position = :position WHERE app_widget_id = :id")
+    suspend fun updatePosition(id: Int, position: Int)
+
+    /** Stores [ids] as the page's order, first to last. */
+    @Transaction
+    suspend fun setOrder(ids: List<Int>) {
+        ids.forEachIndexed { position, id -> updatePosition(id, position) }
+    }
+
+    @Query("UPDATE widgets SET app_widget_id = :newId WHERE app_widget_id = :oldId")
+    suspend fun updateId(oldId: Int, newId: Int)
+
+    @Query("UPDATE widgets SET app_widget_id = -app_widget_id - 1 WHERE app_widget_id < 0")
+    suspend fun flipNegativeIds()
+
+    /**
+     * Renames each of [oldIds] to the matching one of [newIds]. The two can overlap, so every ID first moves to a
+     * negative stand-in (widget IDs are never negative), then to its new value.
+     */
+    @Transaction
+    suspend fun remap(oldIds: IntArray, newIds: IntArray) {
+        oldIds.zip(newIds).forEach { (old, new) -> updateId(old, -new - 1) }
+        flipNegativeIds()
+    }
+}
+
 @Database(
-    entities = [AppPrefsEntity::class],
-    version = 3,
+    entities = [AppPrefsEntity::class, WidgetEntity::class],
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+    ],
 )
 abstract class LensDatabase : RoomDatabase() {
     abstract fun appPrefsDao(): AppPrefsDao
+
+    abstract fun widgetDao(): WidgetDao
 
     companion object {
         const val NAME = "lens.db"

@@ -46,6 +46,8 @@ data class LauncherSettings(
     val lensAppMenu: Boolean = true,
     /** How long a finger rests on an app in the lens before its menu opens. */
     val holdDelayMs: Int = DEFAULT_HOLD_DELAY_MS,
+    /** A second home page for widgets, chosen from an indicator below the lens. A Pro feature. */
+    val widgetsPage: Boolean = false,
 ) {
 
     /** Clamps every ranged value into its allowed range. */

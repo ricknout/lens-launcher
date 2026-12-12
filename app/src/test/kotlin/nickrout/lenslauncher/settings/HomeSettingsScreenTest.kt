@@ -1,7 +1,9 @@
 package nickrout.lenslauncher.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -50,10 +52,24 @@ class HomeSettingsScreenTest {
     @Test
     fun withoutPro_theMenuRowOpensPro() {
         screen(proLocked = true)
-        compose.onNodeWithText("Pro").assertExists()
+        compose.onAllNodesWithText("Pro").assertCountEquals(2)
         compose.onNodeWithText("Hold delay").assertDoesNotExist()
         compose.onNodeWithText("Hold for app menu").performClick()
         assertThat(locked).isEqualTo(ProFeature.LENS_APP_MENU)
+    }
+
+    @Test
+    fun withoutPro_theWidgetsPageRowOpensPro() {
+        screen(proLocked = true)
+        compose.onNodeWithText("Widgets page").performClick()
+        assertThat(locked).isEqualTo(ProFeature.WIDGETS)
+    }
+
+    @Test
+    fun withPro_theWidgetsPageTurnsOn() {
+        screen(proLocked = false)
+        compose.onNodeWithText("Widgets page").performClick()
+        assertThat(settings.widgetsPage).isTrue()
     }
 
     @Test

@@ -1,12 +1,15 @@
 package nickrout.lenslauncher.ui
 
 import android.app.ActivityOptions
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
@@ -25,13 +28,30 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.launcher.HomeRole
+import nickrout.lenslauncher.data.widgets.HomeWidget
+import nickrout.lenslauncher.data.widgets.WidgetLayout
 import nickrout.lenslauncher.home.HomeEvent
 import nickrout.lenslauncher.home.HomeMenuActions
 import nickrout.lenslauncher.home.HomeScreen
 import nickrout.lenslauncher.home.HomeViewModel
+import nickrout.lenslauncher.home.HomeWidgetActions
 import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.theme.LensTheme
+import nickrout.lenslauncher.widgets.HostedWidget
+import nickrout.lenslauncher.widgets.SpanLimits
+import nickrout.lenslauncher.widgets.WidgetHost
+import nickrout.lenslauncher.widgets.WidgetPreviewSize
+import nickrout.lenslauncher.widgets.defaultSpans
+import nickrout.lenslauncher.widgets.limits
+import nickrout.lenslauncher.widgets.sizeRules
+
+private const val KEY_ADDING = "adding_widget"
+private const val KEY_REPLACING = "replacing_widget"
+private const val REQUEST_CONFIGURE_WIDGET = 1
+
+/** The widgets page's side padding, which the grid's columns share the rest of the width beside. */
+private const val WIDGET_SIDE_DP = 16
 
 /** The home screen. Its class name is kept from 3.x so the default-home choice survives upgrades. */
 @AndroidEntryPoint
@@ -40,10 +60,24 @@ class HomeActivity : ComponentActivity() {
     private val viewModel: HomeViewModel by viewModels()
 
     @Inject lateinit var homeRole: HomeRole
+
+    @Inject lateinit var widgetHost: WidgetHost
     private var resetKey by mutableIntStateOf(0)
+
+    /** A widget being added: its new ID, and the ID of a lost widget it replaces, if any. */
+    private var adding: Int? = null
+    private var replacing: Int? = null
+
+    private val bindWidget = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) configureWidget() else cancelWidget()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        savedInstanceState?.let { state ->
+            adding = state.getInt(KEY_ADDING, -1).takeIf { it >= 0 }
+            replacing = state.getInt(KEY_REPLACING, -1).takeIf { it >= 0 }
+        }
         // Light icons suit most wallpapers; a light background color switches them to dark below.
         drawEdgeToEdge(lightSystemBars = false)
         // Back does nothing on a home screen, but leaves the lens when it is being tried out from Settings.
@@ -58,7 +92,13 @@ class HomeActivity : ComponentActivity() {
                 LaunchedEffect(background) {
                     setLightSystemBars(background != null && background.luminance() > 0.5f)
                 }
-                HomeScreen(state = state, onLaunch = ::launch, resetKey = resetKey, menu = menuActions)
+                HomeScreen(
+                    state = state,
+                    onLaunch = ::launch,
+                    resetKey = resetKey,
+                    menu = menuActions,
+                    widgetActions = widgetActions,
+                )
             }
         }
 
@@ -72,6 +112,22 @@ class HomeActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        widgetHost.startListening()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        widgetHost.stopListening()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        adding?.let { outState.putInt(KEY_ADDING, it) }
+        replacing?.let { outState.putInt(KEY_REPLACING, it) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -89,6 +145,95 @@ class HomeActivity : ComponentActivity() {
             onCustomize = viewModel::customize,
             previewIcon = viewModel::previewIcon,
         )
+    }
+
+    private val widgetActions by lazy {
+        HomeWidgetActions(
+            limits = { widget, columnPx, rowPx ->
+                val current = widget.colSpan to widget.rowSpan
+                widgetHost.info(widget.id)?.sizeRules()?.limits(columnPx, rowPx, current)
+                    ?: SpanLimits(widget.colSpan, widget.colSpan, widget.rowSpan, widget.rowSpan)
+            },
+            onResize = viewModel::resizeWidget,
+            onReorder = viewModel::reorderWidgets,
+            onRemove = { id ->
+                widgetHost.delete(id)
+                viewModel.removeWidget(id)
+            },
+            loadChoices = { widgetHost.choices(previewPx()) },
+            onPick = { addWidget(it.info) },
+            content = { widget, size ->
+                HostedWidget(widgetHost, widget, size, onAddAgain = { lost ->
+                    lifecycleScope.launch {
+                        val choice = widgetHost.choiceFor(lost, previewPx())
+                        if (choice == null) {
+                            Toast.makeText(this@HomeActivity, R.string.widget_not_available, Toast.LENGTH_SHORT).show()
+                        } else {
+                            addWidget(choice.info, replacing = lost.id)
+                        }
+                    }
+                })
+            },
+        )
+    }
+
+    private fun previewPx() = (WidgetPreviewSize.value * resources.displayMetrics.density).roundToInt()
+
+    /** Adds [info]'s widget: binds it (asking first if Lens can't yet), then sets it up if it needs that. */
+    private fun addWidget(info: AppWidgetProviderInfo, replacing: Int? = null) {
+        val id = widgetHost.allocate()
+        adding = id
+        this.replacing = replacing
+        if (widgetHost.bind(id, info)) {
+            configureWidget()
+        } else {
+            bindWidget.launch(
+                Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile),
+            )
+        }
+    }
+
+    private fun configureWidget() {
+        val id = adding ?: return
+        val info = widgetHost.info(id) ?: return cancelWidget()
+        when {
+            !widgetHost.needsConfiguring(info) -> commitWidget()
+            !widgetHost.startConfiguring(this, id, REQUEST_CONFIGURE_WIDGET) -> cancelWidget()
+        }
+    }
+
+    @Deprecated("The widget host starts set-up activities for a result only through this.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != REQUEST_CONFIGURE_WIDGET) {
+            @Suppress("DEPRECATION")
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        if (resultCode == RESULT_OK) commitWidget() else cancelWidget()
+    }
+
+    private fun commitWidget() {
+        val id = adding ?: return
+        val info = widgetHost.info(id) ?: return cancelWidget()
+        val density = resources.displayMetrics.density
+        val columnPx = ((resources.displayMetrics.widthPixels - 2 * WIDGET_SIDE_DP * density) / WidgetLayout.COLUMNS)
+            .roundToInt()
+        val rowPx = (WidgetLayout.ROW_HEIGHT_DP * density).roundToInt()
+        val (cols, rows) = info.sizeRules().defaultSpans(columnPx, rowPx)
+        viewModel.addWidget(HomeWidget(id, cols, rows, info.provider, widgetHost.userSerial(info)), replacing)
+        replacing?.let(widgetHost::delete)
+        adding = null
+        replacing = null
+    }
+
+    private fun cancelWidget() {
+        adding?.let(widgetHost::delete)
+        if (adding != null) Toast.makeText(this, R.string.widget_add_failed, Toast.LENGTH_SHORT).show()
+        adding = null
+        replacing = null
     }
 
     private fun launch(item: LensItem, bounds: Rect) {

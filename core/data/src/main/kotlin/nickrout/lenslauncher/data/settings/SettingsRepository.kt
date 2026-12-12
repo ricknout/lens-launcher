@@ -57,6 +57,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             themeMode = enumOrDefault(this[Keys.THEME], defaults.themeMode),
             lensAppMenu = this[Keys.LENS_APP_MENU] ?: defaults.lensAppMenu,
             holdDelayMs = this[Keys.HOLD_DELAY] ?: defaults.holdDelayMs,
+            widgetsPage = this[Keys.WIDGETS_PAGE] ?: defaults.widgetsPage,
         ).normalized()
     }
 
@@ -79,6 +80,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         this[Keys.THEME] = s.themeMode.name
         this[Keys.LENS_APP_MENU] = s.lensAppMenu
         this[Keys.HOLD_DELAY] = s.holdDelayMs
+        this[Keys.WIDGETS_PAGE] = s.widgetsPage
     }
 
     private fun <T : Any> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {
@@ -107,5 +109,6 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val THEME = stringPreferencesKey("theme_mode")
         val LENS_APP_MENU = booleanPreferencesKey("lens_app_menu")
         val HOLD_DELAY = intPreferencesKey("hold_delay_ms")
+        val WIDGETS_PAGE = booleanPreferencesKey("widgets_page")
     }
 }

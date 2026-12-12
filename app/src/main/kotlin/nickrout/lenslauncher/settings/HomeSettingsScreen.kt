@@ -16,8 +16,8 @@ import nickrout.lenslauncher.settings.pro.ProChip
 import nickrout.lenslauncher.settings.pro.ProFeature
 
 /**
- * Settings → Home: how the home screen behaves beyond the lens itself. For now, the app menu on the lens, a Pro
- * feature: without Pro its row carries a Pro chip and opens the Pro sheet ([onLocked]).
+ * Settings → Home: how the home screen behaves beyond the lens itself: the widgets page and the app menu on the lens,
+ * both Pro features. Without Pro each row carries a Pro chip and opens the Pro sheet ([onLocked]).
  */
 @Composable
 fun HomeSettingsScreen(
@@ -27,22 +27,26 @@ fun HomeSettingsScreen(
     onLocked: (ProFeature) -> Unit,
     onBack: () -> Unit,
 ) {
-    val title = stringResource(R.string.setting_lens_menu)
-    val summary = stringResource(R.string.setting_lens_menu_summary)
     SettingsScaffold(title = stringResource(R.string.category_home), onBack = onBack) {
+        item(key = "widgets-page") {
+            ProSwitch(
+                title = stringResource(R.string.setting_widgets_page),
+                summary = stringResource(R.string.setting_widgets_page_summary),
+                checked = settings.widgetsPage,
+                locked = proLocked,
+                onCheckedChange = { v -> onUpdate { it.copy(widgetsPage = v) } },
+                onLocked = { onLocked(ProFeature.WIDGETS) },
+            )
+        }
         item(key = "lens-menu") {
-            if (proLocked) {
-                SettingRow(
-                    title = title,
-                    summary = { Text(summary) },
-                    trailing = { ProChip() },
-                    modifier = Modifier.clickable { onLocked(ProFeature.LENS_APP_MENU) },
-                )
-            } else {
-                SwitchItem(title, settings.lensAppMenu, { v ->
-                    onUpdate { it.copy(lensAppMenu = v) }
-                }, summary = summary)
-            }
+            ProSwitch(
+                title = stringResource(R.string.setting_lens_menu),
+                summary = stringResource(R.string.setting_lens_menu_summary),
+                checked = settings.lensAppMenu,
+                locked = proLocked,
+                onCheckedChange = { v -> onUpdate { it.copy(lensAppMenu = v) } },
+                onLocked = { onLocked(ProFeature.LENS_APP_MENU) },
+            )
         }
         if (!proLocked && settings.lensAppMenu) {
             item(key = "hold-delay") {
@@ -57,6 +61,28 @@ fun HomeSettingsScreen(
                 )
             }
         }
+    }
+}
+
+/** A switch for a Pro feature, or while it's [locked], a row with a Pro chip that opens the Pro sheet. */
+@Composable
+private fun ProSwitch(
+    title: String,
+    summary: String,
+    checked: Boolean,
+    locked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    onLocked: () -> Unit,
+) {
+    if (locked) {
+        SettingRow(
+            title = title,
+            summary = { Text(summary) },
+            trailing = { ProChip() },
+            modifier = Modifier.clickable(onClick = onLocked),
+        )
+    } else {
+        SwitchItem(title, checked, onCheckedChange, summary = summary)
     }
 }
 
