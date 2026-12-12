@@ -493,8 +493,11 @@ fun WidgetPlaceholder(label: String, onClick: () -> Unit, modifier: Modifier = M
     }
 }
 
-/** The remove button: a 24dp symbol, as every close symbol in the app is, on a 40dp circle. */
-private val HandleSize = GridUnit * 5
+/**
+ * The remove button: a 24dp symbol, as every close symbol in the app is, on a circle as tall as the home
+ * indicator's pill.
+ */
+private val HandleSize = GridUnit * 4
 
 /**
  * How far in from the outline's bounding corner, on each axis, the rounded outline's stroke crosses the corner's
