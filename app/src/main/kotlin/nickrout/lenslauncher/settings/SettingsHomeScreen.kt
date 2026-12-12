@@ -36,14 +36,14 @@ fun SettingsHomeScreen(
     onSnoozeProPrompt: () -> Unit = {},
 ) {
     val proCategory = pro?.let {
-        val summary = if (it.state ==
-            ProState.PRO
-        ) {
-            R.string.category_pro_summary_owned
-        } else {
-            R.string.category_pro_summary
-        }
-        Category(ProRoute, R.string.category_pro, summary, R.drawable.ic_workspace_premium)
+        val owned = it.state == ProState.PRO
+        Category(
+            ProRoute,
+            R.string.category_pro,
+            if (owned) R.string.pro_unlocked else R.string.category_pro_summary,
+            R.drawable.ic_workspace_premium,
+            checked = owned,
+        )
     }
     val categories = listOfNotNull(
         Category(LensRoute, R.string.category_lens, R.string.category_lens_summary, icon = null),
@@ -92,6 +92,17 @@ fun SettingsHomeScreen(
                             LensGlyph()
                         }
                     },
+                    trailing = if (category.checked) {
+                        {
+                            Symbol(
+                                R.drawable.ic_check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     onClick = { onNavigate(category.route) },
                 )
             }
@@ -99,8 +110,17 @@ fun SettingsHomeScreen(
     }
 }
 
-/** A category row; [icon] is a Material Symbol drawable, or null for the Lens logo. */
-private data class Category(val route: Any, val title: Int, val summary: Int, val icon: Int?)
+/**
+ * A category row; [icon] is a Material Symbol drawable, or null for the Lens logo. [checked] ends the row with a
+ * check, as Pro does once it's unlocked.
+ */
+private data class Category(
+    val route: Any,
+    val title: Int,
+    val summary: Int,
+    val icon: Int?,
+    val checked: Boolean = false,
+)
 
 /** Invites making Lens Launcher the home app: plain text and the page's one filled button. */
 @Composable

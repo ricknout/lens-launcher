@@ -4,10 +4,12 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -107,6 +109,32 @@ class ProScreensTest {
         themed { ProScreen(free.copy(state = ProState.PRO), onPurchase = {}, onRestore = {}, onBack = {}) }
         compose.onNodeWithText("Unlock Pro for $4.99").assertDoesNotExist()
         compose.onNodeWithText("Restore purchase").assertDoesNotExist()
+    }
+
+    @Test
+    fun pro_owned_showsUnlocked() {
+        themed { ProScreen(free.copy(state = ProState.PRO), {}, {}, {}) }
+        compose.onNodeWithContentDescription("Unlocked").assertExists()
+    }
+
+    @Test
+    fun pro_free_hasNoUnlockedCheck() {
+        themed { ProScreen(free, {}, {}, {}) }
+        compose.onNodeWithContentDescription("Unlocked").assertDoesNotExist()
+    }
+
+    @Test
+    fun home_proOwned_saysUnlocked() {
+        home(isDefaultHome = true, pro = free.copy(state = ProState.PRO))
+        scrollTo("Unlocked")
+        compose.onNodeWithText("Unlocked").assertIsDisplayed()
+    }
+
+    @Test
+    fun screenshot_home_proOwned() {
+        home(isDefaultHome = true, pro = free.copy(state = ProState.PRO))
+        scrollTo("Unlocked")
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_home_pro_owned.png")
     }
 
     @Test

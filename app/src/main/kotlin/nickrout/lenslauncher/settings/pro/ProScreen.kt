@@ -3,9 +3,13 @@ package nickrout.lenslauncher.settings.pro
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -13,7 +17,10 @@ import androidx.core.view.WindowCompat
 import kotlinx.coroutines.flow.Flow
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.pro.ProEvent
+import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.SettingsScaffold
+import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.theme.InverseLensTheme
 
 /** Settings → Pro: what Pro unlocks and how to buy it, or a thank-you once it's owned. */
@@ -28,9 +35,21 @@ fun ProScreen(
     val message = rememberProMessage(events)
     InverseLensTheme {
         SystemBarsFollowBackground()
-        SettingsScaffold(title = stringResource(R.string.pro_title), onBack = onBack) {
+        SettingsScaffold(
+            title = stringResource(R.string.pro_title),
+            onBack = onBack,
+            actions = { if (ui.state == ProState.PRO) UnlockedCheck() },
+        ) {
             proItems(ui, message, onPurchase, onRestore)
         }
+    }
+}
+
+/** Pro's owned mark in the top bar: a check where an action button would sit, but not one to tap. */
+@Composable
+private fun UnlockedCheck() {
+    Box(Modifier.size(GridUnit * 6), contentAlignment = Alignment.Center) {
+        Symbol(R.drawable.ic_check, contentDescription = stringResource(R.string.pro_unlocked))
     }
 }
 

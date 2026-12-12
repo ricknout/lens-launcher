@@ -31,7 +31,7 @@
     <string name="category_about_summary">Version, credits, licenses</string>
     <string name="category_pro">Pro</string>
     <string name="category_pro_summary">Widgets, app order, locked apps</string>
-    <string name="category_pro_summary_owned">Unlocked. Thank you for your support</string>
+    <string name="pro_unlocked">Unlocked</string>
     <string name="pro_chip">Pro</string>
     <string name="pro_title">Pro</string>
     <string name="pro_intro">Lens Launcher Pro is a one-time purchase. It unlocks everything below on every device signed in to your Google account, and funds Lens Launcher\'s development. Everything that\'s free stays free.</string>
