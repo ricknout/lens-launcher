@@ -34,7 +34,7 @@
     <string name="pro_unlocked">Unlocked</string>
     <string name="pro_chip">Pro</string>
     <string name="pro_title">Pro</string>
-    <string name="pro_intro">Lens Launcher Pro is a one-time purchase. It unlocks everything below on every device signed in to your Google account, and funds Lens Launcher\'s development. Everything that\'s free stays free.</string>
+    <string name="pro_intro">Lens Launcher Pro is a one-time purchase. It unlocks everything below on every device signed in to your Google account, and funds Lens Launcher\'s development.</string>
     <string name="pro_intro_owned">Thank you for supporting Lens Launcher. Everything below is unlocked on every device signed in to your Google account.</string>
     <string name="pro_unlock">Unlock Pro</string>
     <string name="pro_unlock_price">Unlock Pro for %1$s</string>

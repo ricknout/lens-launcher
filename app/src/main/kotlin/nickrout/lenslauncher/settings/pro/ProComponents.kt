@@ -48,9 +48,9 @@ fun ProChip(modifier: Modifier = Modifier) {
 }
 
 /**
- * The Pro pitch, shared by the Pro screen and the Pro sheet: an intro, every [ProFeature] (with [first] leading, when
- * a locked feature opened it), then the purchase actions and the latest [message]. Once Pro is owned it thanks the
- * user instead and offers nothing to buy.
+ * The Pro pitch, shared by the Pro screen and the Pro sheet: an intro, the purchase actions and the latest [message],
+ * then every [ProFeature] (with [first] leading, when a locked feature opened it). The actions come first so they're
+ * in view without scrolling. Once Pro is owned it thanks the user instead and offers nothing to buy.
  */
 fun LazyListScope.proItems(
     ui: ProUiState,
@@ -68,6 +68,11 @@ fun LazyListScope.proItems(
             modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit),
         )
     }
+    if (!owned) {
+        item(key = "pro-actions") {
+            ProActions(ui, message, onPurchase, onRestore, onNotNow)
+        }
+    }
     val features = listOfNotNull(first) + ProFeature.entries.filter { it != first }
     features.forEach { feature ->
         item(key = "pro-${feature.name}") {
@@ -76,11 +81,6 @@ fun LazyListScope.proItems(
                 summary = { Text(stringResource(feature.summary)) },
                 leading = { Symbol(feature.icon, contentDescription = null) },
             )
-        }
-    }
-    if (!owned) {
-        item(key = "pro-actions") {
-            ProActions(ui, message, onPurchase, onRestore, onNotNow)
         }
     }
 }
@@ -96,7 +96,8 @@ private fun ProActions(
     val colors = MaterialTheme.colorScheme
     Column(
         verticalArrangement = Arrangement.spacedBy(GridUnit * 2),
-        modifier = Modifier.fillMaxWidth().padding(top = GridUnit * 3),
+        // With the rows' own padding, the features start a group's gap below.
+        modifier = Modifier.fillMaxWidth().padding(top = GridUnit * 2, bottom = GridUnit * 3),
     ) {
         val note = when {
             ui.state == ProState.PENDING -> R.string.pro_pending

@@ -99,8 +99,7 @@ class ProScreensTest {
     fun pro_buysAtThePrice() {
         var bought = false
         themed { ProScreen(free, onPurchase = { bought = true }, onRestore = {}, onBack = {}) }
-        scrollTo("Unlock Pro for $4.99")
-        compose.onNodeWithText("Unlock Pro for $4.99").performClick()
+        compose.onNodeWithText("Unlock Pro for $4.99").assertIsDisplayed().performClick()
         assertThat(bought).isTrue()
     }
 
@@ -140,7 +139,6 @@ class ProScreensTest {
     @Test
     fun pro_withoutPlay_explainsInsteadOfOfferingToBuy() {
         themed { ProScreen(free.copy(purchasable = false, price = null), {}, {}, {}) }
-        scrollTo("Restore purchase")
         compose.onNodeWithText("Pro can't be bought on this device right now. It needs the Google Play Store.")
             .assertExists()
         compose.onNodeWithText("Restore purchase").assertExists()
@@ -175,7 +173,6 @@ class ProScreensTest {
     @Test
     fun screenshot_pro_pending() {
         themed { ProScreen(free.copy(state = ProState.PENDING), {}, {}, {}) }
-        scrollTo("Restore purchase")
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_pro_pending.png")
     }
 
