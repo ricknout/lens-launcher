@@ -207,7 +207,8 @@ private fun WidgetGrid(
     val currentOnResize by rememberUpdatedState(onResize)
     val currentOnReorder by rememberUpdatedState(onReorder)
     val currentOnAdd by rememberUpdatedState(onAdd)
-    val inset = with(density) { GridUnit.toPx() }
+    // From a widget's cell to the centerline of its outline's stroke, where the handles and remove button center.
+    val inset = with(density) { (GridUnit + StrokeWidth / 2).toPx() }
     val handleRadius = with(density) { HandleTouch.toPx() / 2 }
 
     Layout(
@@ -413,7 +414,7 @@ private fun EditFrame(onRemove: () -> Unit) {
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .offset(x = HandleSize / 2, y = -HandleSize / 2)
+                .offset(x = HandleSize / 2 - StrokeWidth / 2, y = -HandleSize / 2 + StrokeWidth / 2)
                 .size(HandleSize)
                 .background(OnWallpaper, CircleShape)
                 .clickable(onClickLabel = remove, role = Role.Button, onClick = onRemove),
@@ -425,10 +426,10 @@ private fun EditFrame(onRemove: () -> Unit) {
                 tint = OnWallpaperFill,
             )
         }
-        ResizeHandle(Modifier.align(Alignment.CenterStart).offset(x = -HandleTouch / 2))
-        ResizeHandle(Modifier.align(Alignment.CenterEnd).offset(x = HandleTouch / 2))
-        ResizeHandle(Modifier.align(Alignment.TopCenter).offset(y = -HandleTouch / 2))
-        ResizeHandle(Modifier.align(Alignment.BottomCenter).offset(y = HandleTouch / 2))
+        ResizeHandle(Modifier.align(Alignment.CenterStart).offset(x = -HandleTouch / 2 + StrokeWidth / 2))
+        ResizeHandle(Modifier.align(Alignment.CenterEnd).offset(x = HandleTouch / 2 - StrokeWidth / 2))
+        ResizeHandle(Modifier.align(Alignment.TopCenter).offset(y = -HandleTouch / 2 + StrokeWidth / 2))
+        ResizeHandle(Modifier.align(Alignment.BottomCenter).offset(y = HandleTouch / 2 - StrokeWidth / 2))
     }
 }
 
