@@ -48,9 +48,11 @@ private fun systemPalette(context: Context, dark: Boolean): LensPalette {
     }
 }
 
-/** The same tones of Lens pink, for Android 11 and below. */
-private val LightPalette = LensPalette(Color(0xFFFFFBFF), Color(0xFF400014), Color(0xFFB80049))
-private val DarkPalette = LensPalette(Color(0xFF201A1B), Color(0xFFFFD9DE), Color(0xFFFF8AA2))
+/**
+ * The same tones of Android's default blue (the system palette with no wallpaper colors), for Android 11 and below.
+ */
+private val LightPalette = LensPalette(Color(0xFFFCFCFF), Color(0xFF001E2C), Color(0xFF00668B))
+private val DarkPalette = LensPalette(Color(0xFF191C1E), Color(0xFFC1E8FF), Color(0xFF4BB6E8))
 
 @Composable
 fun isDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
@@ -99,7 +101,7 @@ fun LensPalette.toColorScheme(dark: Boolean): ColorScheme {
 
 /**
  * Like the system Settings app, colors always follow the system palette (wallpaper or chosen color style) on
- * Android 12+, falling back to Lens pink below that. [dynamicColor] exists only for deterministic tests.
+ * Android 12+, falling back to Android's default blue below that. [dynamicColor] exists only for deterministic tests.
  */
 @Composable
 fun LensTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = true, content: @Composable () -> Unit) {

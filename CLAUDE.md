@@ -32,8 +32,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 
 - **Three colors only**, from `LensPalette`: background, primary (very high contrast) and secondary (lower contrast,
   still readable). They come from the system's `system_accent1`/`system_neutral1` tones on Android 12+, with
-  Lens pink below that. Every Material color role maps onto these three, so use `MaterialTheme.colorScheme`
-  roles and never hard-code another color.
+  Android's default blue (its palette with no wallpaper colors) below that. Every Material color role maps onto
+  these three, so use `MaterialTheme.colorScheme` roles and never hard-code another color.
 - **Two text styles**: `TitleStyle` (Google Sans Flex semi-bold, 40/48sp, slightly expanded) for page titles,
   and `BodyStyle` (18/24sp) for everything else. Display and headline roles map to Title; every other role maps
   to Body. Roundness (`ROND`) is 0, so strokes end flat.
@@ -78,7 +78,7 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - In the settings back stack, only the top entry accepts touches (`TouchableWhen` in `SettingsApp.kt`), so taps
   can't land on a screen that's fading out.
 - GitHub strips `target="_blank"` from README links.
-- The Play and README screenshots come from `StoreScreenshots` (Robolectric, generic apps, the Lens brand palette),
+- The Play and README screenshots come from `StoreScreenshots` (Robolectric, generic apps, the fallback palette),
   written to `app/src/main/play/listings/en-US/graphics/`. Keep them to five per device, in the README's order.
   promote.yml uploads them with `publishReleaseListing`, which skips unchanged sets and, with no text files there,
   never touches the listing text. Don't add `title.txt` or descriptions there unless the listing should be managed

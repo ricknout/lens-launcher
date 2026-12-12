@@ -56,7 +56,7 @@ import org.robolectric.annotation.GraphicsMode
  * `verifyRoborazziDebug` fails a change that alters them without re-recording, and `publishReleaseListing`
  * (run by promote.yml on each release) uploads whichever sets changed.
  *
- * They show the real screens in the Lens brand palette, with generic apps on a wallpaper-like gradient, so they're
+ * They show the real screens in the fallback palette (Android's default blue), with generic apps on a wallpaper-like gradient, so they're
  * the same on every machine and show no other company's icons.
  */
 @RunWith(AndroidJUnit4::class)
@@ -138,11 +138,11 @@ abstract class StoreScreenshots(private val folder: String, private val homeIcon
     private companion object {
         const val LENS_TARGET = "Maps"
 
-        /** Stands in for a wallpaper: the dark Lens palette's background, lit with its pink from above. */
+        /** Stands in for a wallpaper: the dark Lens palette's background, lit with its blue from above. */
         val Wallpaper = Brush.verticalGradient(
-            0f to Color(0xFF5C1630),
-            0.45f to Color(0xFF2A1A1E),
-            1f to Color(0xFF120D0E),
+            0f to Color(0xFF0E4560),
+            0.45f to Color(0xFF172328),
+            1f to Color(0xFF0B0E10),
         )
     }
 }
