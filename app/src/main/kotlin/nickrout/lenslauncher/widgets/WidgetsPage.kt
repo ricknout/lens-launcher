@@ -53,11 +53,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.widgets.HomeWidget
 import nickrout.lenslauncher.data.widgets.WidgetCell
 import nickrout.lenslauncher.data.widgets.WidgetLayout
 import nickrout.lenslauncher.settings.components.GridUnit
+import nickrout.lenslauncher.settings.components.MenuCornerRadius
 import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.StrokeWidth
@@ -209,6 +211,7 @@ private fun WidgetGrid(
     val currentOnAdd by rememberUpdatedState(onAdd)
     val inset = with(density) { GridUnit.toPx() }
     val handleRadius = with(density) { HandleTouch.toPx() / 2 }
+    val cornerInset = with(density) { CornerInset.toPx() }
 
     Layout(
         content = {
@@ -260,7 +263,7 @@ private fun WidgetGrid(
                         return@awaitEachGesture
                     }
                     val rect = state.rect(editingId)
-                    val remove = Offset(rect.right - inset, rect.top + inset)
+                    val remove = Offset(rect.right - inset - cornerInset, rect.top + inset + cornerInset)
                     val edge = listOf(
                         Offset(rect.left + inset, rect.center.y) to Edge.LEFT,
                         Offset(rect.right - inset, rect.center.y) to Edge.RIGHT,
@@ -410,7 +413,7 @@ private fun EditFrame(onRemove: () -> Unit) {
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .offset(x = HandleSize / 2, y = -HandleSize / 2)
+                .offset(x = HandleSize / 2 - CornerInset, y = -HandleSize / 2 + CornerInset)
                 .size(HandleSize)
                 .background(OnWallpaper, CircleShape)
                 .clickable(onClickLabel = remove, role = Role.Button, onClick = onRemove),
@@ -489,6 +492,12 @@ fun WidgetPlaceholder(label: String, onClick: () -> Unit, modifier: Modifier = M
 }
 
 private val HandleSize = GridUnit * 4
+
+/**
+ * How far in from the outline's bounding corner, on each axis, the rounded outline's stroke crosses the corner's
+ * diagonal: where the remove button centers, so it sits on the border rather than beside its curve.
+ */
+private val CornerInset = StrokeWidth / 2 + (MenuCornerRadius - StrokeWidth / 2) * (1 - 1 / sqrt(2f))
 private val ResizeDotSize = GridUnit * 1.5f
 private val HandleIcon = GridUnit * 2.5f
 
