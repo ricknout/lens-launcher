@@ -131,9 +131,6 @@ val IconSize = 24.dp
 
 /** The corners of every menu: the Apps screen's, its sort menu and the lens's. Menus are the one rounded rectangle. */
 val MenuShape = RoundedCornerShape(GridUnit * 3)
-
-/** [MenuShape]'s corner radius, for drawing on its outline. */
-val MenuCornerRadius = GridUnit * 3
 private val IconGap = 16.dp
 
 /** A Material Symbol (Outlined, weight 400) from res/drawable, tinted with the current content color. */
