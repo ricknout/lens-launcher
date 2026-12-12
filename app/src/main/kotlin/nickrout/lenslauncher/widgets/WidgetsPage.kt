@@ -51,6 +51,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -342,7 +343,17 @@ private fun WidgetGrid(
                 }
             }
             if (editing != null || frameAlpha.value > 0f) {
-                Box(Modifier.layoutId(FRAME_ID).graphicsLayer { alpha = frameAlpha.value }.padding(GridUnit)) {
+                Box(
+                    Modifier
+                        .layoutId(FRAME_ID)
+                        .graphicsLayer {
+                            alpha = frameAlpha.value
+                            // Fading through an offscreen buffer would clip the handles and remove button, which
+                            // reach past the frame's bounds, until the fade ends.
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
+                        .padding(GridUnit),
+                ) {
                     EditFrame(onRemove = { currentEditing?.let(onRemove) })
                 }
             }
