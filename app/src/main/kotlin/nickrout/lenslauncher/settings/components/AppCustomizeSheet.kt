@@ -66,7 +66,7 @@ fun AppCustomizeSheet(
     val scope = rememberCoroutineScope()
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
     LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        AppCustomizeContent(entry, onSave, previewIcon, onDone = close)
+        AppCustomizeContent(entry, onSave, previewIcon, onDone = close, Modifier.padding(sheetContentPadding()))
     }
 }
 

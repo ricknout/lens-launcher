@@ -36,6 +36,7 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.LensBottomSheet
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.settings.components.sheetContentPadding
 
 /** The size of each widget's preview in the picker. */
 val WidgetPreviewSize = GridUnit * 12
@@ -64,7 +65,7 @@ fun WidgetPickerSheet(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Un
 @Composable
 fun WidgetPickerList(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LazyColumn(modifier, contentPadding = PaddingValues(bottom = GridUnit * 2)) {
+    LazyColumn(modifier, contentPadding = sheetContentPadding(bottom = GridUnit * 2)) {
         item(key = "title") {
             Text(
                 stringResource(R.string.widgets_title),

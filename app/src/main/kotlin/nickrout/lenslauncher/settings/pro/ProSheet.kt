@@ -29,6 +29,7 @@ import nickrout.lenslauncher.settings.components.LensBottomSheet
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SymbolButton
+import nickrout.lenslauncher.settings.components.sheetContentPadding
 import nickrout.lenslauncher.theme.InverseLensTheme
 
 /**
@@ -68,7 +69,7 @@ fun ProSheetContent(
     events: Flow<ProEvent> = NoProEvents,
 ) {
     val message = rememberProMessage(events)
-    LazyColumn(modifier, contentPadding = PaddingValues(bottom = GridUnit * 3)) {
+    LazyColumn(modifier, contentPadding = sheetContentPadding(bottom = GridUnit * 3)) {
         item(key = "title") {
             // The close button's own padding is taken out of the margin, so its symbol lands on it.
             Row(

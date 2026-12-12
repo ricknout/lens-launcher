@@ -79,7 +79,7 @@ fun IconPackList(
     val colors = MaterialTheme.colorScheme
     // A pack that has been uninstalled leaves the system icons showing, so that's what reads as selected.
     val effective = selected?.takeIf { packs == null || packs.any { it.packageName == selected } }
-    LazyColumn(modifier.selectableGroup(), contentPadding = PaddingValues(bottom = GridUnit * 2)) {
+    LazyColumn(modifier.selectableGroup(), contentPadding = sheetContentPadding(bottom = GridUnit * 2)) {
         item(key = "title") {
             Text(
                 stringResource(R.string.setting_icon_pack),
