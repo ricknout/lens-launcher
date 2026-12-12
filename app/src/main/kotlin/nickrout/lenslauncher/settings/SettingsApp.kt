@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.settings
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -7,6 +8,9 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -19,6 +23,10 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.settings.pro.ProScreen
+import nickrout.lenslauncher.settings.pro.ProSheet
+import nickrout.lenslauncher.settings.pro.ProViewModel
 
 private const val CROSSFADE_MS = 700
 
@@ -36,14 +44,22 @@ fun SettingsApp(
     onShowApps: () -> Unit,
     onExit: () -> Unit,
     startRoute: NavKey = SettingsHomeRoute,
+    proViewModel: ProViewModel? = null,
 ) {
     val backStack = rememberNavBackStack(startRoute)
+    // Null when Pro isn't offered (release builds before it's on sale), so nothing mentions it.
+    val pro = proViewModel?.takeIf { it.offered }
+    val proState = pro?.uiState?.collectAsStateWithLifecycle()?.value
+    val activity = LocalActivity.current
+    val purchase: () -> Unit = { activity?.let { pro?.purchase(it) } }
+    var proSheet by rememberSaveable { mutableStateOf(false) }
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val isDefaultHome by settingsViewModel.isDefaultHome.collectAsStateWithLifecycle()
     val iconPacks by settingsViewModel.iconPacks.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         settingsViewModel.refreshDefaultHome()
         settingsViewModel.refreshIconPacks()
+        pro?.refresh()
         onPauseOrDispose {}
     }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else onExit() }
@@ -74,6 +90,9 @@ fun SettingsApp(
                         onSetDefaultHome = onSetDefaultHome,
                         onShowApps = onShowApps,
                         onNavigate = { backStack.add(it as NavKey) },
+                        pro = proState,
+                        onShowPro = { proSheet = true },
+                        onSnoozeProPrompt = { pro?.snoozePrompt() },
                     )
                 }
             }
@@ -122,12 +141,27 @@ fun SettingsApp(
             }
             entry<AboutRoute> { key ->
                 Screen(key) {
-                    AboutScreen(onLicenses = { backStack.add(LicensesRoute) }, onBack = back)
+                    AboutScreen(
+                        onLicenses = { backStack.add(LicensesRoute) },
+                        onBack = back,
+                        debugPro = pro?.debug?.let { proState?.state == ProState.PRO },
+                        onDebugProChange = { pro?.debug?.setPro(it) },
+                    )
+                }
+            }
+            entry<ProRoute> { key ->
+                Screen(key) {
+                    if (pro != null && proState != null) {
+                        ProScreen(proState, purchase, pro::restore, back, events = pro.events)
+                    }
                 }
             }
             entry<LicensesRoute> { key -> Screen(key) { LicensesScreen(onBack = back) } }
         },
     )
+    if (proSheet && pro != null && proState != null) {
+        ProSheet(proState, purchase, pro::restore, onDismiss = { proSheet = false }, events = pro.events)
+    }
 }
 
 /** Shows [content], swallowing every touch on it unless [enabled]. */

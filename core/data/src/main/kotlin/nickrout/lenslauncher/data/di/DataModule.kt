@@ -34,6 +34,7 @@ import nickrout.lenslauncher.data.launcher.AndroidAppLauncher
 import nickrout.lenslauncher.data.launcher.AndroidHomeRole
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.HomeRole
+import nickrout.lenslauncher.data.pro.ProStore
 import nickrout.lenslauncher.data.settings.DataStoreSettingsRepository
 import nickrout.lenslauncher.data.settings.SettingsRepository
 
@@ -85,6 +86,10 @@ object DataModule {
     @Provides @Singleton
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
+
+    @Provides @Singleton @ProStore
+    fun proDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("pro") }
 
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): LensDatabase =

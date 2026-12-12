@@ -15,12 +15,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.settings.components.SymbolButton
+import nickrout.lenslauncher.settings.pro.ProPrompt
+import nickrout.lenslauncher.settings.pro.ProUiState
 
 @Composable
 fun SettingsHomeScreen(
@@ -28,8 +31,21 @@ fun SettingsHomeScreen(
     onSetDefaultHome: () -> Unit,
     onShowApps: () -> Unit,
     onNavigate: (Any) -> Unit,
+    pro: ProUiState? = null,
+    onShowPro: () -> Unit = {},
+    onSnoozeProPrompt: () -> Unit = {},
 ) {
-    val categories = listOf(
+    val proCategory = pro?.let {
+        val summary = if (it.state ==
+            ProState.PRO
+        ) {
+            R.string.category_pro_summary_owned
+        } else {
+            R.string.category_pro_summary
+        }
+        Category(ProRoute, R.string.category_pro, summary, R.drawable.ic_workspace_premium)
+    }
+    val categories = listOfNotNull(
         Category(LensRoute, R.string.category_lens, R.string.category_lens_summary, icon = null),
         Category(AppsRoute, R.string.category_apps, R.string.category_apps_summary, R.drawable.ic_apps),
         Category(
@@ -44,6 +60,7 @@ fun SettingsHomeScreen(
             R.string.category_feedback_summary,
             R.drawable.ic_vibration,
         ),
+        proCategory,
         Category(AboutRoute, R.string.category_about, R.string.category_about_summary, R.drawable.ic_info),
     )
     SettingsScaffold(
@@ -54,6 +71,11 @@ fun SettingsHomeScreen(
         if (!isDefaultHome) {
             item(key = "default-home") {
                 DefaultHomePrompt(onSetDefaultHome)
+            }
+        } else if (pro != null && pro.state == ProState.FREE && !pro.promptSnoozed) {
+            // Only once Lens is the home app, so the two prompts never stack.
+            item(key = "pro-prompt") {
+                ProPrompt(onShowPro = onShowPro, onNotNow = onSnoozeProPrompt)
             }
         }
         categories.forEach { category ->

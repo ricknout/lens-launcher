@@ -28,6 +28,9 @@ android {
         versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 100
         versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "4.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Whether release builds sell Lens Launcher Pro. Until it's on, they don't mention Pro at all; debug builds
+        // always show it, unlocked from a switch in About.
+        buildConfigField("boolean", "PRO_FOR_SALE", "false")
     }
 
     // Upload key supplied by CI (or a local env) for Play App Signing; release builds stay unsigned without it.
@@ -136,6 +139,8 @@ aboutLibraries {
 
 dependencies {
     implementation(project(":core:data"))
+    implementation(project(":core:billing"))
+    implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -160,7 +165,6 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    testImplementation(libs.androidx.datastore.preferences)
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.turbine)

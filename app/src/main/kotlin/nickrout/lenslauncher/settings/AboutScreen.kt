@@ -27,6 +27,7 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingsScaffold
+import nickrout.lenslauncher.settings.components.SwitchItem
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.settings.components.SymbolButton
 
@@ -36,7 +37,12 @@ private const val SOURCE_URL = "https://github.com/ricknout/lens-launcher"
 private const val PLAY_URL = "https://play.google.com/store/apps/details?id=nickrout.lenslauncher"
 
 @Composable
-fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
+fun AboutScreen(
+    onLicenses: () -> Unit,
+    onBack: () -> Unit,
+    debugPro: Boolean? = null,
+    onDebugProChange: (Boolean) -> Unit = {},
+) {
     val uriHandler = LocalUriHandler.current
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -100,6 +106,16 @@ fun AboutScreen(onLicenses: () -> Unit, onBack: () -> Unit) {
                         null
                     },
                     onClick = action,
+                )
+            }
+        }
+        if (debugPro != null) {
+            item(key = "debug-pro") {
+                SwitchItem(
+                    title = stringResource(R.string.debug_pro),
+                    summary = stringResource(R.string.debug_pro_summary),
+                    checked = debugPro,
+                    onCheckedChange = onDebugProChange,
                 )
             }
         }

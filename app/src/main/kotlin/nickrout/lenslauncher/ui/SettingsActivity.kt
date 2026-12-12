@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import nickrout.lenslauncher.settings.SettingsApp
 import nickrout.lenslauncher.settings.SettingsViewModel
+import nickrout.lenslauncher.settings.pro.ProViewModel
 import nickrout.lenslauncher.theme.LensTheme
 
 /** Settings. Its class name is kept from 3.x so existing app-drawer shortcuts keep working. */
@@ -24,6 +25,7 @@ import nickrout.lenslauncher.theme.LensTheme
 class SettingsActivity : ComponentActivity() {
 
     private val viewModel: SettingsViewModel by viewModels()
+    private val proViewModel: ProViewModel by viewModels()
 
     // The role request dialog only appears when started for a result: it needs to know the calling package.
     private val homeRoleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -52,6 +54,7 @@ class SettingsActivity : ComponentActivity() {
                     onSetDefaultHome = ::requestDefaultHome,
                     onShowApps = ::showApps,
                     onExit = ::finish,
+                    proViewModel = proViewModel,
                 )
             }
         }

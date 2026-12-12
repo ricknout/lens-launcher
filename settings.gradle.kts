@@ -23,5 +23,6 @@ rootProject.name = "Lens Launcher"
 
 include(":core:lens")
 include(":core:data")
+include(":core:billing")
 include(":app")
 include(":baselineprofile")

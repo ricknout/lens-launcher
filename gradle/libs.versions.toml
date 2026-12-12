@@ -31,6 +31,7 @@ roborazzi = "1.81.0"
 spotless = "8.12.0"
 ktlint = "1.8.0"
 playPublisher = "4.1.2"
+billing = "9.2.1"
 baselineprofile = "1.5.0"
 benchmark = "1.5.0"
 
@@ -63,6 +64,7 @@ androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifec
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "serialization" }
+billing-ktx = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
 aboutlibraries-compose-m3 = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "aboutlibraries" }
 junit = { module = "junit:junit", version.ref = "junit" }
 truth = { module = "com.google.truth:truth", version.ref = "truth" }
