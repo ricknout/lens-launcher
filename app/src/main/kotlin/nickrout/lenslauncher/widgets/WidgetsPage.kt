@@ -405,10 +405,13 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.mov
     preview.order = null
 }
 
-/** The outline, remove button and resize handle on the widget being edited. */
+/** The outline, remove button and four resize handles on the widget being edited. */
 @Composable
 private fun EditFrame(onRemove: () -> Unit) {
-    Box(Modifier.fillMaxSize().border(StrokeWidth, OnWallpaper, MenuShape)) {
+    Box(Modifier.fillMaxSize()) {
+        // Drawn first, beneath the remove button: a border modifier on this box would draw over its children, and
+        // the outline's corner runs right through the button.
+        Box(Modifier.matchParentSize().border(StrokeWidth, OnWallpaper, MenuShape))
         val remove = stringResource(R.string.widget_remove)
         Box(
             Modifier
@@ -423,7 +426,6 @@ private fun EditFrame(onRemove: () -> Unit) {
                 R.drawable.ic_close,
                 contentDescription = remove,
                 tint = OnWallpaperFill,
-                modifier = Modifier.size(HandleIcon),
             )
         }
         ResizeHandle(Modifier.align(Alignment.CenterStart).offset(x = -HandleTouch / 2))
@@ -491,7 +493,8 @@ fun WidgetPlaceholder(label: String, onClick: () -> Unit, modifier: Modifier = M
     }
 }
 
-private val HandleSize = GridUnit * 4
+/** The remove button: a 24dp symbol, as every close symbol in the app is, on a 40dp circle. */
+private val HandleSize = GridUnit * 5
 
 /**
  * How far in from the outline's bounding corner, on each axis, the rounded outline's stroke crosses the corner's
@@ -499,7 +502,6 @@ private val HandleSize = GridUnit * 4
  */
 private val CornerInset = StrokeWidth / 2 + (MenuCornerRadius - StrokeWidth / 2) * (1 - 1 / sqrt(2f))
 private val ResizeDotSize = GridUnit * 1.5f
-private val HandleIcon = GridUnit * 2.5f
 
 /** Where a touch lands on a handle: 48dp across, around its center. */
 private val HandleTouch = GridUnit * 6
