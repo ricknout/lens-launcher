@@ -49,7 +49,7 @@ fun ProScreen(
 @Composable
 private fun UnlockedCheck() {
     Box(Modifier.size(GridUnit * 6), contentAlignment = Alignment.Center) {
-        Symbol(R.drawable.ic_check, contentDescription = stringResource(R.string.pro_unlocked))
+        Symbol(R.drawable.ic_check_circle, contentDescription = stringResource(R.string.pro_unlocked))
     }
 }
 

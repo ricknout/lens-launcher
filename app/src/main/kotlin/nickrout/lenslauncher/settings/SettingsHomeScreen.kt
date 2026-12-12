@@ -95,7 +95,7 @@ fun SettingsHomeScreen(
                     trailing = if (category.checked) {
                         {
                             Symbol(
-                                R.drawable.ic_check,
+                                R.drawable.ic_check_circle,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                             )
