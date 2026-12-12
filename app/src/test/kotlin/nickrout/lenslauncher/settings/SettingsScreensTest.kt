@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -16,17 +17,20 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
@@ -378,5 +382,53 @@ class SettingsScreensTest {
     fun screenshot_apps_custom() {
         customApps()
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_custom.png")
+    }
+
+    private fun menuApps(
+        onVisibleChange: (AppKey, Boolean) -> Unit = { _, _ -> },
+        onShortcut: (AppShortcut) -> Unit = {},
+        onAppInfo: (AppKey) -> Unit = {},
+    ) = themed {
+        AppsScreen(
+            state = AppsUiState(loading = false, apps = listOf(AppEntry(fakeApp(0, "Camera")))),
+            onQueryChange = {},
+            onVisibleChange = onVisibleChange,
+            onShowAll = {},
+            onSortTypeChange = {},
+            onAppInfo = onAppInfo,
+            onUninstall = {},
+            onBack = {},
+            loadShortcuts = { key -> listOf(AppShortcut(key, "selfie", "Take a selfie", icon = null)) },
+            onShortcut = onShortcut,
+        )
+    }
+
+    @Test
+    fun apps_longPress_opensTheMenuWithShortcuts() {
+        var started: AppShortcut? = null
+        menuApps(onShortcut = { started = it })
+        compose.onNodeWithText("Camera").performTouchInput { longClick() }
+        compose.onNodeWithText("App info").assertIsDisplayed()
+        compose.onNodeWithText("Take a selfie").performClick()
+        assertThat(started?.id).isEqualTo("selfie")
+        compose.onNodeWithText("App info").assertDoesNotExist()
+    }
+
+    @Test
+    fun apps_menu_hidesTheApp() {
+        var change: Pair<AppKey, Boolean>? = null
+        menuApps(onVisibleChange = { key, visible -> change = key to visible })
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Hide from home").performClick()
+        assertThat(change?.second).isFalse()
+    }
+
+    @Test
+    fun apps_tapOnRow_stillTogglesTheApp() {
+        var change: Pair<AppKey, Boolean>? = null
+        menuApps(onVisibleChange = { key, visible -> change = key to visible })
+        compose.onNodeWithText("Camera").performClick()
+        assertThat(change?.second).isFalse()
+        compose.onNodeWithText("App info").assertDoesNotExist()
     }
 }

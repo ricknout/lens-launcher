@@ -126,7 +126,7 @@ fun contentCenteringInset(): Dp {
 }
 
 private val RowPadding = 16.dp
-private val IconSize = 24.dp
+val IconSize = 24.dp
 private val IconGap = 16.dp
 
 /** A Material Symbol (Outlined, weight 400) from res/drawable, tinted with the current content color. */

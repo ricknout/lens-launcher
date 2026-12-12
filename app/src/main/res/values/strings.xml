@@ -88,6 +88,8 @@
     <string name="more_options">More options</string>
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
+    <string name="hide_from_home">Hide from home</string>
+    <string name="show_on_home">Show on home</string>
     <string name="work_profile">Work</string>
     <string name="sort_label_ascending">Name (A–Z)</string>
     <string name="sort_label_descending">Name (Z–A)</string>

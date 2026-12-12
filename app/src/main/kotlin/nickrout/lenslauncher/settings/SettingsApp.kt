@@ -125,6 +125,8 @@ fun SettingsApp(
                         onBack = back,
                         onOrderChange = appsViewModel::setOrder,
                         onLocked = showPro,
+                        loadShortcuts = appsViewModel::shortcuts,
+                        onShortcut = { appsViewModel.startShortcut(it) },
                     )
                 }
             }

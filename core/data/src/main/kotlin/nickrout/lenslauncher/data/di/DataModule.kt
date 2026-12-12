@@ -31,8 +31,10 @@ import nickrout.lenslauncher.data.db.LensDatabase
 import nickrout.lenslauncher.data.iconpack.AndroidIconPackRepository
 import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.AndroidAppLauncher
+import nickrout.lenslauncher.data.launcher.AndroidAppShortcuts
 import nickrout.lenslauncher.data.launcher.AndroidHomeRole
 import nickrout.lenslauncher.data.launcher.AppLauncher
+import nickrout.lenslauncher.data.launcher.AppShortcuts
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.pro.ProStore
 import nickrout.lenslauncher.data.settings.DataStoreSettingsRepository
@@ -54,6 +56,8 @@ annotation class DefaultDispatcher
 @InstallIn(SingletonComponent::class)
 abstract class DataBindings {
     @Binds abstract fun appSource(impl: LauncherAppsSource): AppSource
+
+    @Binds abstract fun appShortcuts(impl: AndroidAppShortcuts): AppShortcuts
 
     @Binds abstract fun appRepository(impl: DefaultAppRepository): AppRepository
 

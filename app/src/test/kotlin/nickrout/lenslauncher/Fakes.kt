@@ -19,6 +19,8 @@ import nickrout.lenslauncher.data.iconpack.IconPack
 import nickrout.lenslauncher.data.iconpack.IconPackInfo
 import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.AppLauncher
+import nickrout.lenslauncher.data.launcher.AppShortcut
+import nickrout.lenslauncher.data.launcher.AppShortcuts
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.pro.ProEvent
 import nickrout.lenslauncher.data.pro.ProRepository
@@ -134,4 +136,16 @@ class FakeIconPackRepository(var packs: List<IconPackInfo> = emptyList()) : Icon
 class FakeHomeRole(var isDefault: Boolean = false) : HomeRole {
     override fun isDefaultHome(): Boolean = isDefault
     override fun requestIntent(): Intent = Intent("fake.REQUEST_HOME")
+}
+
+/** Shortcuts set by tests, with those started recorded. */
+class FakeAppShortcuts(private val byApp: Map<AppKey, List<AppShortcut>> = emptyMap()) : AppShortcuts {
+    val started = mutableListOf<AppShortcut>()
+
+    override suspend fun shortcutsFor(app: AppKey): List<AppShortcut> = byApp[app].orEmpty()
+
+    override fun start(shortcut: AppShortcut, sourceBounds: Rect?, options: Bundle?): Boolean {
+        started += shortcut
+        return true
+    }
 }

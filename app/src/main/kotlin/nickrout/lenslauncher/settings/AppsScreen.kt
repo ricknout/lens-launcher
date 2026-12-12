@@ -6,6 +6,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -64,10 +64,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.apps.AppMenu
+import nickrout.lenslauncher.apps.AppMenuActions
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.settings.components.AppIcon
 import nickrout.lenslauncher.settings.components.GridUnit
@@ -107,7 +112,18 @@ fun AppsScreen(
     onBack: () -> Unit,
     onOrderChange: (List<AppKey>) -> Unit = {},
     onLocked: (ProFeature) -> Unit = {},
+    loadShortcuts: suspend (AppKey) -> List<AppShortcut> = { emptyList() },
+    onShortcut: (AppShortcut) -> Unit = {},
 ) {
+    val menuActions = remember(onAppInfo, onUninstall, onVisibleChange, loadShortcuts, onShortcut) {
+        AppMenuActions(
+            loadShortcuts = loadShortcuts,
+            onShortcut = onShortcut,
+            onAppInfo = onAppInfo,
+            onHiddenChange = { key, hidden -> onVisibleChange(key, !hidden) },
+            onUninstall = onUninstall,
+        )
+    }
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
@@ -212,8 +228,7 @@ fun AppsScreen(
                 AppRow(
                     entry = entry,
                     onVisibleChange = { onVisibleChange(entry.app.key, it) },
-                    onAppInfo = { onAppInfo(entry.app.key) },
-                    onUninstall = { onUninstall(entry.app.key) },
+                    menuActions = menuActions,
                     handle = handle,
                     dragging = dragging,
                 )
@@ -333,14 +348,15 @@ private fun SortChip(
 private fun AppRow(
     entry: AppEntry,
     onVisibleChange: (Boolean) -> Unit,
-    onAppInfo: () -> Unit,
-    onUninstall: () -> Unit,
+    menuActions: AppMenuActions,
     handle: (@Composable () -> Unit)? = null,
     dragging: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val visible = !entry.hidden
     val visibleLabel = stringResource(R.string.app_visible)
+    val haptics = LocalHapticFeedback.current
+    var menu by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
@@ -356,7 +372,17 @@ private fun AppRow(
                     Modifier
                 },
             )
-            .toggleable(value = visible, role = Role.Switch, onValueChange = onVisibleChange)
+            // A tap toggles the app, as the switch does; a long press opens its menu, as the three dots do.
+            .combinedClickable(
+                role = Role.Switch,
+                onLongClickLabel = stringResource(R.string.more_options),
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menu = true
+                },
+                onClick = { onVisibleChange(!visible) },
+            )
+            .semantics { toggleableState = ToggleableState(visible) }
             .heightIn(min = GridUnit * 9)
             .padding(
                 start = if (handle != null) TrailingButtonInset else PageMargin,
@@ -380,7 +406,12 @@ private fun AppRow(
             }
         }
         LensSwitch(visible, Modifier.semantics { contentDescription = visibleLabel })
-        AppMenu(onAppInfo, onUninstall)
+        Box {
+            CompositionLocalProvider(LocalContentColor provides colors.secondary) {
+                SymbolButton(R.drawable.ic_more_vert, stringResource(R.string.more_options), { menu = true })
+            }
+            AppMenu(entry.app.key, entry.hidden, expanded = menu, onDismiss = { menu = false }, actions = menuActions)
+        }
     }
 }
 
@@ -424,32 +455,5 @@ private fun DragHandle(
             },
     ) {
         Symbol(R.drawable.ic_drag_indicator, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-    }
-}
-
-@Composable
-private fun AppMenu(onAppInfo: () -> Unit, onUninstall: () -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
-    Box {
-        CompositionLocalProvider(LocalContentColor provides colors.secondary) {
-            SymbolButton(R.drawable.ic_more_vert, stringResource(R.string.more_options), { expanded = true })
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, containerColor = colors.background) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.app_info), color = colors.primary) },
-                onClick = {
-                    expanded = false
-                    onAppInfo()
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.uninstall), color = colors.primary) },
-                onClick = {
-                    expanded = false
-                    onUninstall()
-                },
-            )
-        }
     }
 }

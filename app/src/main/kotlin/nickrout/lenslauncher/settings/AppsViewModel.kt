@@ -14,6 +14,8 @@ import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.launcher.AppLauncher
+import nickrout.lenslauncher.data.launcher.AppShortcut
+import nickrout.lenslauncher.data.launcher.AppShortcuts
 import nickrout.lenslauncher.data.pro.ProRepository
 import nickrout.lenslauncher.data.pro.isPro
 import nickrout.lenslauncher.data.settings.SettingsRepository
@@ -40,6 +42,7 @@ class AppsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val appLauncher: AppLauncher,
     private val pro: ProRepository,
+    private val appShortcuts: AppShortcuts,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -97,6 +100,11 @@ class AppsViewModel @Inject constructor(
     fun setOrder(keys: List<AppKey>) {
         viewModelScope.launch { appRepository.setOrder(keys) }
     }
+
+    /** [key]'s shortcuts for its menu; none unless Lens is the home app. */
+    suspend fun shortcuts(key: AppKey): List<AppShortcut> = appShortcuts.shortcutsFor(key)
+
+    fun startShortcut(shortcut: AppShortcut) = appShortcuts.start(shortcut)
 
     fun openAppInfo(key: AppKey) = appLauncher.openAppInfo(key)
 
