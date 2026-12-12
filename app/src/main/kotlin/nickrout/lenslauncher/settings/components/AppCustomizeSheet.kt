@@ -64,17 +64,8 @@ fun AppCustomizeSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val colors = MaterialTheme.colorScheme
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        sheetMaxWidth = MaxContentWidth,
-        containerColor = colors.background,
-        contentColor = colors.primary,
-        tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondary) },
-    ) {
+    LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         AppCustomizeContent(entry, onSave, previewIcon, onDone = close)
     }
 }

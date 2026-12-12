@@ -51,22 +51,13 @@ fun IconPackSheet(
 ) {
     val sheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
-    val colors = MaterialTheme.colorScheme
     fun close(then: () -> Unit) {
         scope.launch { sheetState.hide() }.invokeOnCompletion {
             then()
             onDismiss()
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        sheetMaxWidth = MaxContentWidth,
-        containerColor = colors.background,
-        contentColor = colors.primary,
-        tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondary) },
-    ) {
+    LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         IconPackList(
             packs = packs,
             selected = selected,

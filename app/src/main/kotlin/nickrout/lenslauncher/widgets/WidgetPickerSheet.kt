@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.settings.components.GridUnit
+import nickrout.lenslauncher.settings.components.LensBottomSheet
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
 
@@ -48,16 +49,7 @@ val WidgetPreviewSize = GridUnit * 12
 fun WidgetPickerSheet(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Unit, onDismiss: () -> Unit) {
     val sheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
-    val colors = MaterialTheme.colorScheme
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        sheetMaxWidth = MaxContentWidth,
-        containerColor = colors.background,
-        contentColor = colors.primary,
-        tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondary) },
-    ) {
+    LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         WidgetPickerList(choices, onPick = { choice ->
             scope.launch { sheetState.hide() }.invokeOnCompletion {
                 onDismiss()

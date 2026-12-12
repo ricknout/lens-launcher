@@ -25,6 +25,7 @@ import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.pro.ProEvent
 import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.settings.components.GridUnit
+import nickrout.lenslauncher.settings.components.LensBottomSheet
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SymbolButton
@@ -49,16 +50,7 @@ fun ProSheet(
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
     LaunchedEffect(ui.state) { if (ui.state == ProState.PRO) close() }
     InverseLensTheme {
-        val colors = MaterialTheme.colorScheme
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = sheetState,
-            sheetMaxWidth = MaxContentWidth,
-            containerColor = colors.background,
-            contentColor = colors.primary,
-            tonalElevation = 0.dp,
-            dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondary) },
-        ) {
+        LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
             ProSheetContent(ui, onPurchase, onRestore, onClose = close, first = first, events = events)
         }
     }
