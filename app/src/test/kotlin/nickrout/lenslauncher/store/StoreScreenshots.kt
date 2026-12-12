@@ -56,8 +56,8 @@ import org.robolectric.annotation.GraphicsMode
  * `verifyRoborazziDebug` fails a change that alters them without re-recording, and `publishReleaseListing`
  * (run by promote.yml on each release) uploads whichever sets changed.
  *
- * They show the real screens in the fallback palette (Android's default blue), with generic apps on a wallpaper-like gradient, so they're
- * the same on every machine and show no other company's icons.
+ * They show the real screens in the fallback palette (Android's default blue), with generic apps on a wallpaper-like
+ * gradient, so they're the same on every machine and show no other company's icons.
  */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

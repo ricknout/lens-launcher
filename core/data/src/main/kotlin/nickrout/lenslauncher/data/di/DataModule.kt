@@ -24,7 +24,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.apps.AppSource
+import nickrout.lenslauncher.data.apps.CustomIcons
 import nickrout.lenslauncher.data.apps.DefaultAppRepository
+import nickrout.lenslauncher.data.apps.FileCustomIcons
 import nickrout.lenslauncher.data.apps.LauncherAppsSource
 import nickrout.lenslauncher.data.db.AppPrefsDao
 import nickrout.lenslauncher.data.db.LensDatabase
@@ -58,6 +60,8 @@ abstract class DataBindings {
     @Binds abstract fun appSource(impl: LauncherAppsSource): AppSource
 
     @Binds abstract fun appShortcuts(impl: AndroidAppShortcuts): AppShortcuts
+
+    @Binds abstract fun customIcons(impl: FileCustomIcons): CustomIcons
 
     @Binds abstract fun appRepository(impl: DefaultAppRepository): AppRepository
 

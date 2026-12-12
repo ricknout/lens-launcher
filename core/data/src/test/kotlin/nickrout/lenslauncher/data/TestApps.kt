@@ -3,6 +3,7 @@ package nickrout.lenslauncher.data
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.net.Uri
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.onSubscription
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppSource
+import nickrout.lenslauncher.data.apps.CustomIcons
 import nickrout.lenslauncher.data.apps.LauncherApp
 import nickrout.lenslauncher.data.pro.ProEvent
 import nickrout.lenslauncher.data.pro.ProRepository
@@ -85,4 +87,29 @@ class FakeProRepository(initial: ProState = ProState.FREE) : ProRepository {
     }
 
     override fun restore() = Unit
+}
+
+/** Custom icons kept in memory: each saved source becomes a solid icon, and a source named "unreadable" fails. */
+class FakeCustomIcons : CustomIcons {
+    val saved = mutableMapOf<String, Uri>()
+
+    override suspend fun save(id: String, source: Uri): Boolean {
+        if (source.toString() == "unreadable") return false
+        saved[id] = source
+        return true
+    }
+
+    override suspend fun delete(id: String) {
+        saved.remove(id)
+    }
+
+    override suspend fun render(id: String, version: Long, shape: IconShape, sizePx: Int): Bitmap? = if (id in
+        saved
+    ) {
+        Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+    } else {
+        null
+    }
+
+    override suspend fun preview(source: Uri, shape: IconShape, sizePx: Int): Bitmap? = null
 }

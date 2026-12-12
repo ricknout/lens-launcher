@@ -2,6 +2,8 @@
 
 package nickrout.lenslauncher.settings
 
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -41,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -72,8 +75,10 @@ import nickrout.lenslauncher.apps.AppMenu
 import nickrout.lenslauncher.apps.AppMenuActions
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.settings.SortType
+import nickrout.lenslauncher.settings.components.AppCustomizeSheet
 import nickrout.lenslauncher.settings.components.AppIcon
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.LensSwitch
@@ -114,14 +119,37 @@ fun AppsScreen(
     onLocked: (ProFeature) -> Unit = {},
     loadShortcuts: suspend (AppKey) -> List<AppShortcut> = { emptyList() },
     onShortcut: (AppShortcut) -> Unit = {},
+    onCustomize: suspend (AppKey, String?, IconChange) -> Boolean = { _, _, _ -> true },
+    previewIcon: suspend (Uri, Int) -> Bitmap? = { _, _ -> null },
 ) {
-    val menuActions = remember(onAppInfo, onUninstall, onVisibleChange, loadShortcuts, onShortcut) {
-        AppMenuActions(
-            loadShortcuts = loadShortcuts,
-            onShortcut = onShortcut,
-            onAppInfo = onAppInfo,
-            onHiddenChange = { key, hidden -> onVisibleChange(key, !hidden) },
-            onUninstall = onUninstall,
+    var customizing by rememberSaveable { mutableStateOf<String?>(null) }
+    val menuActions =
+        remember(
+            onAppInfo,
+            onUninstall,
+            onVisibleChange,
+            loadShortcuts,
+            onShortcut,
+            state.proOffered,
+            state.proLocked,
+        ) {
+            AppMenuActions(
+                loadShortcuts = loadShortcuts,
+                onShortcut = onShortcut,
+                onAppInfo = onAppInfo,
+                onHiddenChange = { key, hidden -> onVisibleChange(key, !hidden) },
+                onUninstall = onUninstall,
+                onCustomize = if (state.proOffered) { key -> customizing = key.id } else null,
+                customizeLocked = state.proLocked,
+                onLocked = { onLocked(ProFeature.CUSTOMIZE_APPS) },
+            )
+        }
+    state.apps.firstOrNull { it.app.key.id == customizing }?.let { entry ->
+        AppCustomizeSheet(
+            entry = entry,
+            onSave = { label, icon -> onCustomize(entry.app.key, label, icon) },
+            previewIcon = previewIcon,
+            onDismiss = { customizing = null },
         )
     }
     val colors = MaterialTheme.colorScheme
@@ -158,8 +186,8 @@ fun AppsScreen(
                     SortChip(
                         sortType = state.sortType,
                         onChange = onSortTypeChange,
-                        customOffered = state.customOrderOffered,
-                        customLocked = state.customOrderLocked,
+                        customOffered = state.proOffered,
+                        customLocked = state.proLocked,
                         onLocked = { onLocked(ProFeature.CUSTOM_ORDER) },
                     )
                 }

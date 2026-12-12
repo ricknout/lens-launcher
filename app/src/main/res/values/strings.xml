@@ -90,6 +90,13 @@
     <string name="uninstall">Uninstall</string>
     <string name="hide_from_home">Hide from home</string>
     <string name="show_on_home">Show on home</string>
+    <string name="customize">Customize</string>
+    <string name="choose_image">Choose image</string>
+    <string name="use_app_icon">Use app\'s icon</string>
+    <string name="customize_name">Name</string>
+    <string name="name_count">%1$d/%2$d</string>
+    <string name="image_failed">That image couldn\'t be used. Try another one.</string>
+    <string name="save">Save</string>
     <string name="work_profile">Work</string>
     <string name="sort_label_ascending">Name (A–Z)</string>
     <string name="sort_label_descending">Name (Z–A)</string>

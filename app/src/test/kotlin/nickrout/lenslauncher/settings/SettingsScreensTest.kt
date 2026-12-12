@@ -306,8 +306,8 @@ class SettingsScreensTest {
                 loading = false,
                 apps = listOf("Camera", "Maps", "Browser").mapIndexed { i, label -> AppEntry(fakeApp(i, label)) },
                 sortType = sortType,
-                customOrderOffered = true,
-                customOrderLocked = false,
+                proOffered = true,
+                proLocked = false,
             ),
             onQueryChange = {},
             onVisibleChange = { _, _ -> },
@@ -342,7 +342,7 @@ class SettingsScreensTest {
         var chosen: SortType? = null
         themed {
             AppsScreen(
-                state = AppsUiState(loading = false, customOrderOffered = true, customOrderLocked = true),
+                state = AppsUiState(loading = false, proOffered = true, proLocked = true),
                 onQueryChange = {},
                 onVisibleChange = { _, _ -> },
                 onShowAll = {},

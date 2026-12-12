@@ -2,4 +2,5 @@
 <full-backup-content>
     <include domain="file" path="datastore/settings.preferences_pb" />
     <include domain="database" path="lens.db" />
+    <include domain="file" path="icons/" />
 </full-backup-content>

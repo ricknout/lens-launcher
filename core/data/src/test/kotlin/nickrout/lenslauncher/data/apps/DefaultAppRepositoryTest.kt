@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.data.apps
 
+import android.net.Uri
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import nickrout.lenslauncher.data.FakeAppSource
+import nickrout.lenslauncher.data.FakeCustomIcons
 import nickrout.lenslauncher.data.FakeProRepository
 import nickrout.lenslauncher.data.FakeSettingsRepository
 import nickrout.lenslauncher.data.db.LensDatabase
@@ -32,12 +34,13 @@ class DefaultAppRepositoryTest {
     private val source = FakeAppSource(listOf(testApp("Maps"), testApp("Browser"), testApp("Camera")))
     private val settings = FakeSettingsRepository()
     private val pro = FakeProRepository(ProState.PRO)
+    private val icons = FakeCustomIcons()
     private val clock = Clock.fixed(Instant.ofEpochMilli(42_000), ZoneOffset.UTC)
 
     @After fun tearDown() = db.close()
 
     private fun kotlinx.coroutines.test.TestScope.repository() =
-        DefaultAppRepository(source, db.appPrefsDao(), settings, pro, clock, backgroundScope)
+        DefaultAppRepository(source, db.appPrefsDao(), settings, pro, icons, clock, backgroundScope)
 
     private suspend fun AppRepository.labels() = apps.filterNotNull().first().map { it.app.label }
 
@@ -76,6 +79,85 @@ class DefaultAppRepositoryTest {
         pro.state.value = ProState.PRO
         assertThat(repo.apps.filterNotNull().first { it.first().app.label == "Maps" }.map { it.app.label })
             .containsExactly("Maps", "Camera", "Browser").inOrder()
+    }
+
+    @Test
+    fun customize_renamesTheApp_andSortsByTheNewName() = runTest {
+        val repo = repository()
+        repo.labels()
+        val maps = source.apps.first { it.label == "Maps" }.key
+        assertThat(repo.customize(maps, "  Atlas  ", IconChange.Keep)).isTrue()
+        val entries = repo.apps.filterNotNull().first { list -> list.any { it.app.label == "Atlas" } }
+        assertThat(entries.map { it.app.label }).containsExactly("Atlas", "Browser", "Camera").inOrder()
+        assertThat(entries.first().customLabel).isEqualTo("Atlas")
+        assertThat(entries.first().originalLabel).isEqualTo("Maps")
+    }
+
+    @Test
+    fun customize_cutsLongNames_andBlankMeansTheAppsOwn() = runTest {
+        val repo = repository()
+        repo.labels()
+        val maps = source.apps.first { it.label == "Maps" }.key
+        repo.customize(maps, "x".repeat(40), IconChange.Keep)
+        assertThat(
+            repo.apps.filterNotNull().first { list -> list.any { it.customLabel != null } }
+                .single { it.app.key == maps }.app.label,
+        ).hasLength(AppRepository.MAX_LABEL_LENGTH)
+        repo.customize(maps, "   ", IconChange.Keep)
+        assertThat(
+            repo.apps.filterNotNull().first { list -> list.none { it.customLabel != null } }
+                .single { it.app.key == maps }.app.label,
+        ).isEqualTo("Maps")
+    }
+
+    @Test
+    fun customize_setsAndResetsTheIcon() = runTest {
+        val repo = repository()
+        repo.labels()
+        val camera = source.apps.first { it.label == "Camera" }
+        assertThat(repo.customize(camera.key, null, IconChange.Set(Uri.parse("content://photo")))).isTrue()
+        val custom = repo.apps.filterNotNull().first { list -> list.any { it.customIcon } }.single { it.customIcon }
+        assertThat(custom.app.icon.getPixel(0, 0)).isEqualTo(android.graphics.Color.RED)
+        assertThat(custom.app.icon.width).isEqualTo(camera.icon.width)
+
+        repo.customize(camera.key, null, IconChange.Reset)
+        val own = repo.apps.filterNotNull().first { list -> list.none { it.customIcon } }.single {
+            it.app.key ==
+                camera.key
+        }
+        assertThat(own.app.icon).isSameInstanceAs(camera.icon)
+        assertThat(icons.saved).isEmpty()
+    }
+
+    @Test
+    fun customize_withAnUnreadableImage_keepsTheIcon() = runTest {
+        val repo = repository()
+        repo.labels()
+        val camera = source.apps.first { it.label == "Camera" }.key
+        assertThat(repo.customize(camera, "Snaps", IconChange.Set(Uri.parse("unreadable")))).isFalse()
+        val entry = repo.apps.filterNotNull().first { list -> list.any { it.customLabel != null } }
+            .single { it.app.key == camera }
+        assertThat(entry.customIcon).isFalse()
+        assertThat(entry.app.label).isEqualTo("Snaps")
+    }
+
+    @Test
+    fun customizations_showOnlyWithPro_butAreKept() = runTest {
+        val repo = repository()
+        repo.labels()
+        val maps = source.apps.first { it.label == "Maps" }.key
+        repo.customize(maps, "Atlas", IconChange.Set(Uri.parse("content://photo")))
+        repo.apps.filterNotNull().first { list -> list.any { it.app.label == "Atlas" } }
+
+        pro.state.value = ProState.FREE
+        val free = repo.apps.filterNotNull().first { list -> list.none { it.app.label == "Atlas" } }
+            .single { it.app.key == maps }
+        assertThat(free.app.label).isEqualTo("Maps")
+        assertThat(free.customLabel).isEqualTo("Atlas")
+        assertThat(free.customIcon).isTrue()
+
+        pro.state.value = ProState.PRO
+        assertThat(repo.apps.filterNotNull().first { list -> list.any { it.app.label == "Atlas" } }).isNotEmpty()
     }
 
     @Test

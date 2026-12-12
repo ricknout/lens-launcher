@@ -29,6 +29,24 @@ class LensDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun v2ToV3_keepsPrefs_withNoCustomizations() {
+        helper.createDatabase(DB, 2).use { db ->
+            db.execSQL("INSERT INTO app_prefs (id, hidden, open_count, position) VALUES ('a', 1, 3, 7)")
+        }
+        helper.runMigrationsAndValidate(DB, 3, true).use { db ->
+            db.query("SELECT hidden, open_count, position, custom_label, custom_icon_at FROM app_prefs WHERE id = 'a'")
+                .use {
+                    assertThat(it.moveToFirst()).isTrue()
+                    assertThat(it.getInt(0)).isEqualTo(1)
+                    assertThat(it.getLong(1)).isEqualTo(3)
+                    assertThat(it.getInt(2)).isEqualTo(7)
+                    assertThat(it.isNull(3)).isTrue()
+                    assertThat(it.isNull(4)).isTrue()
+                }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

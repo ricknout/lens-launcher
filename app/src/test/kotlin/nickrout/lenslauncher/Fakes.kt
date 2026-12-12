@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Bundle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -13,6 +14,8 @@ import kotlinx.coroutines.flow.emptyFlow
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
+import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.apps.LauncherApp
 import nickrout.lenslauncher.data.iconpack.IconPack
@@ -70,6 +73,19 @@ class FakeAppRepository(entries: List<AppEntry>? = null) : AppRepository {
 
     override suspend fun setOrder(keys: List<AppKey>) {
         apps.value = apps.value?.map { entry -> entry.copy(position = keys.indexOf(entry.app.key).takeIf { it >= 0 }) }
+    }
+
+    override suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean {
+        apps.value = apps.value?.map {
+            if (it.app.key ==
+                key
+            ) {
+                it.copy(customLabel = label, app = it.app.copy(label = label ?: it.originalLabel))
+            } else {
+                it
+            }
+        }
+        return true
     }
 
     override suspend fun recordLaunch(key: AppKey) {
@@ -148,4 +164,15 @@ class FakeAppShortcuts(private val byApp: Map<AppKey, List<AppShortcut>> = empty
         started += shortcut
         return true
     }
+}
+
+/** Custom icons that are never saved or read. */
+class FakeCustomIcons : CustomIcons {
+    override suspend fun save(id: String, source: Uri): Boolean = true
+
+    override suspend fun delete(id: String) = Unit
+
+    override suspend fun render(id: String, version: Long, shape: IconShape, sizePx: Int): Bitmap? = null
+
+    override suspend fun preview(source: Uri, shape: IconShape, sizePx: Int): Bitmap? = null
 }

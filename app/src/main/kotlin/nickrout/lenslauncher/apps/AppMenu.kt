@@ -22,6 +22,7 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.IconSize
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
+import nickrout.lenslauncher.settings.pro.ProChip
 
 /** What an [AppMenu] can do with its app. Each closes the menu first. */
 class AppMenuActions(
@@ -30,11 +31,16 @@ class AppMenuActions(
     val onAppInfo: (AppKey) -> Unit = {},
     val onHiddenChange: (AppKey, Boolean) -> Unit = { _, _ -> },
     val onUninstall: (AppKey) -> Unit = {},
+    /** Opens the Customize sheet, or null where customizing isn't offered (before Pro is on sale). */
+    val onCustomize: ((AppKey) -> Unit)? = null,
+    /** Customizing needs Pro, which isn't owned: the item shows a Pro chip and calls [onLocked] instead. */
+    val customizeLocked: Boolean = false,
+    val onLocked: () -> Unit = {},
 )
 
 /**
  * The one menu for an app, wherever it's opened: the app's shortcuts (loaded as it opens, and only there when Lens
- * is the home app), then App info, Hide or Show, and Uninstall.
+ * is the home app), then App info, Customize, Hide or Show, and Uninstall.
  */
 @Composable
 fun AppMenu(app: AppKey, hidden: Boolean, expanded: Boolean, onDismiss: () -> Unit, actions: AppMenuActions) {
@@ -69,6 +75,18 @@ fun AppMenu(app: AppKey, hidden: Boolean, expanded: Boolean, onDismiss: () -> Un
             )
         }
         Item(R.drawable.ic_info, R.string.app_info, run { actions.onAppInfo(app) })
+        actions.onCustomize?.let { customize ->
+            Item(
+                R.drawable.ic_edit,
+                R.string.customize,
+                run { if (actions.customizeLocked) actions.onLocked() else customize(app) },
+                trailing = if (actions.customizeLocked) {
+                    { ProChip() }
+                } else {
+                    null
+                },
+            )
+        }
         if (hidden) {
             Item(R.drawable.ic_visibility, R.string.show_on_home, run { actions.onHiddenChange(app, false) })
         } else {
@@ -79,11 +97,12 @@ fun AppMenu(app: AppKey, hidden: Boolean, expanded: Boolean, onDismiss: () -> Un
 }
 
 @Composable
-private fun Item(icon: Int, label: Int, onClick: () -> Unit) {
+private fun Item(icon: Int, label: Int, onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     DropdownMenuItem(
         text = { Text(stringResource(label), color = colors.primary) },
         leadingIcon = { Symbol(icon, contentDescription = null, tint = colors.primary) },
+        trailingIcon = trailing,
         onClick = onClick,
     )
 }

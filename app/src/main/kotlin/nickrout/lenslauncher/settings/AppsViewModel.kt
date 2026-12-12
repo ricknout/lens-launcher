@@ -1,5 +1,7 @@
 package nickrout.lenslauncher.settings
 
+import android.graphics.Bitmap
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -8,11 +10,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
+import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.launcher.AppShortcuts
@@ -27,10 +32,10 @@ data class AppsUiState(
     val apps: List<AppEntry> = emptyList(),
     val hiddenCount: Int = 0,
     val sortType: SortType = SortType.LABEL_ASCENDING,
-    /** Whether the custom order is offered at all: it's Pro, so not before Pro is on sale. */
-    val customOrderOffered: Boolean = false,
-    /** Whether the custom order needs Pro, which isn't owned. */
-    val customOrderLocked: Boolean = true,
+    /** Whether Pro features (the custom order, customizing apps) are offered at all: not before Pro is on sale. */
+    val proOffered: Boolean = false,
+    /** Whether Pro features need Pro, which isn't owned. */
+    val proLocked: Boolean = true,
 ) {
     /** Apps can be dragged into order: the custom order is on and the whole list is showing. */
     val reorderable: Boolean get() = sortType == SortType.CUSTOM && query.isBlank()
@@ -43,6 +48,7 @@ class AppsViewModel @Inject constructor(
     private val appLauncher: AppLauncher,
     private val pro: ProRepository,
     private val appShortcuts: AppShortcuts,
+    private val customIcons: CustomIcons,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
@@ -68,8 +74,8 @@ class AppsViewModel @Inject constructor(
             } else {
                 settings.sortType
             },
-            customOrderOffered = pro.offered,
-            customOrderLocked = locked,
+            proOffered = pro.offered,
+            proLocked = locked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppsUiState())
 
@@ -105,6 +111,14 @@ class AppsViewModel @Inject constructor(
     suspend fun shortcuts(key: AppKey): List<AppShortcut> = appShortcuts.shortcutsFor(key)
 
     fun startShortcut(shortcut: AppShortcut) = appShortcuts.start(shortcut)
+
+    /** Renames [key] and applies [icon]. @return false if a chosen image couldn't be read */
+    suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean =
+        appRepository.customize(key, label, icon)
+
+    /** [source] as an icon in the current shape, to preview before saving. */
+    suspend fun previewIcon(source: Uri, sizePx: Int): Bitmap? =
+        customIcons.preview(source, settingsRepository.settings.first().iconShape, sizePx)
 
     fun openAppInfo(key: AppKey) = appLauncher.openAppInfo(key)
 

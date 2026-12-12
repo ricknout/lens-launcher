@@ -127,6 +127,8 @@ fun SettingsApp(
                         onLocked = showPro,
                         loadShortcuts = appsViewModel::shortcuts,
                         onShortcut = { appsViewModel.startShortcut(it) },
+                        onCustomize = appsViewModel::customize,
+                        previewIcon = appsViewModel::previewIcon,
                     )
                 }
             }

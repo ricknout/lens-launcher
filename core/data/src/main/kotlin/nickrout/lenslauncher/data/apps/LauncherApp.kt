@@ -31,6 +31,14 @@ data class AppEntry(
     val lastOpenedAt: Long? = null,
     /** Place in the custom order, or null for apps not yet placed. */
     val position: Int? = null,
+    /** The name the user gave the app, kept even while it isn't shown (without Pro). */
+    val customLabel: String? = null,
+    /** Whether the user gave the app an icon of their own, kept even while it isn't shown. */
+    val customIcon: Boolean = false,
+    /** The app's own name, whatever [app]'s label shows. */
+    val originalLabel: String = app.label,
+    /** The app's own icon, whatever [app]'s icon shows. */
+    val originalIcon: Bitmap = app.icon,
 ) {
     fun isNew(nowMs: Long): Boolean = openCount == 0L && app.installTime >= nowMs - LauncherSettings.NEW_APP_DURATION_MS
 }

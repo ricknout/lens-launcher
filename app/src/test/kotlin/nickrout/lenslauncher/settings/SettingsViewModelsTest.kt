@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.setMain
 import nickrout.lenslauncher.FakeAppLauncher
 import nickrout.lenslauncher.FakeAppRepository
 import nickrout.lenslauncher.FakeAppShortcuts
+import nickrout.lenslauncher.FakeCustomIcons
 import nickrout.lenslauncher.FakeHomeRole
 import nickrout.lenslauncher.FakeIconPackRepository
 import nickrout.lenslauncher.FakeProRepository
@@ -105,7 +106,8 @@ class SettingsViewModelsTest {
                 AppEntry(fakeApp(3, "Camera")),
             ),
         )
-        val vm = AppsViewModel(repo, settings, FakeAppLauncher(), FakeProRepository(), FakeAppShortcuts())
+        val vm =
+            AppsViewModel(repo, settings, FakeAppLauncher(), FakeProRepository(), FakeAppShortcuts(), FakeCustomIcons())
         vm.uiState.test {
             assertThat(expectMostRecentItem().apps).hasSize(3)
             vm.setQuery("ma")
@@ -120,7 +122,7 @@ class SettingsViewModelsTest {
         val maps = fakeApp(1, "Maps")
         val repo = FakeAppRepository(listOf(AppEntry(maps)))
         val launcher = FakeAppLauncher()
-        val vm = AppsViewModel(repo, settings, launcher, FakeProRepository(), FakeAppShortcuts())
+        val vm = AppsViewModel(repo, settings, launcher, FakeProRepository(), FakeAppShortcuts(), FakeCustomIcons())
 
         vm.setVisible(maps.key, false)
         assertThat(repo.apps.value!!.single().hidden).isTrue()
@@ -140,7 +142,15 @@ class SettingsViewModelsTest {
     fun apps_customOrder_startsFromTheOrderOnScreen() = runTest {
         val apps = listOf(fakeApp(1, "Camera"), fakeApp(2, "Maps"), fakeApp(3, "Browser"))
         val repo = FakeAppRepository(apps.map { AppEntry(it) })
-        val vm = AppsViewModel(repo, settings, FakeAppLauncher(), FakeProRepository(ProState.PRO), FakeAppShortcuts())
+        val vm =
+            AppsViewModel(
+                repo,
+                settings,
+                FakeAppLauncher(),
+                FakeProRepository(ProState.PRO),
+                FakeAppShortcuts(),
+                FakeCustomIcons(),
+            )
 
         vm.setSortType(SortType.CUSTOM)
         assertThat(repo.apps.value!!.map { it.position }).containsExactly(0, 1, 2).inOrder()
@@ -154,15 +164,23 @@ class SettingsViewModelsTest {
     fun apps_customOrderWithoutPro_readsAsByName() = runTest {
         settings.update { it.copy(sortType = SortType.CUSTOM) }
         val pro = FakeProRepository(ProState.PRO)
-        val vm = AppsViewModel(FakeAppRepository(emptyList()), settings, FakeAppLauncher(), pro, FakeAppShortcuts())
+        val vm =
+            AppsViewModel(
+                FakeAppRepository(emptyList()),
+                settings,
+                FakeAppLauncher(),
+                pro,
+                FakeAppShortcuts(),
+                FakeCustomIcons(),
+            )
         vm.uiState.test {
             val owned = expectMostRecentItem()
             assertThat(owned.sortType).isEqualTo(SortType.CUSTOM)
-            assertThat(owned.customOrderLocked).isFalse()
+            assertThat(owned.proLocked).isFalse()
             pro.state.value = ProState.FREE
             val free = awaitItem()
             assertThat(free.sortType).isEqualTo(SortType.LABEL_ASCENDING)
-            assertThat(free.customOrderLocked).isTrue()
+            assertThat(free.proLocked).isTrue()
         }
     }
 }

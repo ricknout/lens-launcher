@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.data.apps
 
+import android.net.Uri
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -20,8 +21,21 @@ import nickrout.lenslauncher.data.di.ApplicationScope
 import nickrout.lenslauncher.data.pro.ProRepository
 import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.pro.isPro
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.data.settings.SortType
+
+/** What to do with an app's icon when customizing it. */
+sealed interface IconChange {
+    /** Leave it as it is. */
+    data object Keep : IconChange
+
+    /** Go back to the app's own icon. */
+    data object Reset : IconChange
+
+    /** Use the image at [source]. */
+    data class Set(val source: Uri) : IconChange
+}
 
 interface AppRepository {
 
@@ -35,6 +49,16 @@ interface AppRepository {
     /** Stores [keys] as the custom order, first to last. */
     suspend fun setOrder(keys: List<AppKey>)
 
+    /**
+     * Gives [key] the name [label] (trimmed and cut to [MAX_LABEL_LENGTH]; blank for its own name) and applies
+     * [icon]. Shown only with Pro. @return false if a chosen image couldn't be read, leaving the icon as it was
+     */
+    suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean
+
+    companion object {
+        const val MAX_LABEL_LENGTH = 30
+    }
+
     suspend fun recordLaunch(key: AppKey)
 }
 
@@ -45,6 +69,7 @@ class DefaultAppRepository @Inject constructor(
     private val dao: AppPrefsDao,
     settings: SettingsRepository,
     pro: ProRepository,
+    private val customIcons: CustomIcons,
     private val clock: Clock,
     @ApplicationScope scope: CoroutineScope,
 ) : AppRepository {
@@ -61,16 +86,22 @@ class DefaultAppRepository @Inject constructor(
         installed,
         dao.observeAll(),
         effectiveSortType(settings, pro),
-    ) { apps, prefs, sortType ->
+        isPro(pro),
+        settings.settings.map { it.iconShape }.distinctUntilChanged(),
+    ) { apps, prefs, sortType, isPro, shape ->
         val prefsById = prefs.associateBy { it.id }
         val entries = apps.map { app ->
             val pref = prefsById[app.key.id]
             AppEntry(
-                app = app,
+                app = if (isPro && pref != null) app.customized(pref.customLabel, pref.customIconAt, shape) else app,
                 hidden = pref?.hidden ?: false,
                 openCount = pref?.openCount ?: 0,
                 lastOpenedAt = pref?.lastOpenedAt,
                 position = pref?.position,
+                customLabel = pref?.customLabel,
+                customIcon = pref?.customIconAt != null,
+                originalLabel = app.label,
+                originalIcon = app.icon,
             )
         }
         AppSorter.sort(entries, sortType)
@@ -84,7 +115,40 @@ class DefaultAppRepository @Inject constructor(
 
     override suspend fun recordLaunch(key: AppKey) = dao.recordOpened(key.id, clock.millis())
 
+    override suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean {
+        val iconSaved = when (icon) {
+            IconChange.Keep -> true
+
+            IconChange.Reset -> {
+                customIcons.delete(key.id)
+                dao.setCustomIcon(key.id, null)
+                true
+            }
+
+            is IconChange.Set -> customIcons.save(key.id, icon.source).also { saved ->
+                if (saved) dao.setCustomIcon(key.id, clock.millis())
+            }
+        }
+        dao.setCustomLabel(key.id, label?.trim()?.take(AppRepository.MAX_LABEL_LENGTH)?.ifEmpty { null })
+        return iconSaved
+    }
+
+    /** This app with the user's [label] and icon (saved at [iconAt]), where they've chosen them. */
+    private suspend fun LauncherApp.customized(label: String?, iconAt: Long?, shape: IconShape): LauncherApp {
+        val customIcon = iconAt?.let { customIcons.render(key.id, it, shape, icon.width) }
+        if (label == null && customIcon == null) return this
+        return copy(
+            label = label ?: this.label,
+            icon = customIcon ?: icon,
+            dominantColor = customIcon?.let(IconRenderer::dominantColor) ?: dominantColor,
+        )
+    }
+
     private companion object {
+        /** Whether Pro is owned, once that's known, so customizations don't flicker in at launch. */
+        fun isPro(pro: ProRepository) =
+            pro.state.filter { it != ProState.UNKNOWN }.map { it.isPro }.distinctUntilChanged()
+
         /**
          * The stored sort order, unless it's the Pro-only custom order without Pro (after a refund, say). Then apps
          * sort by name, while the custom order stays stored for if Pro comes back. Waits until Pro's state is known,
@@ -92,7 +156,7 @@ class DefaultAppRepository @Inject constructor(
          */
         fun effectiveSortType(settings: SettingsRepository, pro: ProRepository) = combine(
             settings.settings.map { it.sortType },
-            pro.state.filter { it != ProState.UNKNOWN }.map { it.isPro },
+            isPro(pro),
         ) { sortType, isPro -> if (sortType == SortType.CUSTOM && !isPro) SortType.LABEL_ASCENDING else sortType }
             .distinctUntilChanged()
 
