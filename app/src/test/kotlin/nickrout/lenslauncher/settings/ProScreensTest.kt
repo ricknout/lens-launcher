@@ -21,6 +21,7 @@ import nickrout.lenslauncher.settings.pro.ProFeature
 import nickrout.lenslauncher.settings.pro.ProScreen
 import nickrout.lenslauncher.settings.pro.ProSheetContent
 import nickrout.lenslauncher.settings.pro.ProUiState
+import nickrout.lenslauncher.theme.InverseLensTheme
 import nickrout.lenslauncher.theme.LensTheme
 import org.junit.Rule
 import org.junit.Test
@@ -153,14 +154,16 @@ class ProScreensTest {
     @Test
     fun screenshot_proSheet() {
         themed {
-            ProSheetContent(
-                free,
-                {},
-                {},
-                onNotNow = {},
-                first = ProFeature.LOCKED_APPS,
-                modifier = Modifier.background(MaterialTheme.colorScheme.background),
-            )
+            InverseLensTheme {
+                ProSheetContent(
+                    free,
+                    {},
+                    {},
+                    onNotNow = {},
+                    first = ProFeature.LOCKED_APPS,
+                    modifier = Modifier.background(MaterialTheme.colorScheme.background),
+                )
+            }
         }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_pro_sheet.png")
     }

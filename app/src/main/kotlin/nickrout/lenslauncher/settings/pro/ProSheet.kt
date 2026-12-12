@@ -23,6 +23,7 @@ import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.theme.InverseLensTheme
 
 /**
  * The Pro pitch in a bottom sheet, opened from a locked feature (which leads the list as [first]) or the settings
@@ -40,23 +41,25 @@ fun ProSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    val colors = MaterialTheme.colorScheme
     val close: () -> Unit = { scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() } }
     LaunchedEffect(ui.state) { if (ui.state == ProState.PRO) close() }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        sheetMaxWidth = MaxContentWidth,
-        containerColor = colors.background,
-        contentColor = colors.primary,
-        tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondary) },
-    ) {
-        ProSheetContent(ui, onPurchase, onRestore, onNotNow = close, first = first, events = events)
+    InverseLensTheme {
+        val colors = MaterialTheme.colorScheme
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState,
+            sheetMaxWidth = MaxContentWidth,
+            containerColor = colors.background,
+            contentColor = colors.primary,
+            tonalElevation = 0.dp,
+            dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondary) },
+        ) {
+            ProSheetContent(ui, onPurchase, onRestore, onNotNow = close, first = first, events = events)
+        }
     }
 }
 
-/** The sheet's content, apart so it can be shown and tested without a window of its own. */
+/** The sheet's content, apart so it can be shown and tested without a window of its own. Inverted by [ProSheet]. */
 @Composable
 fun ProSheetContent(
     ui: ProUiState,

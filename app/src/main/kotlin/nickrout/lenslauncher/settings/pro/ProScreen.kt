@@ -1,11 +1,20 @@
 package nickrout.lenslauncher.settings.pro
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.core.view.WindowCompat
 import kotlinx.coroutines.flow.Flow
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.pro.ProEvent
 import nickrout.lenslauncher.settings.components.SettingsScaffold
+import nickrout.lenslauncher.theme.InverseLensTheme
 
 /** Settings → Pro: what Pro unlocks and how to buy it, or a thank-you once it's owned. */
 @Composable
@@ -17,7 +26,39 @@ fun ProScreen(
     events: Flow<ProEvent> = NoProEvents,
 ) {
     val message = rememberProMessage(events)
-    SettingsScaffold(title = stringResource(R.string.pro_title), onBack = onBack) {
-        proItems(ui, message, onPurchase, onRestore)
+    InverseLensTheme {
+        SystemBarsFollowBackground()
+        SettingsScaffold(title = stringResource(R.string.pro_title), onBack = onBack) {
+            proItems(ui, message, onPurchase, onRestore)
+        }
     }
+}
+
+/**
+ * Sets the status and navigation bar icons for this theme's background while it's shown, and puts them back after,
+ * since [InverseLensTheme] makes Pro the opposite of the rest of settings.
+ */
+@Composable
+private fun SystemBarsFollowBackground() {
+    val view = LocalView.current
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    DisposableEffect(view, light) {
+        val window = view.context.findActivity()?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val before = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = light
+        controller?.isAppearanceLightNavigationBars = light
+        onDispose {
+            if (before != null) {
+                controller.isAppearanceLightStatusBars = before
+                controller.isAppearanceLightNavigationBars = before
+            }
+        }
+    }
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
