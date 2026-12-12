@@ -48,7 +48,8 @@ val WidgetPreviewSize = GridUnit * 12
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WidgetPickerSheet(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Unit, onDismiss: () -> Unit) {
-    val sheetState = rememberModalBottomSheetState()
+    // Always full height, so it opens ready to scroll and back closes it rather than lowering it.
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         WidgetPickerList(choices, onPick = { choice ->
