@@ -638,18 +638,23 @@ fun <T> ChoiceItem(
 private fun lowContrast(color: Color, background: Color) = abs(color.luminance() - background.luminance()) < 0.08f
 
 /**
- * A color shown as a filled circle. A color that would vanish against the background is shown as a 2dp
- * secondary ring instead.
+ * A color shown as a filled circle, always in that color: it's what's being chosen. A color that would vanish
+ * against the background (brown or black in the dark theme, white in the light) also gets a 2dp secondary outline
+ * to mark its edge, the one fill with a stroke besides menus.
  */
 @Composable
 fun ColorSwatch(color: Color, modifier: Modifier = Modifier, size: Dp = GridUnit * 4) {
     val colors = MaterialTheme.colorScheme
-    val swatch = modifier.size(size)
+    val swatch = modifier.size(size).background(color, CircleShape)
     Box(
-        if (lowContrast(color, colors.background)) {
+        if (lowContrast(
+                color,
+                colors.background,
+            )
+        ) {
             swatch.border(StrokeWidth, colors.secondary, CircleShape)
         } else {
-            swatch.background(color, CircleShape)
+            swatch
         },
     )
 }

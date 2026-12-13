@@ -28,7 +28,9 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import nickrout.lenslauncher.data.apps.AppEntry
@@ -40,6 +42,7 @@ import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.fakeIconPack
+import nickrout.lenslauncher.settings.components.ColorPickerDialog
 import nickrout.lenslauncher.settings.components.IconPackList
 import nickrout.lenslauncher.settings.pro.ProFeature
 import nickrout.lenslauncher.theme.LensTheme
@@ -308,6 +311,23 @@ class SettingsScreensTest {
     fun screenshot_appearance_wide() {
         themed { AppearanceScreen(LauncherSettings(), emptyList(), {}, {}, {}) }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance_wide.png")
+    }
+
+    /** Every swatch shows its own color, outlined where it's close to the dialog's background (brown, black). */
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun screenshot_colorPicker_dark() {
+        themed(dark = true) {
+            ColorPickerDialog("Background color", 0xFF6D4C41.toInt(), MaterialTheme.colorScheme.background, {}, {})
+        }
+        captureScreenRoboImage("src/test/screenshots/settings_color_picker_dark.png")
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun screenshot_colorPicker_light() {
+        themed { ColorPickerDialog("Background color", null, MaterialTheme.colorScheme.background, {}, {}) }
+        captureScreenRoboImage("src/test/screenshots/settings_color_picker_light.png")
     }
 
     @Test
