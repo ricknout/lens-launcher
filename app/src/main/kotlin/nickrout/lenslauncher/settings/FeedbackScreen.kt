@@ -24,7 +24,13 @@ fun FeedbackScreen(
     SettingsScaffold(
         title = stringResource(R.string.category_feedback),
         onBack = onBack,
-        actions = { ResetDefaultsButton(stringResource(R.string.reset_feedback_message), onReset) },
+        actions = {
+            ResetDefaultsButton(
+                stringResource(R.string.reset_feedback_message),
+                enabled = settings.withDefaultFeedback() != settings,
+                onReset = onReset,
+            )
+        },
     ) {
         groupHeader(hapticsHeader)
         item(key = "haptic-hover") {

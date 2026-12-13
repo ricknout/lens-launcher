@@ -75,7 +75,13 @@ fun AppearanceScreen(
     SettingsScaffold(
         title = stringResource(R.string.category_appearance),
         onBack = onBack,
-        actions = { ResetDefaultsButton(stringResource(R.string.reset_appearance_message), onReset) },
+        actions = {
+            ResetDefaultsButton(
+                stringResource(R.string.reset_appearance_message),
+                enabled = settings.withDefaultAppearance() != settings,
+                onReset = onReset,
+            )
+        },
     ) {
         item(key = "theme") {
             ChoiceItem(

@@ -67,6 +67,34 @@ data class LauncherSettings(
         animationDurationMs = DEFAULT_ANIMATION_DURATION_MS,
     )
 
+    /** Restores the appearance settings only: theme, background, colors, icon shape and icon pack. */
+    fun withDefaultAppearance(): LauncherSettings = LauncherSettings().let { d ->
+        copy(
+            themeMode = d.themeMode,
+            background = d.background,
+            backgroundColor = d.backgroundColor,
+            highlightColor = d.highlightColor,
+            iconShape = d.iconShape,
+            iconPack = d.iconPack,
+        )
+    }
+
+    /** Restores the home settings only: the widgets page and the app menu on the lens. */
+    fun withDefaultHome(): LauncherSettings = LauncherSettings().let { d ->
+        copy(widgetsPage = d.widgetsPage, lensAppMenu = d.lensAppMenu, holdDelayMs = d.holdDelayMs)
+    }
+
+    /** Restores the feedback and display settings only. */
+    fun withDefaultFeedback(): LauncherSettings = LauncherSettings().let { d ->
+        copy(
+            hapticOnHover = d.hapticOnHover,
+            hapticOnLaunch = d.hapticOnLaunch,
+            showNameOnHover = d.showNameOnHover,
+            showNewAppTag = d.showNewAppTag,
+            showTouchSelection = d.showTouchSelection,
+        )
+    }
+
     companion object {
         const val DEFAULT_ICON_SIZE_DP = 18f
         const val DEFAULT_DISTORTION_FACTOR = 2.5f

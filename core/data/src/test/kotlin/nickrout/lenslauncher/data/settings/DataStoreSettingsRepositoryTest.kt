@@ -91,4 +91,36 @@ class DataStoreSettingsRepositoryTest {
         assertThat(reset.scaleFactor).isEqualTo(LauncherSettings.DEFAULT_SCALE_FACTOR)
         assertThat(reset.hapticOnHover).isTrue()
     }
+
+    @Test
+    fun eachPagesReset_onlyResetsItsOwnValues() {
+        val custom = LauncherSettings(
+            iconSizeDp = 40f,
+            themeMode = ThemeMode.DARK,
+            widgetsPage = true,
+            hapticOnHover = !LauncherSettings().hapticOnHover,
+        )
+        with(custom.withDefaultAppearance()) {
+            assertThat(themeMode).isEqualTo(LauncherSettings().themeMode)
+            assertThat(iconSizeDp).isEqualTo(40f)
+            assertThat(widgetsPage).isTrue()
+        }
+        with(custom.withDefaultHome()) {
+            assertThat(widgetsPage).isEqualTo(LauncherSettings().widgetsPage)
+            assertThat(themeMode).isEqualTo(ThemeMode.DARK)
+        }
+        with(custom.withDefaultFeedback()) {
+            assertThat(hapticOnHover).isEqualTo(LauncherSettings().hapticOnHover)
+            assertThat(widgetsPage).isTrue()
+        }
+    }
+
+    @Test
+    fun atDefaults_eachPagesResetChangesNothing() {
+        val defaults = LauncherSettings()
+        assertThat(defaults.withDefaultLens()).isEqualTo(defaults)
+        assertThat(defaults.withDefaultAppearance()).isEqualTo(defaults)
+        assertThat(defaults.withDefaultHome()).isEqualTo(defaults)
+        assertThat(defaults.withDefaultFeedback()).isEqualTo(defaults)
+    }
 }

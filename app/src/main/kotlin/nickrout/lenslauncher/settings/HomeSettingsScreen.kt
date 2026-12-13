@@ -32,7 +32,13 @@ fun HomeSettingsScreen(
     SettingsScaffold(
         title = stringResource(R.string.category_home),
         onBack = onBack,
-        actions = { ResetDefaultsButton(stringResource(R.string.reset_home_message), onReset) },
+        actions = {
+            ResetDefaultsButton(
+                stringResource(R.string.reset_home_message),
+                enabled = settings.withDefaultHome() != settings,
+                onReset = onReset,
+            )
+        },
     ) {
         item(key = "widgets-page") {
             ProSwitch(

@@ -154,18 +154,30 @@ fun Symbol(
 
 /** An icon button whose icon sits on the page margin when placed at the edge of the top bar. */
 @Composable
-fun SymbolButton(@DrawableRes id: Int, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, modifier = modifier) { Symbol(id, contentDescription) }
+fun SymbolButton(
+    @DrawableRes id: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) { Symbol(id, contentDescription) }
 }
 
 /**
  * A page's reset action for its top bar: the reset symbol, which asks first, in a dialog saying what it resets
- * ([message]), and resets with [onReset] once confirmed.
+ * ([message]), and resets with [onReset] once confirmed. It's disabled while the page is already at its defaults
+ * ([enabled] false), as there's nothing to reset.
  */
 @Composable
-fun ResetDefaultsButton(message: String, onReset: () -> Unit) {
+fun ResetDefaultsButton(message: String, enabled: Boolean, onReset: () -> Unit) {
     var confirming by rememberSaveable { mutableStateOf(false) }
-    SymbolButton(R.drawable.ic_reset_settings, stringResource(R.string.reset_defaults), { confirming = true })
+    SymbolButton(
+        R.drawable.ic_reset_settings,
+        stringResource(R.string.reset_defaults),
+        { confirming = true },
+        enabled = enabled,
+    )
     if (confirming) {
         val colors = MaterialTheme.colorScheme
         AlertDialog(

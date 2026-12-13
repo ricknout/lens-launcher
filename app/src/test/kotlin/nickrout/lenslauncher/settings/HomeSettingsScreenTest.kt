@@ -2,6 +2,7 @@ package nickrout.lenslauncher.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -54,8 +55,14 @@ class HomeSettingsScreenTest {
         LensTheme(ThemeMode.LIGHT, dynamicColor = false, content = content)
 
     @Test
-    fun reset_asksFirst_andOnlyResetsOnceConfirmed() {
+    fun reset_atDefaults_isDisabled() {
         screen(proLocked = false)
+        compose.onNodeWithContentDescription("Reset to defaults").assertIsNotEnabled()
+    }
+
+    @Test
+    fun reset_asksFirst_andOnlyResetsOnceConfirmed() {
+        screen(proLocked = false, initial = LauncherSettings(widgetsPage = true))
         compose.onNodeWithContentDescription("Reset to defaults").performClick()
         compose.onNodeWithText("Reset to defaults?").assertExists()
         compose.onNodeWithText("Cancel").performClick()
@@ -69,7 +76,7 @@ class HomeSettingsScreenTest {
 
     @Test
     fun screenshot_resetDialog() {
-        screen(proLocked = false)
+        screen(proLocked = false, initial = LauncherSettings(widgetsPage = true))
         compose.onNodeWithContentDescription("Reset to defaults").performClick()
         compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/settings_reset_dialog.png")
     }

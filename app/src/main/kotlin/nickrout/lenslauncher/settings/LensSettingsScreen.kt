@@ -46,7 +46,10 @@ fun LensSettingsScreen(
         onBack = onBack,
         snackbarHostState = snackbar,
         actions = {
-            ResetDefaultsButton(stringResource(R.string.reset_lens_message)) {
+            ResetDefaultsButton(
+                stringResource(R.string.reset_lens_message),
+                enabled = settings.withDefaultLens() != settings,
+            ) {
                 onReset()
                 scope.launch { snackbar.showSnackbar(resetMessage) }
             }

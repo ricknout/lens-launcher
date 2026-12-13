@@ -175,7 +175,10 @@ fun AppsScreen(
         onBack = onBack,
         listState = listState,
         actions = {
-            ResetDefaultsButton(stringResource(R.string.reset_apps_message)) {
+            ResetDefaultsButton(
+                stringResource(R.string.reset_apps_message),
+                enabled = state.hiddenCount > 0 || state.sortType != LauncherSettings().sortType,
+            ) {
                 onShowAll()
                 onSortTypeChange(LauncherSettings().sortType)
             }
