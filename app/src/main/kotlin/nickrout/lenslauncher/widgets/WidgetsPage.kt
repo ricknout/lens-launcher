@@ -756,7 +756,7 @@ private fun widgetCornerRadius(): Dp {
 }
 
 /**
- * The space between a widget and its outline when it's edited. Lens adds it rather than the widget view's own
+ * The space between a widget and its outline when it's edited. Lens Launcher adds it rather than the widget view's own
  * padding, which varies, so the outline's corners can follow the widget's.
  */
 val WidgetInset = GridUnit

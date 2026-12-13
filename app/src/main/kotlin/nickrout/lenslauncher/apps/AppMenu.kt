@@ -44,7 +44,7 @@ class AppMenuActions(
 
 /**
  * The one menu for an app, wherever it's opened: the app's shortcuts (loaded as it opens, and only there when Lens
- * is the home app), then App info, Customize, Lock or Remove lock, Hide or Show, and Uninstall.
+ * Launcher is the home app), then App info, Customize, Lock or Remove lock, Hide or Show, and Uninstall.
  *
  * @param locked whether the app is locked (see AppEntry.locked)
  */

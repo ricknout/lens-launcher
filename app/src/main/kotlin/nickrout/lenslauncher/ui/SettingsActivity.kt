@@ -86,7 +86,7 @@ class SettingsActivity : FragmentActivity() {
         }
     }
 
-    /** Opens the lens directly, so it can be tried without making Lens the default home app. */
+    /** Opens the lens directly, so it can be tried without making Lens Launcher the default home app. */
     private fun showApps() {
         startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

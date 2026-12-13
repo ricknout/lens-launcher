@@ -75,7 +75,7 @@ fun SettingsHomeScreen(
                 DefaultHomePrompt(onSetDefaultHome)
             }
         } else if (pro != null && pro.state == ProState.FREE && !pro.promptSnoozed) {
-            // Only once Lens is the home app, so the two prompts never stack.
+            // Only once Lens Launcher is the home app, so the two prompts never stack.
             item(key = "pro-prompt") {
                 ProPrompt(onShowPro = onShowPro, onNotNow = onSnoozeProPrompt)
             }
@@ -113,8 +113,8 @@ fun SettingsHomeScreen(
 }
 
 /**
- * A category row; [icon] is a Material Symbol drawable, or null for the Lens logo. [checked] ends the row with a
- * check, as Pro does once it's unlocked.
+ * A category row; [icon] is a Material Symbol drawable, or null for the Lens Launcher logo. [checked] ends the row with
+ * a check, as Pro does once it's unlocked.
  */
 private data class Category(
     val route: Any,

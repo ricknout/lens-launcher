@@ -19,8 +19,8 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.PageMargin
 
 /**
- * Invites free users to look at Pro, laid out like the default home prompt it replaces once Lens is the home app:
- * plain text, the page's one filled button, and "Not now" to hide it for a while.
+ * Invites free users to look at Pro, laid out like the default home prompt it replaces once Lens Launcher is the home
+ * app: plain text, the page's one filled button, and "Not now" to hide it for a while.
  */
 @Composable
 fun ProPrompt(onShowPro: () -> Unit, onNotNow: () -> Unit) {

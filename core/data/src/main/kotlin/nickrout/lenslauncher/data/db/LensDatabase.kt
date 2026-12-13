@@ -25,7 +25,7 @@ data class AppPrefsEntity(
     @ColumnInfo(name = "custom_label") val customLabel: String? = null,
     /** When the user's own icon for the app was saved (see CustomIcons), or null for its own icon. */
     @ColumnInfo(name = "custom_icon_at") val customIconAt: Long? = null,
-    /** Whether opening the app from Lens asks for the user's fingerprint, face or screen lock first. */
+    /** Whether opening the app from Lens Launcher asks for the user's fingerprint, face or screen lock first. */
     @ColumnInfo(defaultValue = "0") val locked: Boolean = false,
 )
 
@@ -106,7 +106,8 @@ data class WidgetEntity(
     val position: Int,
     @ColumnInfo(name = "col_span") val colSpan: Int,
     @ColumnInfo(name = "row_span") val rowSpan: Int,
-    /** The provider's flattened component name, so a widget whose ID is lost (as after a restore) can be added again. */
+    /** The provider's flattened component name, so a widget whose ID is lost (as after a restore) can be added again.
+     */
     val provider: String,
     /** The serial number of the user (profile) the provider belongs to. */
     @ColumnInfo(name = "user_serial") val userSerial: Long,

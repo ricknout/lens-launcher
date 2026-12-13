@@ -111,7 +111,7 @@ class AppsViewModel @Inject constructor(
         viewModelScope.launch { appRepository.setOrder(keys) }
     }
 
-    /** [key]'s shortcuts for its menu; none unless Lens is the home app. */
+    /** [key]'s shortcuts for its menu; none unless Lens Launcher is the home app. */
     suspend fun shortcuts(key: AppKey): List<AppShortcut> = appShortcuts.shortcutsFor(key)
 
     fun startShortcut(shortcut: AppShortcut) = appShortcuts.start(shortcut)

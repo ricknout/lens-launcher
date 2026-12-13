@@ -228,7 +228,7 @@ class HomeActivity : FragmentActivity() {
 
     private fun px(dp: Dp) = (dp.value * resources.displayMetrics.density).roundToInt()
 
-    /** Adds [info]'s widget: binds it (asking first if Lens can't yet), then sets it up if it needs that. */
+    /** Adds [info]'s widget: binds it (asking first if Lens Launcher can't yet), then sets it up if it needs that. */
     private fun addWidget(info: AppWidgetProviderInfo, replacing: Int? = null) {
         val id = widgetHost.allocate()
         adding = id

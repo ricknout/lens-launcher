@@ -138,7 +138,7 @@ abstract class StoreScreenshots(private val folder: String, private val homeIcon
     private companion object {
         const val LENS_TARGET = "Maps"
 
-        /** Stands in for a wallpaper: the dark Lens palette's background, lit with its blue from above. */
+        /** Stands in for a wallpaper: Lens Launcher's dark palette's background, lit with its blue from above. */
         val Wallpaper = Brush.verticalGradient(
             0f to Color(0xFF0E4560),
             0.45f to Color(0xFF172328),

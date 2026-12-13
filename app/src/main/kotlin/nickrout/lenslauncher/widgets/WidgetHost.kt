@@ -27,7 +27,7 @@ import kotlinx.coroutines.withContext
 import nickrout.lenslauncher.data.di.IoDispatcher
 import nickrout.lenslauncher.data.widgets.HomeWidget
 
-/** A widget Lens can add, for the picker: its app, name, optional description and preview. */
+/** A widget Lens Launcher can add, for the picker: its app, name, optional description and preview. */
 class WidgetChoice(
     val info: AppWidgetProviderInfo,
     val appLabel: String,
@@ -53,8 +53,8 @@ sealed interface WidgetPreview {
 }
 
 /**
- * Lens's widget host: allocates, binds and shows widgets, and lists those that can be added. Widgets update only
- * while it [listens][startListening], from Home's start to its stop.
+ * Lens Launcher's widget host: allocates, binds and shows widgets, and lists those that can be added. Widgets update
+ * only while it [listens][startListening], from Home's start to its stop.
  */
 @Singleton
 class WidgetHost @Inject constructor(
@@ -81,7 +81,7 @@ class WidgetHost @Inject constructor(
 
     fun info(id: Int): AppWidgetProviderInfo? = manager.getAppWidgetInfo(id)
 
-    /** Binds [id] to [info]'s provider if Lens may already, without asking. */
+    /** Binds [id] to [info]'s provider if Lens Launcher may already, without asking. */
     fun bind(id: Int, info: AppWidgetProviderInfo): Boolean =
         manager.bindAppWidgetIdIfAllowed(id, info.profile, info.provider, null)
 
@@ -108,7 +108,7 @@ class WidgetHost @Inject constructor(
 
     /**
      * The set-up activity is started through an intent sender the system creates, so from Android 14 the system
-     * treats it as a background start and blocks it unless Lens, which is in front, allows it.
+     * treats it as a background start and blocks it unless Lens Launcher, which is in front, allows it.
      */
     private fun configureOptions(): Bundle? = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA -> ActivityOptions.makeBasic()
@@ -172,8 +172,8 @@ class WidgetHost @Inject constructor(
     }
 
     /**
-     * The preview Android 15+ generates from what the widget last published for the picker, which Lens may read as
-     * the home app.
+     * The preview Android 15+ generates from what the widget last published for the picker, which Lens Launcher may
+     * read as the home app.
      */
     private fun generatedPreview(info: AppWidgetProviderInfo): RemoteViews? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return null
@@ -207,7 +207,7 @@ class WidgetHost @Inject constructor(
     }
 
     companion object {
-        /** Lens's widget host ID; the restore broadcast names it. */
+        /** Lens Launcher's widget host ID; the restore broadcast names it. */
         const val HOST_ID = 1024
     }
 }

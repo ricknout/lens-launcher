@@ -57,8 +57,8 @@ class BiometricAuthenticator(private val activity: FragmentActivity) : Authentic
 }
 
 /**
- * Stands before every way Lens opens an app (the lens, the Apps screen, and the app menu's shortcuts) and before an
- * app is locked or its lock removed.
+ * Stands before every way Lens Launcher opens an app (the lens, the Apps screen, and the app menu's shortcuts) and
+ * before an app is locked or its lock removed.
  */
 interface AppGate {
     /**

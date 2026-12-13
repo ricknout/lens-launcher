@@ -22,6 +22,8 @@ build, test and release commands; this file covers what isn't obvious from it.
 - US English spelling everywhere: strings, identifiers, test names, comments, docs and commit messages.
   Bundled third-party license texts stay as published.
 - Commit messages: a short imperative subject, then a body explaining why.
+- Call the app "Lens Launcher" in full: in its text, docs, comments, release notes and commit messages. "Lens" on
+  its own means the lens.
 - Release notes (`app/src/main/play/release-notes/en-US/default.txt`, which is also the GitHub release's text) list
   free and Pro changes separately, under "Free" and "Pro" headings, from the release that introduces Pro onwards.
   Leave out a heading with nothing under it. That first Pro release alone opens with an "Introducing Lens Launcher
@@ -96,8 +98,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - Widgets are hosted with `WidgetHost.HOST_ID` (1024). Never change it: every placed widget belongs to that host,
   and the restore broadcast (`WidgetRestoreReceiver`) names it. In widget gestures, read `positionChange()` before
   consuming a change, since a consumed change reports no movement.
-- Every way Lens opens an app (the lens, the Apps screen, app shortcuts, and search when it comes) must go through
-  `AppGate.mayOpen` (`apps/AppLock.kt`), or a locked app opens without asking. The gate's prompt is a
+- Every way Lens Launcher opens an app (the lens, the Apps screen, app shortcuts, and search when it comes) must go
+  through `AppGate.mayOpen` (`apps/AppLock.kt`), or a locked app opens without asking. The gate's prompt is a
   `BiometricPrompt`, which is why both activities are `FragmentActivity`. It asks on every open.
 - Icon packs are found by the intents in `AndroidIconPackRepository.ICON_PACK_INTENTS`. Each one also needs a
   `<queries>` entry in the manifest, or Android 11+ hides the packs; `IconPackQueriesTest` checks this.
