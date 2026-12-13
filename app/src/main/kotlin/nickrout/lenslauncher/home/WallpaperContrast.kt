@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import nickrout.lenslauncher.theme.lensPalette
 import nickrout.lenslauncher.widgets.WallpaperContent
 
 /**
@@ -39,7 +40,14 @@ fun rememberWallpaperContent(background: Color?): WallpaperContent {
         onDispose { manager.removeOnColorsChangedListener(listener) }
     }
     val light = if (background != null) background.luminance() > LIGHT_LUMINANCE else wallpaperIsLight
-    return if (light) WallpaperContent.Dark else WallpaperContent.Light
+    // The settings palette in the theme that reads on it: near-black from the light theme, near-white from the dark.
+    return if (light) {
+        WallpaperContent.dark(
+            lensPalette(dark = false),
+        )
+    } else {
+        WallpaperContent.light(lensPalette(dark = true))
+    }
 }
 
 private fun wallpaperIsLight(context: Context): Boolean {

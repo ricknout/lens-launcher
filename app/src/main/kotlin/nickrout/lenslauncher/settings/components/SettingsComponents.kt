@@ -84,6 +84,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -222,6 +223,11 @@ fun SettingsScaffold(
     actions: @Composable RowScope.() -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     listState: LazyListState = rememberLazyListState(),
+    /**
+     * Drawn behind the whole page, under the bars too. The top bar is then see-through, and the list is clipped
+     * below it rather than scrolling under it.
+     */
+    backdrop: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
     val overscroll = rememberOverscrollEffect()
@@ -233,14 +239,30 @@ fun SettingsScaffold(
         modifier = modifier.nestedScroll(stretchWhenFits),
         containerColor = colors.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { LensTopBar(title, titleScrolledAway, onBack, contentInset = inset, actions = actions) },
+        topBar = {
+            LensTopBar(
+                title,
+                titleScrolledAway,
+                onBack,
+                contentInset = inset,
+                actions = actions,
+                seeThrough = backdrop != null,
+            )
+        },
     ) { padding ->
+        backdrop?.invoke()
+        val barHeight = if (backdrop != null) padding.calculateTopPadding() else 0.dp
         LazyColumn(
             state = listState,
             overscrollEffect = overscroll,
             // Fill the page so drags below short content, or beside it on a wide window, still reach the list.
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = padding.centered(inset, bottomExtra = GridUnit * 5),
+            modifier = Modifier.fillMaxSize().padding(top = barHeight).clipToBounds(),
+            contentPadding = padding.centered(
+                inset,
+                bottomExtra = GridUnit * 5,
+                top =
+                    padding.calculateTopPadding() - barHeight,
+            ),
         ) {
             item(key = "page-title") {
                 Text(
@@ -283,14 +305,14 @@ fun AppIcon(bitmap: ImageBitmap, size: Dp, modifier: Modifier = Modifier) {
 
 /**
  * Content padding for a page list: the scaffold's [padding] top and bottom (plus [bottomExtra]), and on each side
- * the larger of its side padding and the centering [inset].
+ * the larger of its side padding and the centering [inset]. [top] replaces the top, as for a list placed below the bar.
  */
 @Composable
-fun PaddingValues.centered(inset: Dp, bottomExtra: Dp = 0.dp): PaddingValues {
+fun PaddingValues.centered(inset: Dp, bottomExtra: Dp = 0.dp, top: Dp = calculateTopPadding()): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = maxOf(calculateStartPadding(direction), inset),
-        top = calculateTopPadding(),
+        top = top,
         end = maxOf(calculateEndPadding(direction), inset),
         bottom = calculateBottomPadding() + bottomExtra,
     )
@@ -308,8 +330,11 @@ fun LensTopBar(
     modifier: Modifier = Modifier,
     contentInset: Dp = 0.dp,
     actions: @Composable RowScope.() -> Unit = {},
+    /** No background, to show what's behind the page. */
+    seeThrough: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val container = if (seeThrough) Color.Transparent else colors.background
     // Each side takes the larger of the bar's own inset (a cutout or side navigation bar) and the content's
     // centering inset, as the page list does, so the edge icons stay on the content's margins.
     val direction = LocalLayoutDirection.current
@@ -337,8 +362,8 @@ fun LensTopBar(
             Row(Modifier.padding(end = GridUnit), verticalAlignment = Alignment.CenterVertically) { actions() }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.background,
-            scrolledContainerColor = colors.background,
+            containerColor = container,
+            scrolledContainerColor = container,
             navigationIconContentColor = colors.primary,
             actionIconContentColor = colors.primary,
         ),

@@ -3,6 +3,8 @@ package nickrout.lenslauncher.settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
@@ -64,8 +67,11 @@ class HomeSettingsScreenTest {
         screen(proLocked = false)
         compose.onNodeWithText("Search button").performClick()
         compose.onNodeWithText("Settings button").performClick()
-        compose.onNodeWithText("Swipe up to search").performClick()
-        compose.onNodeWithText("Swipe down for notifications").performClick()
+        // Below the Gestures heading, further down than the page shows at once.
+        for (title in listOf("Swipe up to search", "Swipe down for notifications")) {
+            compose.onNode(hasScrollAction()).performScrollToNode(hasText(title))
+            compose.onNodeWithText(title).performClick()
+        }
         assertThat(settings.searchButton).isTrue()
         assertThat(settings.settingsButton).isTrue()
         assertThat(settings.swipeUpToSearch).isTrue()

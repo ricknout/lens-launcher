@@ -237,17 +237,26 @@ class SevenInchTabletStoreScreenshotsTest :
 class TenInchTabletStoreScreenshotsTest :
     StoreScreenshots("large-tablet-screenshots", homeIconSizeDp = 40f, widgetColumns = 8)
 
-/** Thirty generic apps: a white Material Symbol on a colored adaptive icon, rendered as the app renders icons. */
+/**
+ * Thirty generic apps: a Material Symbol on an adaptive icon in tones of the fallback palette (Android's default blue),
+ * so they sit with the screens around them rather than clash, rendered as the app renders icons.
+ */
 private object StoreApps {
 
-    private val colors = listOf(
-        0xFFE53935, 0xFF8E24AA, 0xFF3949AB, 0xFF039BE5, 0xFF00897B, 0xFF7CB342,
-        0xFFFDD835, 0xFFFB8C00, 0xFF6D4C41, 0xFFD81B60, 0xFF5E35B1, 0xFF00ACC1,
-    ).map { it.toInt() }
+    /** Background and glyph: a pale glyph on the deeper blues, a deep one on the lighter blues. */
+    private val tones = listOf(
+        0xFF00668B to 0xFFC1E8FF,
+        0xFF4BB6E8 to 0xFF001E2C,
+        0xFF004C69 to 0xFFC1E8FF,
+        0xFFC1E8FF to 0xFF00668B,
+        0xFF0081B0 to 0xFFFFFFFF,
+        0xFF7DD0FF to 0xFF001E2C,
+    ).map { (background, glyph) -> background.toInt() to glyph.toInt() }
 
     val items: List<LensItem> = StoreGlyphs
         .mapIndexed { i, (label, path) ->
-            LensItem(AppKey("store.app$i", "store.app$i.Main", 0), label, icon(path, colors[i % colors.size]))
+            val (background, glyph) = tones[i % tones.size]
+            LensItem(AppKey("store.app$i", "store.app$i.Main", 0), label, icon(path, background, glyph))
         }
         .sortedBy { it.label }
 
@@ -259,7 +268,7 @@ private object StoreApps {
         }
     }
 
-    private fun icon(pathData: String, color: Int): Bitmap {
+    private fun icon(pathData: String, color: Int, glyphColor: Int): Bitmap {
         // The glyph covers the middle third of the 108-unit adaptive canvas, as typical app icons do.
         val foreground = createBitmap(ADAPTIVE_PX, ADAPTIVE_PX)
         val glyph = PathParser.createPathFromPathData(pathData)
@@ -275,8 +284,7 @@ private object StoreApps {
         Canvas(foreground).drawPath(
             glyph,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                this.color =
-                    android.graphics.Color.WHITE
+                this.color = glyphColor
             },
         )
         val resources = ApplicationProvider.getApplicationContext<Context>().resources

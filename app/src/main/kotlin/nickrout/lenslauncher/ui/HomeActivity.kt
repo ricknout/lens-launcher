@@ -155,7 +155,7 @@ class HomeActivity : FragmentActivity() {
                 val lightBars = if (search != null) {
                     searchPage.luminance() > 0.5f
                 } else {
-                    onBackground == WallpaperContent.Dark
+                    onBackground.darkContent
                 }
                 LaunchedEffect(lightBars) { setLightSystemBars(lightBars) }
                 CompositionLocalProvider(LocalWallpaperContent provides onBackground) {
@@ -234,6 +234,7 @@ class HomeActivity : FragmentActivity() {
             onShortcut = { shortcut -> gated(shortcut.app) { viewModel.startShortcut(shortcut) } },
             onAppInfo = { if (!viewModel.openAppInfo(it)) appNotFound() },
             onHide = viewModel::hide,
+            onShow = viewModel::show,
             onUninstall = { if (!viewModel.uninstall(it)) appNotFound() },
             onCustomize = viewModel::customize,
             onLockChange = { key, lock ->

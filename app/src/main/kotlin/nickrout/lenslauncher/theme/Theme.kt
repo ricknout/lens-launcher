@@ -65,8 +65,9 @@ fun isDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
 fun lensPalette(themeMode: ThemeMode, dynamicColor: Boolean): LensPalette =
     lensPalette(isDarkTheme(themeMode), dynamicColor)
 
+/** The [dark] or light palette: the system's on Android 12+ with [dynamicColor], else the fallback. */
 @Composable
-private fun lensPalette(dark: Boolean, dynamicColor: Boolean): LensPalette {
+fun lensPalette(dark: Boolean, dynamicColor: Boolean = true): LensPalette {
     val context = LocalContext.current
     return when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> systemPalette(context, dark)

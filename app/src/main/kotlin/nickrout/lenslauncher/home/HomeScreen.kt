@@ -6,6 +6,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,7 +19,9 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -34,10 +37,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource.Companion.UserInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -46,6 +51,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -58,6 +66,7 @@ import nickrout.lenslauncher.lens.LensGrid
 import nickrout.lenslauncher.lens.LensInsets
 import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.lens.LensMenuEntry
+import nickrout.lenslauncher.lens.PageDrag
 import nickrout.lenslauncher.lens.lensBackground
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.lens.twoFingerSwipes
@@ -77,6 +86,8 @@ class HomeMenuActions(
     val onShortcut: (AppShortcut) -> Unit = {},
     val onAppInfo: (AppKey) -> Unit = {},
     val onHide: (AppKey) -> Unit = {},
+    /** Shows a hidden app on the lens again, from search (which finds hidden apps too). */
+    val onShow: (AppKey) -> Unit = {},
     val onUninstall: (AppKey) -> Unit = {},
     val onCustomize: suspend (AppKey, String?, IconChange) -> Boolean = { _, _, _ -> true },
     /** Locks the app ([Boolean] true) or removes its lock, asking the user first. */
@@ -147,11 +158,13 @@ fun HomeScreen(
     val lock = stringResource(R.string.lock_app)
     val removeLock = stringResource(R.string.remove_lock)
     val hide = stringResource(R.string.hide_from_home)
+    val showOnHome = stringResource(R.string.show_on_home)
     val uninstall = stringResource(R.string.uninstall)
-    // The same menu as on the Apps screen, less Show (hidden apps aren't on the lens).
+    // The same menu as on the Apps screen, on the lens and in search. Only search lists hidden apps, to show again.
     val loadMenu: suspend (LensItem) -> List<LensMenuEntry> = { item ->
         val key = item.key
         val locked = state.entries[key]?.locked == true
+        val hidden = state.entries[key]?.hidden == true
         menu.loadShortcuts(key).map { shortcut ->
             LensMenuEntry(shortcut.label, shortcut.icon, R.drawable.ic_open_in_new, shortcut = true) {
                 menu.onShortcut(shortcut)
@@ -164,7 +177,11 @@ fun HomeScreen(
             } else {
                 LensMenuEntry(lock, symbol = R.drawable.ic_lock) { menu.onLockChange(key, true) }
             },
-            LensMenuEntry(hide, symbol = R.drawable.ic_visibility_off) { menu.onHide(key) },
+            if (hidden) {
+                LensMenuEntry(showOnHome, symbol = R.drawable.ic_visibility) { menu.onShow(key) }
+            } else {
+                LensMenuEntry(hide, symbol = R.drawable.ic_visibility_off) { menu.onHide(key) }
+            },
             LensMenuEntry(uninstall, symbol = R.drawable.ic_delete) { menu.onUninstall(key) },
         )
     }
@@ -184,11 +201,21 @@ fun HomeScreen(
     // Two-finger swipes work on both pages: the lens finds them itself, and the widgets page through a detector.
     val swipeUp: (() -> Unit)? = if (state.swipeUpToSearch) ({ onSearchChange("") }) else null
     val swipeDown: (() -> Unit)? = if (state.swipeDownForNotifications) onNotifications else null
-    val scrim = if (LocalWallpaperContent.current == WallpaperContent.Dark) Color.White else Color.Black
+    // Two fingers drag the pages sideways on either page, as one finger does on the widgets page, stretching past the
+    // ends. With no widgets page, they only stretch the lens, when two-finger swipes are on.
+    val overscroll = rememberOverscrollEffect()
+    val flingVelocity = with(density) { PAGE_FLING_VELOCITY.toPx() }
+    val pageDrag = if (state.widgetsPage || swipeUp != null || swipeDown != null) {
+        remember(pager, overscroll, scope, flingVelocity) { PagerDrag(pager, overscroll, scope, flingVelocity) }
+    } else {
+        null
+    }
+    val scrim = if (LocalWallpaperContent.current.darkContent) Color.White else Color.Black
     Box(modifier.fillMaxSize().lensBackground(style, scrim)) {
         HorizontalPager(
             state = pager,
             modifier = Modifier.fillMaxSize(),
+            overscrollEffect = overscroll,
             beyondViewportPageCount = 1,
             userScrollEnabled = settled == HomePage.WIDGETS && editingWidget == null,
             key = { it },
@@ -208,6 +235,7 @@ fun HomeScreen(
                         drawBackground = false,
                         onSwipeUp = swipeUp,
                         onSwipeDown = swipeDown,
+                        pageDrag = pageDrag,
                         modifier = Modifier.fillMaxSize(),
                     )
 
@@ -218,6 +246,7 @@ fun HomeScreen(
                         widgetActions,
                         onSwipeUp = swipeUp,
                         onSwipeDown = swipeDown,
+                        pageDrag = pageDrag,
                     ) {
                         picking = true
                     }
@@ -244,6 +273,7 @@ fun HomeScreen(
                 initialQuery = remember { search.orEmpty() },
                 onOpen = onSearchOpen,
                 onClose = { onSearchChange(null) },
+                loadMenu = if (state.appMenu) loadMenu else null,
             )
         }
         if (state.loading) {
@@ -278,6 +308,7 @@ private fun HomeWidgetsPage(
     widgetActions: HomeWidgetActions,
     onSwipeUp: (() -> Unit)?,
     onSwipeDown: (() -> Unit)?,
+    pageDrag: PageDrag?,
     onAdd: () -> Unit,
 ) {
     val direction = LocalLayoutDirection.current
@@ -316,11 +347,57 @@ private fun HomeWidgetsPage(
         modifier = if (editing ==
             null
         ) {
-            Modifier.twoFingerSwipes(up, down)
+            Modifier.twoFingerSwipes(up, down, pageDrag)
         } else {
             Modifier
         },
     )
+}
+
+/** How fast two fingers must be moving sideways as they lift to turn the page, rather than settle on the nearest. */
+private val PAGE_FLING_VELOCITY = 400.dp
+
+/**
+ * Drags [pager] by two fingers: through [overscroll], so it stretches past the first and last page as a one-finger
+ * drag does, then on release settles on the page the fling points to, or the nearest.
+ */
+private class PagerDrag(
+    private val pager: PagerState,
+    private val overscroll: OverscrollEffect?,
+    private val scope: CoroutineScope,
+    private val flingVelocity: Float,
+) : PageDrag {
+    private var from: Int? = null
+
+    override fun onDrag(dx: Float) {
+        if (from == null) from = pager.settledPage
+        // The overscroll takes drags in the fingers' direction; the pager scrolls forward as they move left.
+        val scroll = { delta: Offset -> Offset(-pager.dispatchRawDelta(-delta.x), 0f) }
+        if (overscroll == null) scroll(Offset(dx, 0f)) else overscroll.applyToScroll(Offset(dx, 0f), UserInput, scroll)
+    }
+
+    override fun onRelease(velocityX: Float) {
+        val start = from ?: pager.settledPage
+        from = null
+        val target = when {
+            velocityX < -flingVelocity -> start + 1
+            velocityX > flingVelocity -> start - 1
+            else -> pager.currentPage
+        }.coerceIn(0, pager.pageCount - 1)
+        scope.launch {
+            val settle: suspend (Velocity) -> Velocity = { velocity ->
+                pager.animateScrollToPage(target)
+                velocity
+            }
+            if (overscroll ==
+                null
+            ) {
+                settle(Velocity(velocityX, 0f))
+            } else {
+                overscroll.applyToFling(Velocity(velocityX, 0f), settle)
+            }
+        }
+    }
 }
 
 /** Runs [action], with a confirming tick first if [tick]. */

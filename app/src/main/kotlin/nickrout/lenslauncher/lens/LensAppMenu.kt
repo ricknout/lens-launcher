@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
@@ -225,11 +226,17 @@ private const val CLOSED_SCALE = 0.8f
  * opened from an app's long-press action. Running an entry closes it.
  */
 @Composable
-internal fun LensAppMenuDropdown(entries: List<LensMenuEntry>, expanded: Boolean, onDismiss: () -> Unit) {
+internal fun LensAppMenuDropdown(
+    entries: List<LensMenuEntry>,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    offset: DpOffset = DpOffset.Zero,
+) {
     val colors = MaterialTheme.colorScheme
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
+        offset = offset,
         shape = MenuShape,
         containerColor = colors.background,
     ) {

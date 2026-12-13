@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -113,7 +112,8 @@ internal class LensGestureState {
  *
  * With [onSwipeUp] or [onSwipeDown], two fingers that touch down together (the second within
  * [TWO_FINGER_WINDOW_MS], before the lens rises) and swipe up or down call it instead: the lens never rises and
- * nothing launches. A second finger at any other time is ignored, as before.
+ * nothing launches. Moved sideways instead, they drag [pageDrag], home's pages. A second finger at any other time is
+ * ignored, as before.
  *
  * @param onLaunch called with the app and its resting bounds in this composable's coordinates
  * @param resetKey change to drop any in-progress lens, e.g. when Home is pressed
@@ -132,6 +132,7 @@ fun LensGrid(
     drawBackground: Boolean = true,
     onSwipeUp: (() -> Unit)? = null,
     onSwipeDown: (() -> Unit)? = null,
+    pageDrag: PageDrag? = null,
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
@@ -153,8 +154,9 @@ fun LensGrid(
     val currentLoadMenu by rememberUpdatedState(loadMenu)
     val currentOnSwipeUp by rememberUpdatedState(onSwipeUp)
     val currentOnSwipeDown by rememberUpdatedState(onSwipeDown)
+    val currentPageDrag by rememberUpdatedState(pageDrag)
     val swipeDistancePx = with(density) { TWO_FINGER_SWIPE_DISTANCE.toPx() }
-    val scrim = if (LocalWallpaperContent.current == WallpaperContent.Dark) Color.White else Color.Black
+    val scrim = if (LocalWallpaperContent.current.darkContent) Color.White else Color.Black
     var boxCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val iconSizePx = with(density) { style.iconSize.toPx() }
     val touchSelectionSizePx = with(density) { TOUCH_SELECTION_SIZE.toPx() }
@@ -258,9 +260,8 @@ fun LensGrid(
                         var holdIndex = -1
                         var holdOrigin = origin
                         var held = 0L
-                        // A two-finger swipe: where the fingers started (their midpoint), and whether it's done.
-                        var twoFingerStart: Offset? = null
-                        var swiped = false
+                        // Two fingers that landed together: a swipe, or a drag of home's pages.
+                        var twoFingers: TwoFingerGesture? = null
                         try {
                             while (true) {
                                 val holdDelay = currentHoldDelayMs
@@ -283,32 +284,32 @@ fun LensGrid(
                                     }
                                     continue
                                 }
-                                val swipes = currentOnSwipeUp != null || currentOnSwipeDown != null
-                                if (swipes && twoFingerStart == null && !state.moving && state.menuIndex < 0) {
+                                val twoFingerUse = currentOnSwipeUp != null || currentOnSwipeDown != null ||
+                                    currentPageDrag != null
+                                if (twoFingerUse && twoFingers == null && !state.moving && state.menuIndex < 0) {
                                     val pressed = event.changes.filter { it.pressed }
                                     val late = event.changes.maxOf { it.uptimeMillis } - down.uptimeMillis
                                     if (pressed.size >= 2 && late <= TWO_FINGER_WINDOW_MS) {
-                                        twoFingerStart = pressed.midpoint()
+                                        twoFingers = TwoFingerGesture(
+                                            start = pressed.midpoint(),
+                                            slop = viewConfiguration.touchSlop,
+                                            swipeDistance = swipeDistancePx,
+                                            onSwipeUp = currentOnSwipeUp,
+                                            onSwipeDown = currentOnSwipeDown,
+                                            pageDrag = currentPageDrag,
+                                            swipe = { action ->
+                                                if (currentStyle.hapticOnLaunch) view.confirmTick()
+                                                action()
+                                            },
+                                        )
                                         state.touch = null
                                     }
                                 }
-                                val start = twoFingerStart
-                                if (start != null) {
-                                    // Every finger is the swipe's until they've all lifted; none raises the lens.
+                                val gesture = twoFingers
+                                if (gesture != null) {
+                                    // Every finger is the gesture's until they've all lifted; none raises the lens.
                                     event.changes.forEach { it.consume() }
-                                    val pressed = event.changes.filter { it.pressed }
-                                    if (pressed.isEmpty()) break
-                                    if (!swiped && pressed.size >= 2) {
-                                        val moved = pressed.midpoint() - start
-                                        if (abs(moved.y) > swipeDistancePx && abs(moved.y) > abs(moved.x)) {
-                                            swiped = true
-                                            val swipe = if (moved.y < 0) currentOnSwipeUp else currentOnSwipeDown
-                                            if (swipe != null) {
-                                                if (currentStyle.hapticOnLaunch) view.confirmTick()
-                                                swipe()
-                                            }
-                                        }
-                                    }
+                                    if (!gesture.onEvent(event)) break
                                     continue
                                 }
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break

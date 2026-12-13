@@ -135,6 +135,10 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { appRepository.setHidden(key, true) }
     }
 
+    fun show(key: AppKey) {
+        viewModelScope.launch { appRepository.setHidden(key, false) }
+    }
+
     fun uninstall(key: AppKey) = appLauncher.uninstall(key)
 
     fun setLocked(key: AppKey, locked: Boolean) {

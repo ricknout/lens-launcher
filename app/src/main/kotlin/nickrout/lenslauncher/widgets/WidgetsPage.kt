@@ -98,23 +98,30 @@ import nickrout.lenslauncher.settings.components.StretchWhenContentFits
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.theme.BodyStyle
+import nickrout.lenslauncher.theme.LensPalette
 
 /**
  * Colors for content drawn straight on home's background, the wallpaper or a solid color: [content] on it, [fill]
- * on a [content] fill, and a [shadow] for text. Light suits most wallpapers; [Dark] is for light ones.
+ * on a [content] fill, and a [shadow] for text. Light content suits most wallpapers; [darkContent] is for light ones.
+ * Home takes them from Lens Launcher's palette ([light], [dark]), so they're tinted like the rest of the app.
  */
 @Immutable
-data class WallpaperContent(val content: Color, val fill: Color, val shadow: Shadow?) {
+data class WallpaperContent(val content: Color, val fill: Color, val shadow: Shadow?, val darkContent: Boolean) {
     companion object {
-        /** Light content, with the lens labels' soft shadow so text still reads where the wallpaper is pale. */
-        val Light = WallpaperContent(
-            content = Color.White,
-            fill = Color(0xFF1F1F1F),
-            shadow = Shadow(color = Color(0x80000000), offset = Offset(1f, 1f), blurRadius = 2f),
-        )
+        /** The lens labels' soft shadow, so light text still reads where the wallpaper is pale. */
+        private val TextShadow = Shadow(color = Color(0x80000000), offset = Offset(1f, 1f), blurRadius = 2f)
 
-        /** Dark content, for a light wallpaper or color. */
-        val Dark = WallpaperContent(content = Color(0xFF1F1F1F), fill = Color.White, shadow = null)
+        /** Light content: the dark theme's [palette], its near-white primary on its near-black background. */
+        fun light(palette: LensPalette) = WallpaperContent(palette.primary, palette.background, TextShadow, false)
+
+        /** Dark content, for a light wallpaper or color: the light theme's [palette]. */
+        fun dark(palette: LensPalette) = WallpaperContent(palette.primary, palette.background, null, true)
+
+        /** Plain white content, as home has by default. */
+        val Light = WallpaperContent(Color.White, Color(0xFF1F1F1F), TextShadow, darkContent = false)
+
+        /** Plain near-black content. */
+        val Dark = WallpaperContent(Color(0xFF1F1F1F), Color.White, null, darkContent = true)
     }
 }
 

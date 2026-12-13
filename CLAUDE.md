@@ -86,13 +86,15 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   - The settings preview uses `LENS_DAMPING_RATIO` (low bouncy).
 - Two-finger swipes (search, notifications) count only when the second finger lands within `TWO_FINGER_WINDOW_MS`
   of the first and before the lens rises; any other second finger is ignored as before, so they never take a lens
-  drag. On the widgets page, `twoFingerSwipes` (`lens/TwoFingerSwipe.kt`) watches touches before the widgets do,
+  drag. `TwoFingerGesture` locks them to an axis at touch slop: up or down swipes, sideways drags home's pager
+  (`PageDrag`) through the pager's own overscroll effect, so it stretches at the ends like a one-finger drag. On the widgets page, `twoFingerSwipes` (`lens/TwoFingerSwipe.kt`) watches touches before the widgets do,
   and takes the touch from them once two fingers land together. The notification shade opens through a hidden API by reflection (`NotificationShade`), and its setting hides
   where Android blocks it. `adb shell input` can't send two fingers: on an emulator that allows root, write
   multi-touch events with `sendevent`, including a pressure value, or a finger doesn't count as down.
 - Anything drawn straight on home's background (the bottom menu, the widgets page's own controls) uses
-  `OnWallpaper` and `OnWallpaperFill`, never plain white: `LocalWallpaperContent` makes them dark over a light
-  background color, or a wallpaper Android says suits dark text, and the status bar icons follow it.
+  `OnWallpaper` and `OnWallpaperFill`, never plain white: `LocalWallpaperContent` takes them from the settings
+  palette, the dark theme's primary and background (near-white) or, over a light background color or a wallpaper
+  Android says suits dark text, the light theme's (near-black). The status bar icons follow it.
 - The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 

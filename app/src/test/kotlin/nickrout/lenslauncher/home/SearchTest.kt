@@ -11,7 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -24,6 +26,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
+import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.lens.LensItem
@@ -48,6 +51,8 @@ class SearchTest {
     private var searchShown: String? = null
     private var settingsOpened = 0
     private var notificationsOpened = 0
+    private val shown = mutableListOf<String>()
+    private val hidden = mutableListOf<String>()
 
     /** App 29 is hidden: it's not on the lens, but search finds it. */
     private val visible = items.dropLast(1)
@@ -62,6 +67,7 @@ class SearchTest {
         background: Color = Color(0xFF263238),
         open: String? = null,
         opens: Boolean = true,
+        appMenu: Boolean = false,
     ) {
         compose.setContent {
             var search by remember { mutableStateOf(open) }
@@ -79,7 +85,13 @@ class SearchTest {
                                 settingsButton = settingsButton,
                                 swipeUpToSearch = swipes,
                                 swipeDownForNotifications = swipes,
+                                appMenu = appMenu,
+                                // App 29 is the hidden one.
+                                entries = (0 until 30).associate { i ->
+                                    fakeApp(i).let { it.key to AppEntry(it, hidden = i == 29) }
+                                },
                             ),
+                            menu = HomeMenuActions(onShow = { shown += it.id }, onHide = { hidden += it.id }),
                             onLaunch = { _, _ -> },
                             search = search,
                             onSearchChange = { search = it },
@@ -184,6 +196,96 @@ class SearchTest {
         twoFingerSwipeOnWidgets(dy = 300f)
         assertThat(notificationsOpened).isEqualTo(0)
         assertThat(searchShown).isNull()
+    }
+
+    /** Two fingers down together on home's current page, moved [dx] sideways together, then lifted. */
+    private fun twoFingerDrag(dx: Float) {
+        compose.onRoot().performTouchInput {
+            val start = center - Offset(60f, 0f)
+            down(0, start)
+            down(1, start + Offset(120f, 0f))
+            repeat(10) {
+                updatePointerBy(0, Offset(dx / 10, 0f))
+                updatePointerBy(1, Offset(dx / 10, 0f))
+                move()
+            }
+            up(0)
+            up(1)
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun twoFingersSideways_dragFromTheLensToTheWidgetsPage_andBack() {
+        home(widgetsPage = true)
+        twoFingerDrag(dx = -600f)
+        compose.onNodeWithContentDescription("Widgets").assertIsSelected()
+        twoFingerDrag(dx = 600f)
+        compose.onNodeWithContentDescription("Lens").assertIsSelected()
+        assertThat(searchShown).isNull()
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun twoFingersSideways_aShortSlowDrag_settlesBack() {
+        home(widgetsPage = true)
+        compose.onRoot().performTouchInput {
+            val start = center
+            down(0, start)
+            down(1, start + Offset(120f, 0f))
+            // Slowly, so it's no fling: a tenth of the page, over a second.
+            repeat(10) {
+                advanceEventTime(100)
+                updatePointerBy(0, Offset(-8f, 0f))
+                updatePointerBy(1, Offset(-8f, 0f))
+                move()
+            }
+            up(0)
+            up(1)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Lens").assertIsSelected()
+    }
+
+    @Test
+    fun twoFingersSideways_withSwipesOn_neverSwipe() {
+        home(widgetsPage = true, swipes = true)
+        twoFingerDrag(dx = -600f)
+        compose.onNodeWithContentDescription("Widgets").assertIsSelected()
+        assertThat(searchShown).isNull()
+        assertThat(notificationsOpened).isEqualTo(0)
+    }
+
+    @Test
+    fun longPressingAResult_opensItsMenu_andAnItemRuns() {
+        home(open = "App 1", appMenu = true)
+        compose.onAllNodesWithText("App 1").onLast().performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("App info").assertExists()
+        compose.onNodeWithText("Hide from home").performClick()
+        compose.waitForIdle()
+        assertThat(hidden).containsExactly(items[1].key.id)
+        assertThat(opened).isEmpty()
+    }
+
+    @Test
+    fun aHiddenAppsMenu_offersToShowItOnHome() {
+        home(open = "App 29", appMenu = true)
+        compose.onAllNodesWithText("App 29").onLast().performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("Hide from home").assertDoesNotExist()
+        compose.onNodeWithText("Show on home").performClick()
+        compose.waitForIdle()
+        assertThat(shown).containsExactly(items[29].key.id)
+    }
+
+    @Test
+    fun withoutTheAppMenu_aLongPressOpensTheAppAsATapDoes() {
+        home(open = "App 1", appMenu = false)
+        compose.onAllNodesWithText("App 1").onLast().performTouchInput { longClick() }
+        compose.waitForIdle()
+        compose.onNodeWithText("App info").assertDoesNotExist()
+        assertThat(opened).containsExactly("App 1")
     }
 
     @Test

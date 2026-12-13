@@ -39,6 +39,7 @@ fun ProScreen(
             title = stringResource(R.string.pro_title),
             onBack = onBack,
             actions = { if (ui.state == ProState.PRO) UnlockedCheck() },
+            backdrop = { LensBackdrop() },
         ) {
             proItems(ui, message, onPurchase, onRestore)
         }

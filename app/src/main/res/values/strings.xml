@@ -197,6 +197,8 @@
     <!-- Feedback -->
     <string name="group_haptics">Haptics</string>
     <string name="group_display">Display</string>
+    <string name="group_home_buttons">Home buttons</string>
+    <string name="group_gestures">Gestures</string>
     <string name="setting_haptic_hover">Vibrate on app hover</string>
     <string name="setting_haptic_launch">Vibrate on app launch</string>
     <string name="setting_show_name">Show name on hover</string>

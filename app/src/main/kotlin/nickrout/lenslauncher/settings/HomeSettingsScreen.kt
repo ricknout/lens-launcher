@@ -14,6 +14,7 @@ import nickrout.lenslauncher.settings.components.SettingRow
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SliderItem
 import nickrout.lenslauncher.settings.components.SwitchItem
+import nickrout.lenslauncher.settings.components.groupHeader
 import nickrout.lenslauncher.settings.pro.ProChip
 import nickrout.lenslauncher.settings.pro.ProFeature
 
@@ -33,6 +34,8 @@ fun HomeSettingsScreen(
     onReset: () -> Unit = {},
     notificationsAvailable: Boolean = NotificationShade.available,
 ) {
+    val buttonsHeader = stringResource(R.string.group_home_buttons)
+    val gesturesHeader = stringResource(R.string.group_gestures)
     SettingsScaffold(
         title = stringResource(R.string.category_home),
         onBack = onBack,
@@ -77,6 +80,7 @@ fun HomeSettingsScreen(
                 )
             }
         }
+        groupHeader(buttonsHeader)
         item(key = "search-button") {
             ProSwitch(
                 title = stringResource(R.string.setting_search_button),
@@ -97,6 +101,7 @@ fun HomeSettingsScreen(
                 onLocked = { onLocked(ProFeature.GESTURES) },
             )
         }
+        groupHeader(gesturesHeader)
         item(key = "swipe-up") {
             ProSwitch(
                 title = stringResource(R.string.setting_swipe_up),
