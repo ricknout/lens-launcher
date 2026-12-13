@@ -55,7 +55,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -73,6 +72,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
@@ -82,7 +82,6 @@ import nickrout.lenslauncher.data.widgets.HomeWidget
 import nickrout.lenslauncher.data.widgets.WidgetCell
 import nickrout.lenslauncher.data.widgets.WidgetLayout
 import nickrout.lenslauncher.settings.components.GridUnit
-import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
@@ -344,13 +343,13 @@ private fun WidgetGrid(
                         state.spansOf(id)
                     }
                     val size = with(density) {
-                        DpSize((cols * columnPx).toDp() - GridUnit * 2, (rowSpan * rowPx).toDp() - GridUnit * 2)
+                        DpSize((cols * columnPx).toDp() - WidgetMargin * 2, (rowSpan * rowPx).toDp() - WidgetMargin * 2)
                     }
                     Box(
                         Modifier
                             .layoutId(id)
                             .graphicsLayer { alpha = motion.alpha.value }
-                            .padding(GridUnit),
+                            .padding(WidgetMargin),
                     ) { content(widget, size) }
                 }
             }
@@ -641,7 +640,13 @@ private fun EditFrame(onRemove: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // Drawn first, beneath the remove button: a border modifier on this box would draw over its children, and
         // the outline's corner runs right through the button.
-        Box(Modifier.matchParentSize().border(StrokeWidth, OnWallpaper, widgetShape()))
+        Box(
+            Modifier.matchParentSize().border(
+                StrokeWidth,
+                OnWallpaper,
+                RoundedCornerShape(widgetCornerRadius() + WidgetInset),
+            ),
+        )
         val remove = stringResource(R.string.widget_remove)
         Box(
             Modifier
@@ -706,9 +711,9 @@ fun WidgetPlaceholder(label: String, onClick: () -> Unit, modifier: Modifier = M
     Column(
         modifier
             .fillMaxSize()
-            .border(StrokeWidth, OnWallpaper, widgetShape())
+            .border(StrokeWidth, OnWallpaper, RoundedCornerShape(widgetCornerRadius()))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = GridUnit * 2),
+            .padding(horizontal = GridUnit),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -734,19 +739,30 @@ private val ResizeDotSize = GridUnit * 1.5f
 private val HandleTouch = GridUnit * 6
 
 /**
- * The corners widgets have: on Android 12+ they round to the system's widget radius, so the outline and placeholder
- * follow it; before that, the menus' corners.
+ * The corners widgets have: on Android 12+ they round to the system's widget radius; before that, the menus'
+ * corners. The placeholder takes it, and the outline, [WidgetInset] further out, adds that to it so it runs evenly
+ * around the widget.
  */
 @Composable
-private fun widgetShape(): Shape {
+private fun widgetCornerRadius(): Dp {
     val resources = LocalResources.current
     val density = LocalDensity.current
     return remember(resources, density) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val radius = resources.getDimension(android.R.dimen.system_app_widget_background_radius)
-            RoundedCornerShape(with(density) { radius.toDp() })
+            with(density) { resources.getDimension(android.R.dimen.system_app_widget_background_radius).toDp() }
         } else {
-            MenuShape
+            MenuCornerRadius
         }
     }
 }
+
+/**
+ * The space between a widget and its outline when it's edited. Lens adds it rather than the widget view's own
+ * padding, which varies, so the outline's corners can follow the widget's.
+ */
+val WidgetInset = GridUnit
+
+/** The space around a widget in its cell: the outline sits [GridUnit] in, and the widget [WidgetInset] further. */
+private val WidgetMargin = GridUnit + WidgetInset
+
+private val MenuCornerRadius = GridUnit * 3

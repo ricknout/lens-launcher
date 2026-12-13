@@ -29,7 +29,12 @@ fun HostedWidget(host: WidgetHost, widget: HomeWidget, size: DpSize, onAddAgain:
     }
     AndroidView(
         factory = { context -> host.createView(context, widget.id, info) },
-        update = { view -> updateWidgetSize(view, size.width.value, size.height.value) },
+        update = { view ->
+            // The widgets page leaves its own space around widgets (WidgetInset), so its outline can follow their
+            // corners; the view's default padding, which varies by Android version and widget, would add to it.
+            view.setPadding(0, 0, 0, 0)
+            updateWidgetSize(view, size.width.value, size.height.value)
+        },
         modifier = Modifier.fillMaxSize(),
     )
 }
