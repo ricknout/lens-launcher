@@ -49,16 +49,18 @@ data class HomeUiState(
     val searchItems: List<LensItem> = items,
     /** A search button beside the page indicator: it's on, and Pro is owned. */
     val searchButton: Boolean = false,
-    /** Swiping up with two fingers on the lens opens search: it's on, and Pro is owned. */
+    /** A settings button after it: it's on, and Pro is owned. */
+    val settingsButton: Boolean = false,
+    /** Swiping up with two fingers on home opens search: it's on, and Pro is owned. */
     val swipeUpToSearch: Boolean = false,
-    /** Swiping down with two fingers on the lens opens the notifications: it's on, and Pro is owned. */
+    /** Swiping down with two fingers on home opens the notifications: it's on, and Pro is owned. */
     val swipeDownForNotifications: Boolean = false,
 ) {
     /** Search can be opened at all, and so typing on a keyboard opens it too. */
     val search: Boolean get() = searchButton || swipeUpToSearch
 
-    /** The indicator below the lens shows: it has pages to choose or a search button. */
-    val indicator: Boolean get() = widgetsPage || searchButton
+    /** The indicator below the lens shows: it has pages to choose, or a search or settings button. */
+    val indicator: Boolean get() = widgetsPage || searchButton || settingsButton
 }
 
 sealed interface HomeEvent {
@@ -103,6 +105,7 @@ class HomeViewModel @Inject constructor(
             widgetsPage = settings.widgetsPage && proState.isPro,
             widgets = widgets,
             searchButton = settings.searchButton && proState.isPro,
+            settingsButton = settings.settingsButton && proState.isPro,
             swipeUpToSearch = settings.swipeUpToSearch && proState.isPro,
             swipeDownForNotifications = settings.swipeDownForNotifications && proState.isPro,
         )

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,7 +38,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -47,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -57,6 +61,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -69,6 +74,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -84,21 +90,47 @@ import nickrout.lenslauncher.data.widgets.WidgetCell
 import nickrout.lenslauncher.data.widgets.WidgetLayout
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.settings.components.StretchWhenContentFits
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.theme.BodyStyle
 
-/** Content drawn straight on the wallpaper, as the lens's labels are. */
-val OnWallpaper = Color.White
+/**
+ * Colors for content drawn straight on home's background, the wallpaper or a solid color: [content] on it, [fill]
+ * on a [content] fill, and a [shadow] for text. Light suits most wallpapers; [Dark] is for light ones.
+ */
+@Immutable
+data class WallpaperContent(val content: Color, val fill: Color, val shadow: Shadow?) {
+    companion object {
+        /** Light content, with the lens labels' soft shadow so text still reads where the wallpaper is pale. */
+        val Light = WallpaperContent(
+            content = Color.White,
+            fill = Color(0xFF1F1F1F),
+            shadow = Shadow(color = Color(0x80000000), offset = Offset(1f, 1f), blurRadius = 2f),
+        )
+
+        /** Dark content, for a light wallpaper or color. */
+        val Dark = WallpaperContent(content = Color(0xFF1F1F1F), fill = Color.White, shadow = null)
+    }
+}
+
+/** The [WallpaperContent] for home's background, which home provides. */
+val LocalWallpaperContent = staticCompositionLocalOf { WallpaperContent.Light }
+
+/** Content drawn straight on home's background. */
+val OnWallpaper: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalWallpaperContent.current.content
 
 /** Content on an [OnWallpaper] fill. */
-val OnWallpaperFill = Color(0xFF1F1F1F)
+val OnWallpaperFill: Color
+    @Composable @ReadOnlyComposable
+    get() = LocalWallpaperContent.current.fill
 
-/** Text on the wallpaper, with the lens labels' soft shadow so it reads over light wallpapers too. */
-private val WallpaperText = BodyStyle.copy(
-    color = OnWallpaper,
-    shadow = Shadow(color = Color(0x80000000), offset = Offset(1f, 1f), blurRadius = 2f),
-)
+/** Text on home's background. */
+private val WallpaperText: TextStyle
+    @Composable @ReadOnlyComposable
+    get() = BodyStyle.copy(color = OnWallpaper, shadow = LocalWallpaperContent.current.shadow)
 
 /**
  * The widgets page: [widgets] on a grid of [WidgetLayout.columnsFor] columns and rows [WidgetLayout.ROW_HEIGHT_DP]
@@ -143,10 +175,15 @@ fun WidgetsPage(
                 rowPx = WidgetLayout.ROW_HEIGHT_DP.dp.roundToPx(),
             )
         }
+        // The page stretches at its ends like Settings, even when its widgets fit without scrolling.
+        val scroll = rememberScrollState()
+        val overscroll = rememberOverscrollEffect()
+        val stretch = remember(scroll, overscroll) { StretchWhenContentFits(scroll, overscroll) }
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState(), enabled = editing == null)
+                .nestedScroll(stretch)
+                .verticalScroll(scroll, overscroll, enabled = editing == null)
                 // A tap on the page around the widgets finishes editing too; the grid handles its own touches.
                 .pointerInput(editing != null) {
                     if (editing != null) {

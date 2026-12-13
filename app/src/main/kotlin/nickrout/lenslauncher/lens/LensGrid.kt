@@ -62,6 +62,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.theme.BodyStyle
+import nickrout.lenslauncher.widgets.LocalWallpaperContent
+import nickrout.lenslauncher.widgets.WallpaperContent
 
 /** One app as the lens draws it. */
 @Stable
@@ -149,6 +151,7 @@ fun LensGrid(
     val currentOnSwipeUp by rememberUpdatedState(onSwipeUp)
     val currentOnSwipeDown by rememberUpdatedState(onSwipeDown)
     val swipeDistancePx = with(density) { TWO_FINGER_SWIPE_DISTANCE.toPx() }
+    val scrim = if (LocalWallpaperContent.current == WallpaperContent.Dark) Color.White else Color.Black
     var boxCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val iconSizePx = with(density) { style.iconSize.toPx() }
     val touchSelectionSizePx = with(density) { TOUCH_SELECTION_SIZE.toPx() }
@@ -373,7 +376,7 @@ fun LensGrid(
                     }
                 },
         ) {
-            if (drawBackground) drawLensBackground(style)
+            if (drawBackground) drawLensBackground(style, scrim)
             val touch = state.touch
             val m = multiplier.value
             val selected = drawEngine.compute(items.size, state.size, insets, iconSizePx, touch, m, style)
@@ -473,16 +476,20 @@ private fun rememberTouchExplorationEnabled(): Boolean {
     return enabled
 }
 
-/** The lens's background, [style]'s color or a scrim over the wallpaper, behind whatever this modifies. */
-fun Modifier.lensBackground(style: LensStyle): Modifier = drawBehind { drawLensBackground(style) }
+/**
+ * The lens's background, behind whatever this modifies: [style]'s color, or over the wallpaper a soft scrim at the
+ * top and bottom in [scrim], dark behind light content and light behind dark content.
+ */
+fun Modifier.lensBackground(style: LensStyle, scrim: Color = Color.Black): Modifier =
+    drawBehind { drawLensBackground(style, scrim) }
 
-private fun DrawScope.drawLensBackground(style: LensStyle) {
+private fun DrawScope.drawLensBackground(style: LensStyle, scrimColor: Color) {
     val background = style.backgroundColor
     if (background != null) {
         drawRect(background)
     } else {
-        // A light scrim keeps status/navigation icons and labels legible over any wallpaper.
-        val scrim = Color.Black.copy(alpha = 0.25f)
+        // A faint scrim keeps status/navigation icons and labels legible over any wallpaper.
+        val scrim = scrimColor.copy(alpha = 0.25f)
         val band = size.height * 0.15f
         drawRect(Brush.verticalGradient(listOf(scrim, Color.Transparent), endY = band))
         drawRect(Brush.verticalGradient(listOf(Color.Transparent, scrim), startY = size.height - band))
@@ -511,16 +518,6 @@ private fun View.confirmTick() {
 
 /** How often a resting finger's hold is checked, as the lens grows beneath it. */
 private const val HOLD_CHECK_MS = 50L
-
-/** How soon after the first finger a second must touch down for the two to swipe together. */
-const val TWO_FINGER_WINDOW_MS = 150L
-
-/** How far two fingers move up or down, together, to swipe. */
-private val TWO_FINGER_SWIPE_DISTANCE = 48.dp
-
-/** The midpoint of these pointers. */
-private fun List<PointerInputChange>.midpoint(): Offset =
-    fold(Offset.Zero) { sum, change -> sum + change.position } / size.toFloat()
 
 /** Size of the outline drawn around the finger when touch selection is shown. */
 private val TOUCH_SELECTION_SIZE = 100.dp

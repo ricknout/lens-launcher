@@ -50,9 +50,11 @@ data class LauncherSettings(
     val widgetsPage: Boolean = false,
     /** A search button below the lens, and typing on a keyboard, open search. A Pro feature. */
     val searchButton: Boolean = false,
-    /** Swiping up with two fingers on the lens opens search. A Pro feature. */
+    /** A settings button below the lens opens Settings. A Pro feature. */
+    val settingsButton: Boolean = false,
+    /** Swiping up with two fingers on home opens search. A Pro feature. */
     val swipeUpToSearch: Boolean = false,
-    /** Swiping down with two fingers on the lens opens the notifications. A Pro feature. */
+    /** Swiping down with two fingers on home opens the notifications. A Pro feature. */
     val swipeDownForNotifications: Boolean = false,
 ) {
 
@@ -92,6 +94,7 @@ data class LauncherSettings(
             lensAppMenu = d.lensAppMenu,
             holdDelayMs = d.holdDelayMs,
             searchButton = d.searchButton,
+            settingsButton = d.settingsButton,
             swipeUpToSearch = d.swipeUpToSearch,
             swipeDownForNotifications = d.swipeDownForNotifications,
         )

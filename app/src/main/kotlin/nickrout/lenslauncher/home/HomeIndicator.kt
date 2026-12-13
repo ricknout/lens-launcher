@@ -2,6 +2,7 @@ package nickrout.lenslauncher.home
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,10 +15,15 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -40,7 +46,8 @@ enum class HomePage(@StringRes val label: Int, @DrawableRes val icon: Int) {
 val HomeIndicatorHeight = GridUnit * 7
 
 /**
- * Chooses a home page: an icon for each, on the wallpaper, with the current page's in a filled pill. Pages change
+ * Chooses a home page: an icon for each, on the wallpaper, with the current page's in a filled pill that fades
+ * between them. Pages change
  * only from here, so the lens and widgets keep every drag. With [pages] false there's only the lens, and no choice
  * to show. [onSearch] adds a search button after them, and [onSettings] a settings button last, so Settings is a tap
  * away without finding Lens Launcher on the lens.
@@ -92,14 +99,23 @@ private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
                     .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) {
+                // The pill fades from the page left to the page chosen.
+                val shown by animateFloatAsState(
+                    if (selected) 1f else 0f,
+                    MaterialTheme.motionScheme.defaultEffectsSpec(),
+                    label = "tab",
+                )
+                val content = OnWallpaper
+                val fill = OnWallpaperFill
                 Box(
                     Modifier
                         .size(width = GridUnit * 7, height = GridUnit * 4)
-                        .then(if (selected) Modifier.background(OnWallpaper, CircleShape) else Modifier),
+                        .drawBehind {
+                            drawRoundRect(content.copy(alpha = shown), cornerRadius = CornerRadius(size.height / 2))
+                        },
                     contentAlignment = Alignment.Center,
                 ) {
-                    val tint = if (selected) OnWallpaperFill else OnWallpaper
-                    Symbol(page.icon, contentDescription = null, tint = tint)
+                    Symbol(page.icon, contentDescription = null, tint = lerp(content, fill, shown))
                 }
             }
         }

@@ -29,12 +29,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -54,9 +59,12 @@ import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.lens.LensMenuEntry
 import nickrout.lenslauncher.lens.lensBackground
 import nickrout.lenslauncher.lens.toLensStyle
+import nickrout.lenslauncher.lens.twoFingerSwipes
 import nickrout.lenslauncher.settings.components.AppCustomizeSheet
+import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.MAX_ROWS
 import nickrout.lenslauncher.widgets.SpanLimits
+import nickrout.lenslauncher.widgets.WallpaperContent
 import nickrout.lenslauncher.widgets.WidgetChoice
 import nickrout.lenslauncher.widgets.WidgetGridSize
 import nickrout.lenslauncher.widgets.WidgetPickerSheet
@@ -170,7 +178,11 @@ fun HomeScreen(
     )
     // The background stays still behind both pages, as a wallpaper does. The indicator changes pages, and from the
     // widgets page a swipe goes back to the lens; on the lens, swipes are the lens's own.
-    Box(modifier.fillMaxSize().lensBackground(style)) {
+    // Two-finger swipes work on both pages: the lens finds them itself, and the widgets page through a detector.
+    val swipeUp: (() -> Unit)? = if (state.swipeUpToSearch) ({ onSearchChange("") }) else null
+    val swipeDown: (() -> Unit)? = if (state.swipeDownForNotifications) onNotifications else null
+    val scrim = if (LocalWallpaperContent.current == WallpaperContent.Dark) Color.White else Color.Black
+    Box(modifier.fillMaxSize().lensBackground(style, scrim)) {
         HorizontalPager(
             state = pager,
             modifier = Modifier.fillMaxSize(),
@@ -188,12 +200,19 @@ fun HomeScreen(
                     holdDelayMs = if (state.appMenu) state.settings.holdDelayMs else null,
                     loadMenu = loadMenu,
                     drawBackground = false,
-                    onSwipeUp = if (state.swipeUpToSearch) ({ onSearchChange("") }) else null,
-                    onSwipeDown = if (state.swipeDownForNotifications) onNotifications else null,
+                    onSwipeUp = swipeUp,
+                    onSwipeDown = swipeDown,
                     modifier = Modifier.fillMaxSize(),
                 )
 
-                HomePage.WIDGETS -> HomeWidgetsPage(state, editingWidget, { editingWidget = it }, widgetActions) {
+                HomePage.WIDGETS -> HomeWidgetsPage(
+                    state,
+                    editingWidget,
+                    { editingWidget = it },
+                    widgetActions,
+                    onSwipeUp = swipeUp,
+                    onSwipeDown = swipeDown,
+                ) {
                     picking = true
                 }
             }
@@ -204,7 +223,7 @@ fun HomeScreen(
                 onSelect = ::show,
                 pages = state.widgetsPage,
                 onSearch = if (state.searchButton) ({ onSearchChange("") }) else null,
-                onSettings = onSettings,
+                onSettings = if (state.settingsButton) onSettings else null,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom)),
@@ -249,9 +268,21 @@ private fun HomeWidgetsPage(
     editing: Int?,
     onEditingChange: (Int?) -> Unit,
     widgetActions: HomeWidgetActions,
+    onSwipeUp: (() -> Unit)?,
+    onSwipeDown: (() -> Unit)?,
     onAdd: () -> Unit,
 ) {
     val direction = LocalLayoutDirection.current
+    // As on the lens, a swipe confirms with a tick when launching does.
+    val haptics = LocalHapticFeedback.current
+    val tick = state.settings.hapticOnLaunch
+    val upNow by rememberUpdatedState(onSwipeUp)
+    val downNow by rememberUpdatedState(onSwipeDown)
+    // Kept the same while a swipe stays on, so a redraw doesn't restart the detector under the fingers.
+    val up = remember(onSwipeUp != null, tick) { onSwipeUp?.let { { confirm(tick, haptics) { upNow?.invoke() } } } }
+    val down = remember(onSwipeDown != null, tick) {
+        onSwipeDown?.let { { confirm(tick, haptics) { downNow?.invoke() } } }
+    }
     val safePadding = WindowInsets.safeDrawing.asPaddingValues()
     WidgetsPage(
         widgets = state.widgets,
@@ -272,5 +303,19 @@ private fun HomeWidgetsPage(
             bottom = safePadding.calculateBottomPadding() + HomeIndicatorHeight,
         ),
         content = widgetActions.content,
+        // While a widget is edited, its frame takes every touch.
+        modifier = if (editing ==
+            null
+        ) {
+            Modifier.twoFingerSwipes(up, down)
+        } else {
+            Modifier
+        },
     )
+}
+
+/** Runs [action], with a confirming tick first if [tick]. */
+private fun confirm(tick: Boolean, haptics: HapticFeedback, action: () -> Unit) {
+    if (tick) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+    action()
 }

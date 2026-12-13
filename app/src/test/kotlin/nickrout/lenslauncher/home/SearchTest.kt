@@ -3,11 +3,13 @@ package nickrout.lenslauncher.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
@@ -25,6 +28,8 @@ import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.theme.LensTheme
+import nickrout.lenslauncher.widgets.LocalWallpaperContent
+import nickrout.lenslauncher.widgets.WallpaperContent
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -42,6 +47,7 @@ class SearchTest {
     private val opened = mutableListOf<String>()
     private var searchShown: String? = null
     private var settingsOpened = 0
+    private var notificationsOpened = 0
 
     /** App 29 is hidden: it's not on the lens, but search finds it. */
     private val visible = items.dropLast(1)
@@ -49,7 +55,11 @@ class SearchTest {
     /** Home with search on, holding whether it's open as the activity does. */
     private fun home(
         searchButton: Boolean = true,
+        settingsButton: Boolean = false,
         widgetsPage: Boolean = false,
+        swipes: Boolean = false,
+        onBackground: WallpaperContent = WallpaperContent.Light,
+        background: Color = Color(0xFF263238),
         open: String? = null,
         opens: Boolean = true,
     ) {
@@ -57,21 +67,27 @@ class SearchTest {
             var search by remember { mutableStateOf(open) }
             searchShown = search
             LensTheme(ThemeMode.DARK, dynamicColor = false) {
-                Box(Modifier.fillMaxSize().background(Color(0xFF263238))) {
-                    HomeScreen(
-                        state = HomeUiState(
-                            loading = false,
-                            items = visible,
-                            searchItems = items,
-                            widgetsPage = widgetsPage,
-                            searchButton = searchButton,
-                        ),
-                        onLaunch = { _, _ -> },
-                        search = search,
-                        onSearchChange = { search = it },
-                        onSearchOpen = { item -> opens.also { opened += item.label } },
-                        onSettings = { settingsOpened++ },
-                    )
+                CompositionLocalProvider(LocalWallpaperContent provides onBackground) {
+                    Box(Modifier.fillMaxSize().background(background)) {
+                        HomeScreen(
+                            state = HomeUiState(
+                                loading = false,
+                                items = visible,
+                                searchItems = items,
+                                widgetsPage = widgetsPage,
+                                searchButton = searchButton,
+                                settingsButton = settingsButton,
+                                swipeUpToSearch = swipes,
+                                swipeDownForNotifications = swipes,
+                            ),
+                            onLaunch = { _, _ -> },
+                            search = search,
+                            onSearchChange = { search = it },
+                            onSearchOpen = { item -> opens.also { opened += item.label } },
+                            onSettings = { settingsOpened++ },
+                            onNotifications = { notificationsOpened++ },
+                        )
+                    }
                 }
             }
         }
@@ -105,10 +121,69 @@ class SearchTest {
     }
 
     @Test
-    fun settingsButton_comesWithTheIndicator_andOpensSettings() {
-        home(searchButton = false, widgetsPage = true)
+    fun settingsButton_showsAlone_andOpensSettings() {
+        home(searchButton = false, settingsButton = true)
+        compose.onNodeWithContentDescription("Lens").assertDoesNotExist()
         compose.onNodeWithContentDescription("Settings").performClick()
         assertThat(settingsOpened).isEqualTo(1)
+    }
+
+    @Test
+    fun settingsButton_isOnlyThereWhenOn() {
+        home(searchButton = true, widgetsPage = true, settingsButton = false)
+        compose.onNodeWithContentDescription("Search apps").assertExists()
+        compose.onNodeWithContentDescription("Settings").assertDoesNotExist()
+    }
+
+    /** Two fingers down together on the widgets page, moved [dy] together. */
+    private fun twoFingerSwipeOnWidgets(dy: Float, secondFingerDelayMs: Long = 0) {
+        compose.onNodeWithContentDescription("Widgets").performClick()
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput {
+            val start = center
+            down(0, start)
+            if (secondFingerDelayMs > 0) advanceEventTime(secondFingerDelayMs)
+            down(1, start + Offset(120f, 0f))
+            repeat(5) {
+                updatePointerBy(0, Offset(0f, dy / 5))
+                updatePointerBy(1, Offset(0f, dy / 5))
+                move()
+            }
+            up(0)
+            up(1)
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun widgetsPage_twoFingerSwipeUp_opensSearch() {
+        home(widgetsPage = true, swipes = true)
+        twoFingerSwipeOnWidgets(dy = -300f)
+        assertThat(searchShown).isEqualTo("")
+        assertThat(notificationsOpened).isEqualTo(0)
+    }
+
+    @Test
+    fun widgetsPage_twoFingerSwipeDown_opensNotifications() {
+        home(widgetsPage = true, swipes = true)
+        twoFingerSwipeOnWidgets(dy = 300f)
+        assertThat(notificationsOpened).isEqualTo(1)
+        assertThat(searchShown).isNull()
+    }
+
+    @Test
+    fun widgetsPage_aLateSecondFinger_isNoSwipe() {
+        home(widgetsPage = true, swipes = true)
+        twoFingerSwipeOnWidgets(dy = -300f, secondFingerDelayMs = 400)
+        assertThat(searchShown).isNull()
+    }
+
+    @Test
+    fun widgetsPage_withSwipesOff_twoFingersDoNothing() {
+        home(widgetsPage = true, swipes = false)
+        twoFingerSwipeOnWidgets(dy = 300f)
+        assertThat(notificationsOpened).isEqualTo(0)
+        assertThat(searchShown).isNull()
     }
 
     @Test
@@ -168,7 +243,29 @@ class SearchTest {
 
     @Test
     fun screenshot_indicatorWithSearch() {
-        home(searchButton = true, widgetsPage = true)
+        home(searchButton = true, widgetsPage = true, settingsButton = true)
         compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_search.png")
+    }
+
+    @Test
+    fun screenshot_indicatorOnALightBackground_isDark() {
+        home(
+            searchButton = true,
+            widgetsPage = true,
+            settingsButton = true,
+            onBackground = WallpaperContent.Dark,
+            background = Color(0xFFF3F1EC),
+        )
+        compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_light_background.png")
+    }
+
+    @Test
+    fun screenshot_indicatorFadingBetweenPages() {
+        home(searchButton = true, widgetsPage = true, settingsButton = true)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Widgets").performClick()
+        // Partway through the pill's fade from the lens tab to the widgets tab.
+        compose.mainClock.advanceTimeBy(48)
+        compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_fading.png")
     }
 }

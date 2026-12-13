@@ -87,6 +87,16 @@ fun HomeSettingsScreen(
                 onLocked = { onLocked(ProFeature.GESTURES) },
             )
         }
+        item(key = "settings-button") {
+            ProSwitch(
+                title = stringResource(R.string.setting_settings_button),
+                summary = stringResource(R.string.setting_settings_button_summary),
+                checked = settings.settingsButton,
+                locked = proLocked,
+                onCheckedChange = { v -> onUpdate { it.copy(settingsButton = v) } },
+                onLocked = { onLocked(ProFeature.GESTURES) },
+            )
+        }
         item(key = "swipe-up") {
             ProSwitch(
                 title = stringResource(R.string.setting_swipe_up),

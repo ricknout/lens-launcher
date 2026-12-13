@@ -11,6 +11,7 @@ import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -345,15 +346,15 @@ fun LensTopBar(
 
 /**
  * Native Android lists stretch on overscroll even when their content fits, but Compose only stretches a list that
- * can scroll. While the list has nowhere to scroll, this starts the list's own overscroll stretch from leftover
+ * can scroll. Set as a nested scroll parent of the list or page scrolled by [state], with its [overscroll] effect. While the list has nowhere to scroll, this starts the list's own overscroll stretch from leftover
  * drag. Once a stretch is in progress the list dispatches overscroll itself (growing, relaxing and releasing it),
  * so this steps aside rather than feeding the same effect twice.
  */
-private class StretchWhenContentFits(private val listState: LazyListState, private val overscroll: OverscrollEffect?) :
+class StretchWhenContentFits(private val state: ScrollableState, private val overscroll: OverscrollEffect?) :
     NestedScrollConnection {
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         val effect = overscroll ?: return Offset.Zero
-        val fits = !listState.canScrollForward && !listState.canScrollBackward
+        val fits = !state.canScrollForward && !state.canScrollBackward
         val idle = !effect.isInProgress
         if (!fits || !idle || source != NestedScrollSource.UserInput || available == Offset.Zero) return Offset.Zero
         effect.applyToScroll(available, source) { Offset.Zero }

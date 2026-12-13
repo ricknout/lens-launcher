@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -50,13 +51,16 @@ import nickrout.lenslauncher.home.HomeScreen
 import nickrout.lenslauncher.home.HomeViewModel
 import nickrout.lenslauncher.home.HomeWidgetActions
 import nickrout.lenslauncher.home.NotificationShade
+import nickrout.lenslauncher.home.rememberWallpaperContent
 import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.theme.LensTheme
 import nickrout.lenslauncher.widgets.HostedWidget
+import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.SpanLimits
+import nickrout.lenslauncher.widgets.WallpaperContent
 import nickrout.lenslauncher.widgets.WidgetCatalog
 import nickrout.lenslauncher.widgets.WidgetGridSize
 import nickrout.lenslauncher.widgets.WidgetHost
@@ -120,21 +124,29 @@ class HomeActivity : FragmentActivity() {
             val state by viewModel.uiState.collectAsStateWithLifecycle()
             LensTheme(state.settings.themeMode) {
                 val background = state.settings.toLensStyle(MaterialTheme.colorScheme).backgroundColor
-                LaunchedEffect(background) {
-                    setLightSystemBars(background != null && background.luminance() > 0.5f)
+                val onBackground = rememberWallpaperContent(background)
+                // The bars' icons follow what's behind them: home's background, or search's page over it.
+                val searchPage = MaterialTheme.colorScheme.background
+                val lightBars = if (search != null) {
+                    searchPage.luminance() > 0.5f
+                } else {
+                    onBackground == WallpaperContent.Dark
                 }
-                HomeScreen(
-                    state = state,
-                    onLaunch = ::launch,
-                    resetKey = resetKey,
-                    menu = menuActions,
-                    widgetActions = widgetActions,
-                    search = search,
-                    onSearchChange = { search = it },
-                    onSearchOpen = { item -> openFromSearch(item.key) },
-                    onNotifications = { NotificationShade.open(this) },
-                    onSettings = ::openSettings,
-                )
+                LaunchedEffect(lightBars) { setLightSystemBars(lightBars) }
+                CompositionLocalProvider(LocalWallpaperContent provides onBackground) {
+                    HomeScreen(
+                        state = state,
+                        onLaunch = ::launch,
+                        resetKey = resetKey,
+                        menu = menuActions,
+                        widgetActions = widgetActions,
+                        search = search,
+                        onSearchChange = { search = it },
+                        onSearchOpen = { item -> openFromSearch(item.key) },
+                        onNotifications = { NotificationShade.open(this) },
+                        onSettings = ::openSettings,
+                    )
+                }
             }
         }
 

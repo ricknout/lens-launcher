@@ -63,9 +63,11 @@ class HomeSettingsScreenTest {
     fun searchAndGestures_switchOn() {
         screen(proLocked = false)
         compose.onNodeWithText("Search button").performClick()
+        compose.onNodeWithText("Settings button").performClick()
         compose.onNodeWithText("Swipe up to search").performClick()
         compose.onNodeWithText("Swipe down for notifications").performClick()
         assertThat(settings.searchButton).isTrue()
+        assertThat(settings.settingsButton).isTrue()
         assertThat(settings.swipeUpToSearch).isTrue()
         assertThat(settings.swipeDownForNotifications).isTrue()
     }
@@ -115,8 +117,8 @@ class HomeSettingsScreenTest {
     @Test
     fun withoutPro_theMenuRowOpensPro() {
         screen(proLocked = true)
-        // A chip on each row: widgets page, app menu, search button and the two swipes.
-        compose.onAllNodesWithText("Pro").assertCountEquals(5)
+        // A chip on each row: widgets page, app menu, search and settings buttons, and the two swipes.
+        compose.onAllNodesWithText("Pro").assertCountEquals(6)
         compose.onNodeWithText("Hold delay").assertDoesNotExist()
         compose.onNodeWithText("Hold for app menu").performClick()
         assertThat(locked).isEqualTo(ProFeature.LENS_APP_MENU)

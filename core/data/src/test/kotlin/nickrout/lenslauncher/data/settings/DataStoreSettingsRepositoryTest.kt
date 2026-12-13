@@ -94,13 +94,22 @@ class DataStoreSettingsRepositoryTest {
 
     @Test
     fun searchAndGestures_persist_andHomesResetTurnsThemOff() = testScope.runTest {
-        repository.update { it.copy(searchButton = true, swipeUpToSearch = true, swipeDownForNotifications = true) }
+        repository.update {
+            it.copy(
+                searchButton = true,
+                settingsButton = true,
+                swipeUpToSearch = true,
+                swipeDownForNotifications = true,
+            )
+        }
         val s = repository.settings.first()
         assertThat(s.searchButton).isTrue()
+        assertThat(s.settingsButton).isTrue()
         assertThat(s.swipeUpToSearch).isTrue()
         assertThat(s.swipeDownForNotifications).isTrue()
         with(s.withDefaultHome()) {
             assertThat(searchButton).isFalse()
+            assertThat(settingsButton).isFalse()
             assertThat(swipeUpToSearch).isFalse()
             assertThat(swipeDownForNotifications).isFalse()
         }
