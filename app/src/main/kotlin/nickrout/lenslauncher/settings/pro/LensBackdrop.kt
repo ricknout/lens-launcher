@@ -86,7 +86,7 @@ fun LensBackdrop(modifier: Modifier = Modifier, color: Color = MaterialTheme.col
 }
 
 /** How faint the dots are, over the page's background. */
-private const val ALPHA = 0.07f
+private const val ALPHA = 0.05f
 
 /** A dot at rest, and how many dot widths apart they sit. */
 private val DOT_SIZE = 12.dp
