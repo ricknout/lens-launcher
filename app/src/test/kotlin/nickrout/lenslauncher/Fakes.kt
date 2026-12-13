@@ -214,6 +214,14 @@ class FakeWidgetRepository(initial: List<HomeWidget> = emptyList()) : WidgetRepo
         val ids = oldIds.zip(newIds).toMap()
         widgets.value = widgets.value.map { it.copy(id = ids[it.id] ?: it.id) }
     }
+
+    override suspend fun removeApp(packageName: String, userSerial: Long): List<Int> {
+        val (gone, kept) = widgets.value.partition {
+            it.provider.packageName == packageName && it.userSerial == userSerial
+        }
+        widgets.value = kept
+        return gone.map { it.id }
+    }
 }
 
 fun fakeWidget(id: Int, colSpan: Int = 2, rowSpan: Int = 2) =

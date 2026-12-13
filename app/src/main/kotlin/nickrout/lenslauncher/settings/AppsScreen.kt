@@ -281,6 +281,15 @@ fun AppsScreen(
                 }
             }
         }
+        if (!state.loading && order.isEmpty() && state.query.isNotEmpty()) {
+            item(key = "none") {
+                Text(
+                    stringResource(R.string.no_apps_found),
+                    color = colors.secondary,
+                    modifier = Modifier.padding(horizontal = PageMargin, vertical = GridUnit * 3),
+                )
+            }
+        }
         itemsIndexed(order, key = { _, entry -> entry.app.key.id }) { index, entry ->
             ReorderableItem(reorder, key = entry.app.key.id, enabled = state.reorderable) { dragging ->
                 val handle: (@Composable () -> Unit)? = if (state.reorderable) {

@@ -127,6 +127,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- Removes an uninstalled app's widgets from the widgets page. Only the system sends this protected broadcast. -->
+        <receiver
+            android:name=".widgets.WidgetPackageReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

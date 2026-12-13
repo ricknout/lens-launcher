@@ -4,7 +4,11 @@ import android.app.ActivityOptions
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
 import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.addCallback
@@ -62,6 +66,7 @@ import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.SpanLimits
 import nickrout.lenslauncher.widgets.WallpaperContent
 import nickrout.lenslauncher.widgets.WidgetCatalog
+import nickrout.lenslauncher.widgets.WidgetCleanup
 import nickrout.lenslauncher.widgets.WidgetGridSize
 import nickrout.lenslauncher.widgets.WidgetHost
 import nickrout.lenslauncher.widgets.WidgetIconSize
@@ -92,6 +97,25 @@ class HomeActivity : FragmentActivity() {
 
     @Inject lateinit var appSource: AppSource
 
+    @Inject lateinit var widgetCleanup: WidgetCleanup
+
+    /**
+     * Removes an uninstalled app's widgets while home is open, in any profile. [WidgetPackageReceiver] covers the
+     * main profile when Lens Launcher isn't running; an update never counts as removed.
+     */
+    private val packageRemovals = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(packageName: String, user: UserHandle) =
+            widgetCleanup.appRemoved(packageName, user)
+
+        override fun onPackageAdded(packageName: String, user: UserHandle) = Unit
+
+        override fun onPackageChanged(packageName: String, user: UserHandle) = Unit
+
+        override fun onPackagesAvailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = Unit
+
+        override fun onPackagesUnavailable(packageNames: Array<String>, user: UserHandle, replacing: Boolean) = Unit
+    }
+
     // FragmentActivity, for the biometric prompt a locked app opens behind.
     private val gate by lazy { LockGate(this, BiometricAuthenticator(this)) }
     private var resetKey by mutableIntStateOf(0)
@@ -109,6 +133,7 @@ class HomeActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        getSystemService(LauncherApps::class.java).registerCallback(packageRemovals, Handler(Looper.getMainLooper()))
         savedInstanceState?.let { state ->
             adding = state.getInt(KEY_ADDING, -1).takeIf { it >= 0 }
             replacing = state.getInt(KEY_REPLACING, -1).takeIf { it >= 0 }
@@ -172,7 +197,7 @@ class HomeActivity : FragmentActivity() {
                 viewModel.events.collect { event ->
                     when (event) {
                         HomeEvent.AppNotFound ->
-                            Toast.makeText(this@HomeActivity, R.string.error_app_not_found, Toast.LENGTH_SHORT).show()
+                            appNotFound()
                     }
                 }
             }
@@ -207,9 +232,9 @@ class HomeActivity : FragmentActivity() {
         HomeMenuActions(
             loadShortcuts = viewModel::shortcuts,
             onShortcut = { shortcut -> gated(shortcut.app) { viewModel.startShortcut(shortcut) } },
-            onAppInfo = { viewModel.openAppInfo(it) },
+            onAppInfo = { if (!viewModel.openAppInfo(it)) appNotFound() },
             onHide = viewModel::hide,
-            onUninstall = { viewModel.uninstall(it) },
+            onUninstall = { if (!viewModel.uninstall(it)) appNotFound() },
             onCustomize = viewModel::customize,
             onLockChange = { key, lock ->
                 val label = viewModel.uiState.value.entries[key]?.app?.label.orEmpty()
@@ -249,6 +274,13 @@ class HomeActivity : FragmentActivity() {
             },
         )
     }
+
+    override fun onDestroy() {
+        getSystemService(LauncherApps::class.java).unregisterCallback(packageRemovals)
+        super.onDestroy()
+    }
+
+    private fun appNotFound() = Toast.makeText(this, R.string.error_app_not_found, Toast.LENGTH_SHORT).show()
 
     /** The width of the picker's content: the sheet, as wide as the screen up to its widest, inside its margins. */
     private fun pickerWidth(): Dp = minOf(resources.configuration.screenWidthDp.dp, MaxContentWidth) - PageMargin * 2

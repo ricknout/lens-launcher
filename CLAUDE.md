@@ -114,6 +114,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - Widgets are hosted with `WidgetHost.HOST_ID` (1024). Never change it: every placed widget belongs to that host,
   and the restore broadcast (`WidgetRestoreReceiver`) names it. In widget gestures, read `positionChange()` before
   consuming a change, since a consumed change reports no movement.
+  An app's widgets are removed only when it's uninstalled (`WidgetCleanup`), never because it isn't installed: after
+  a restore, Play installs apps after Lens Launcher's data returns, and their widgets wait as "Tap to add again".
 - Every way Lens Launcher opens an app (the lens, the Apps screen, app shortcuts, and search when it comes) must go
   through `AppGate.mayOpen` (`apps/AppLock.kt`), or a locked app opens without asking. The gate's prompt is a
   `BiometricPrompt`, which is why both activities are `FragmentActivity`. It asks on every open.

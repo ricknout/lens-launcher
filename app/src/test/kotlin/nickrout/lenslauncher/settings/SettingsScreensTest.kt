@@ -159,6 +159,23 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun apps_searchWithNoMatches_saysSo() {
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, apps = emptyList(), query = "zzz"),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("No apps found").assertIsDisplayed()
+    }
+
+    @Test
     fun apps_searchAndToggleVisibility() {
         val maps = fakeApp(1, "Maps")
         var query = ""

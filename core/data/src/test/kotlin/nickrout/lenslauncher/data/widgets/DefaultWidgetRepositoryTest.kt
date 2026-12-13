@@ -49,6 +49,18 @@ class DefaultWidgetRepositoryTest {
     }
 
     @Test
+    fun removeApp_removesOnlyThatAppsWidgets_inThatProfile() = runTest {
+        repository.add(widget(1))
+        repository.add(HomeWidget(2, 2, 2, ComponentName("com.example", ".Short"), 0L))
+        repository.add(HomeWidget(3, 2, 2, ComponentName("com.example", "com.example.Widget3"), 10L))
+        repository.add(HomeWidget(4, 2, 2, ComponentName("com.example.more", "com.example.more.Widget"), 0L))
+        repository.add(HomeWidget(5, 2, 2, ComponentName("comXexample", "comXexample.Widget"), 0L))
+        assertThat(repository.removeApp("com.example", 0L)).containsExactly(1, 2)
+        assertThat(ids()).containsExactly(3, 4, 5).inOrder()
+        assertThat(repository.removeApp("com_example", 0L)).isEmpty()
+    }
+
+    @Test
     fun replace_keepsThePlaceAndSize() = runTest {
         listOf(1, 2, 3).forEach { repository.add(widget(it)) }
         repository.resize(2, colSpan = 1, rowSpan = 6)

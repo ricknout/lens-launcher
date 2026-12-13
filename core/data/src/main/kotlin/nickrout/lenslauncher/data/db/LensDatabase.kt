@@ -151,6 +151,18 @@ interface WidgetDao {
         )
     }
 
+    /** The widgets from [packageName] in the profile [userSerial]. Matched exactly: `_` in a package isn't a wildcard. */
+    @Query(
+        "SELECT app_widget_id FROM widgets WHERE user_serial = :userSerial " +
+            "AND substr(provider, 1, length(:packageName) + 1) = :packageName || '/'",
+    )
+    suspend fun idsFrom(packageName: String, userSerial: Long): List<Int>
+
+    /** Removes the widgets from [packageName] in the profile [userSerial]. @return their IDs */
+    @Transaction
+    suspend fun deleteFrom(packageName: String, userSerial: Long): List<Int> =
+        idsFrom(packageName, userSerial).onEach { delete(it) }
+
     @Query("UPDATE widgets SET col_span = :colSpan, row_span = :rowSpan WHERE app_widget_id = :id")
     suspend fun updateSpan(id: Int, colSpan: Int, rowSpan: Int)
 

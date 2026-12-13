@@ -43,6 +43,9 @@ interface WidgetRepository {
 
     /** Gives restored widgets their new IDs: each of [oldIds] becomes the matching one of [newIds]. */
     suspend fun remap(oldIds: IntArray, newIds: IntArray)
+
+    /** Removes the widgets from the app [packageName] in the profile [userSerial], as when it's uninstalled. @return their IDs */
+    suspend fun removeApp(packageName: String, userSerial: Long): List<Int>
 }
 
 @Singleton
@@ -67,6 +70,9 @@ class DefaultWidgetRepository @Inject constructor(private val dao: WidgetDao) : 
     override suspend fun reorder(ids: List<Int>) = dao.setOrder(ids)
 
     override suspend fun remap(oldIds: IntArray, newIds: IntArray) = dao.remap(oldIds, newIds)
+
+    override suspend fun removeApp(packageName: String, userSerial: Long): List<Int> =
+        dao.deleteFrom(packageName, userSerial)
 
     private fun HomeWidget.toEntity() = WidgetEntity(
         appWidgetId = id,
