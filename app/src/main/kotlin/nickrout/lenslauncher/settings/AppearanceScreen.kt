@@ -127,7 +127,8 @@ fun AppearanceScreen(
             NavigationItem(
                 title = stringResource(R.string.setting_highlight_color),
                 summary = if (settings.highlightColor == null) matchTheme else null,
-                trailing = { ColorSwatch(settings.highlightColor?.let(::Color) ?: colors.secondary) },
+                // Matching the theme, home draws it as it draws the widget border: in primary, over a wallpaper that suits.
+                trailing = { ColorSwatch(settings.highlightColor?.let(::Color) ?: colors.primary) },
                 onClick = { colorTarget = ColorTarget.HIGHLIGHT },
             )
         }
@@ -165,7 +166,7 @@ fun AppearanceScreen(
                 },
             ),
             initial = if (target == ColorTarget.BACKGROUND) settings.backgroundColor else settings.highlightColor,
-            themeColor = if (target == ColorTarget.BACKGROUND) colors.background else colors.secondary,
+            themeColor = if (target == ColorTarget.BACKGROUND) colors.background else colors.primary,
             onConfirm = { color ->
                 onUpdate {
                     if (target ==

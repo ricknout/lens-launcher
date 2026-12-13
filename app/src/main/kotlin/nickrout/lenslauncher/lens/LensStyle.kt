@@ -29,7 +29,11 @@ data class LensStyle(
     val iconShape: IconShape = IconShape.CIRCLE,
 )
 
-fun LauncherSettings.toLensStyle(colors: ColorScheme): LensStyle = LensStyle(
+/**
+ * [themeHighlight] is the highlight when it's set to match the theme. Home passes the color it draws on its background
+ * in, as the widget border is, so the highlight reads on the wallpaper.
+ */
+fun LauncherSettings.toLensStyle(colors: ColorScheme, themeHighlight: Color = colors.primary): LensStyle = LensStyle(
     iconSize = iconSizeDp.dp,
     distortionFactor = distortionFactor,
     scaleFactor = scaleFactor,
@@ -39,7 +43,7 @@ fun LauncherSettings.toLensStyle(colors: ColorScheme): LensStyle = LensStyle(
     showTouchSelection = showTouchSelection,
     hapticOnHover = hapticOnHover,
     hapticOnLaunch = hapticOnLaunch,
-    highlightColor = highlightColor?.let(::Color) ?: colors.secondary,
+    highlightColor = highlightColor?.let(::Color) ?: themeHighlight,
     backgroundColor = when (background) {
         BackgroundMode.WALLPAPER -> null
         BackgroundMode.COLOR -> backgroundColor?.let(::Color) ?: colors.background
