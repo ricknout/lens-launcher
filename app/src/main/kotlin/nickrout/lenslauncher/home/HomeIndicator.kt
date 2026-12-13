@@ -49,8 +49,9 @@ val HomeIndicatorHeight = GridUnit * 7
 
 /**
  * Chooses a home page: a pill for each, in the settings palette rather than colors picked for the wallpaper, so it
- * matches Lens Launcher's light or dark theme on any wallpaper. As everywhere in settings, the current page's pill is
- * filled with primary and the others with secondary, the background color on top, and the fill fades between them.
+ * matches Lens Launcher's light or dark theme on any wallpaper. The current page's pill is filled with the settings
+ * page's background, its symbol in primary, and the others with secondary, the background color on top. The fill
+ * fades between them.
  * Pages change
  * only from here, so the lens and widgets keep every drag. With [pages] false there's only the lens, and no choice
  * to show. [onSearch] adds a search button after them, and [onSettings] a settings button last, so Settings is a tap
@@ -129,15 +130,17 @@ private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
                     label = "tab",
                 )
                 val colors = MaterialTheme.colorScheme
-                val fill = lerp(colors.secondary, colors.primary, shown)
+                // The current page's pill is a piece of the settings page: its background, its primary on top.
+                val fill = lerp(colors.secondary, colors.background, shown)
+                val onFill = lerp(colors.background, colors.primary, shown)
                 Box(
                     Modifier
                         .pill()
                         .drawBehind { drawRect(fill) }
-                        .indication(interactions, ripple(color = colors.background)),
+                        .indication(interactions, ripple(color = onFill)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Symbol(page.icon, contentDescription = null, tint = colors.background)
+                    Symbol(page.icon, contentDescription = null, tint = onFill)
                 }
             }
         }

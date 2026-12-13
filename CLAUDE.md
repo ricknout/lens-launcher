@@ -97,7 +97,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   `OnWallpaperFill`, never plain white: `LocalWallpaperContent` takes them from the settings palette, the dark theme's
   primary and background (near-white) or, over a light background color or a wallpaper Android says suits dark text,
   the light theme's (near-black). The status bar icons follow it. Home's bottom menu is the exception: its pills are
-  solid fills in Lens Launcher's own theme (primary for the current page, secondary for the rest), so they match
+  solid fills in Lens Launcher's own theme (the settings background, with a primary symbol, for the current page;
+  secondary for the rest), so they match
   settings on any wallpaper.
 - The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
