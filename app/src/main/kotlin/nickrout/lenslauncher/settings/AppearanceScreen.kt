@@ -25,6 +25,7 @@ import nickrout.lenslauncher.settings.components.ColorSwatch
 import nickrout.lenslauncher.settings.components.IconPackSheet
 import nickrout.lenslauncher.settings.components.IconShapeItem
 import nickrout.lenslauncher.settings.components.NavigationItem
+import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.Symbol
 
@@ -74,7 +75,7 @@ fun AppearanceScreen(
     SettingsScaffold(
         title = stringResource(R.string.category_appearance),
         onBack = onBack,
-        actions = { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_defaults)) } },
+        actions = { ResetDefaultsButton(stringResource(R.string.reset_appearance_message), onReset) },
     ) {
         item(key = "theme") {
             ChoiceItem(

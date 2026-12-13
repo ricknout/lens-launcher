@@ -24,6 +24,7 @@ import nickrout.lenslauncher.lens.LensPreview
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SliderItem
 
@@ -45,10 +46,10 @@ fun LensSettingsScreen(
         onBack = onBack,
         snackbarHostState = snackbar,
         actions = {
-            TextButton(onClick = {
+            ResetDefaultsButton(stringResource(R.string.reset_lens_message)) {
                 onReset()
                 scope.launch { snackbar.showSnackbar(resetMessage) }
-            }) { Text(stringResource(R.string.reset_defaults)) }
+            }
         },
     ) {
         item(key = "preview") {

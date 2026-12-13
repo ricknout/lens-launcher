@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingRow
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SliderItem
@@ -26,8 +27,13 @@ fun HomeSettingsScreen(
     onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit,
     onLocked: (ProFeature) -> Unit,
     onBack: () -> Unit,
+    onReset: () -> Unit = {},
 ) {
-    SettingsScaffold(title = stringResource(R.string.category_home), onBack = onBack) {
+    SettingsScaffold(
+        title = stringResource(R.string.category_home),
+        onBack = onBack,
+        actions = { ResetDefaultsButton(stringResource(R.string.reset_home_message), onReset) },
+    ) {
         item(key = "widgets-page") {
             ProSwitch(
                 title = stringResource(R.string.setting_widgets_page),

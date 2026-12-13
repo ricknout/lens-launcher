@@ -156,6 +156,7 @@ fun SettingsApp(
                             onUpdate = settingsViewModel::update,
                             onLocked = showPro,
                             onBack = back,
+                            onReset = settingsViewModel::resetHome,
                         )
                     }
                 }

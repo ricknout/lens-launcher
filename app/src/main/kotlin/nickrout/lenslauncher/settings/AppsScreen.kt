@@ -75,6 +75,7 @@ import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppShortcut
+import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.settings.components.AppCustomizeSheet
 import nickrout.lenslauncher.settings.components.AppIcon
@@ -82,6 +83,7 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.LensSwitch
 import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
@@ -167,7 +169,17 @@ fun AppsScreen(
         move(from.key, to.key)
         haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
-    SettingsScaffold(title = stringResource(R.string.category_apps), onBack = onBack, listState = listState) {
+    SettingsScaffold(
+        title = stringResource(R.string.category_apps),
+        onBack = onBack,
+        listState = listState,
+        actions = {
+            ResetDefaultsButton(stringResource(R.string.reset_apps_message)) {
+                onShowAll()
+                onSortTypeChange(LauncherSettings().sortType)
+            }
+        },
+    ) {
         item(key = "search") {
             SearchField(state.query, onQueryChange, Modifier.padding(horizontal = PageMargin))
         }

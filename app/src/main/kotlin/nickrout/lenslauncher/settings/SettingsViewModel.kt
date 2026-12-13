@@ -67,6 +67,11 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
+    fun resetHome() = update {
+        val d = LauncherSettings()
+        it.copy(widgetsPage = d.widgetsPage, lensAppMenu = d.lensAppMenu, holdDelayMs = d.holdDelayMs)
+    }
+
     fun resetFeedback() = update {
         val d = LauncherSettings()
         it.copy(

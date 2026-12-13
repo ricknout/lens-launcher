@@ -2,8 +2,10 @@ package nickrout.lenslauncher.settings
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -29,6 +31,7 @@ class HomeSettingsScreenTest {
 
     private var settings = LauncherSettings()
     private var locked: ProFeature? = null
+    private var resets = 0
 
     private fun screen(proLocked: Boolean, initial: LauncherSettings = LauncherSettings()) {
         settings = initial
@@ -40,6 +43,7 @@ class HomeSettingsScreenTest {
                     onUpdate = { settings = it(settings) },
                     onLocked = { locked = it },
                     onBack = {},
+                    onReset = { resets++ },
                 )
             }
         }
@@ -48,6 +52,27 @@ class HomeSettingsScreenTest {
     @Composable
     private fun Themed(content: @Composable () -> Unit) =
         LensTheme(ThemeMode.LIGHT, dynamicColor = false, content = content)
+
+    @Test
+    fun reset_asksFirst_andOnlyResetsOnceConfirmed() {
+        screen(proLocked = false)
+        compose.onNodeWithContentDescription("Reset to defaults").performClick()
+        compose.onNodeWithText("Reset to defaults?").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        assertThat(resets).isEqualTo(0)
+        compose.onNodeWithText("Reset to defaults?").assertDoesNotExist()
+
+        compose.onNodeWithContentDescription("Reset to defaults").performClick()
+        compose.onNodeWithText("Reset").performClick()
+        assertThat(resets).isEqualTo(1)
+    }
+
+    @Test
+    fun screenshot_resetDialog() {
+        screen(proLocked = false)
+        compose.onNodeWithContentDescription("Reset to defaults").performClick()
+        compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/settings_reset_dialog.png")
+    }
 
     @Test
     fun withoutPro_theMenuRowOpensPro() {

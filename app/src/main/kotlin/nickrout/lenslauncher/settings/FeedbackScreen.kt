@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SwitchItem
 import nickrout.lenslauncher.settings.components.groupHeader
@@ -23,7 +24,7 @@ fun FeedbackScreen(
     SettingsScaffold(
         title = stringResource(R.string.category_feedback),
         onBack = onBack,
-        actions = { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_defaults)) } },
+        actions = { ResetDefaultsButton(stringResource(R.string.reset_feedback_message), onReset) },
     ) {
         groupHeader(hapticsHeader)
         item(key = "haptic-hover") {

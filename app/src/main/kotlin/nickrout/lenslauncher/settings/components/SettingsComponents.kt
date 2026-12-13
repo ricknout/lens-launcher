@@ -70,6 +70,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -148,6 +149,34 @@ fun Symbol(
 @Composable
 fun SymbolButton(@DrawableRes id: Int, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     IconButton(onClick = onClick, modifier = modifier) { Symbol(id, contentDescription) }
+}
+
+/**
+ * A page's reset action for its top bar: the reset symbol, which asks first, in a dialog saying what it resets
+ * ([message]), and resets with [onReset] once confirmed.
+ */
+@Composable
+fun ResetDefaultsButton(message: String, onReset: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    SymbolButton(R.drawable.ic_reset_settings, stringResource(R.string.reset_defaults), { confirming = true })
+    if (confirming) {
+        val colors = MaterialTheme.colorScheme
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            containerColor = colors.background,
+            titleContentColor = colors.primary,
+            textContentColor = colors.secondary,
+            title = { Text(stringResource(R.string.reset_confirm_title)) },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = false
+                    onReset()
+                }) { Text(stringResource(R.string.reset)) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
 /**

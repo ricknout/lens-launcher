@@ -81,6 +81,13 @@
     <string name="debug_pro_summary">Debug builds can\'t buy it</string>
     <string name="reset_defaults">Reset to defaults</string>
     <string name="reset_done">Values reset to default</string>
+    <string name="reset">Reset</string>
+    <string name="reset_confirm_title">Reset to defaults?</string>
+    <string name="reset_lens_message">Icon size, distortion, scale and animation go back to their defaults.</string>
+    <string name="reset_appearance_message">Theme, background, colors, icon shape and icon pack go back to their defaults.</string>
+    <string name="reset_feedback_message">Haptics, labels, new app tags and touch selection go back to their defaults.</string>
+    <string name="reset_home_message">The widgets page and the app menu on the lens go back to their defaults. Your widgets are kept.</string>
+    <string name="reset_apps_message">Every hidden app is shown again and apps are sorted by name. Custom names, icons and your own order are kept.</string>
 
     <!-- Lens -->
     <string name="setting_icon_size">Icon size</string>
