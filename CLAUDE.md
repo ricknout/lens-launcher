@@ -22,6 +22,10 @@ build, test and release commands; this file covers what isn't obvious from it.
 - US English spelling everywhere: strings, identifiers, test names, comments, docs and commit messages.
   Bundled third-party license texts stay as published.
 - Commit messages: a short imperative subject, then a body explaining why.
+- Release notes (`app/src/main/play/release-notes/en-US/default.txt`, which is also the GitHub release's text) list
+  free and Pro changes separately, under "Free" and "Pro" headings, from the release that introduces Pro onwards.
+  Leave out a heading with nothing under it. That first Pro release alone opens with an "Introducing Lens Launcher
+  Pro" intro. Play allows 500 characters, so check the length.
 - Debug builds use the `nickrout.lenslauncher.debug` package and the label "Lens Debug". Robolectric tests run
   the debug variant, so version strings in screenshots end in `-debug`.
 
