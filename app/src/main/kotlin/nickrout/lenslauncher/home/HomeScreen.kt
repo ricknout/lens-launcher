@@ -21,9 +21,9 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +37,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.AppKey
@@ -74,7 +76,8 @@ class HomeWidgetActions(
     val onResize: (Int, Int, Int) -> Unit = { _, _, _ -> },
     val onReorder: (List<Int>) -> Unit = {},
     val onRemove: (Int) -> Unit = {},
-    val loadChoices: suspend () -> List<WidgetChoice> = { emptyList() },
+    /** The widgets that can be added, kept loaded by home; null until they first load. */
+    val choices: StateFlow<List<WidgetChoice>?> = MutableStateFlow(emptyList()),
     val onPick: (WidgetChoice) -> Unit = {},
     val content: @Composable (HomeWidget, DpSize) -> Unit = { _, _ -> },
 )
@@ -192,7 +195,7 @@ fun HomeScreen(
         }
     }
     if (picking) {
-        val choices by produceState<List<WidgetChoice>?>(null) { value = widgetActions.loadChoices() }
+        val choices by widgetActions.choices.collectAsState()
         WidgetPickerSheet(choices, onPick = widgetActions.onPick, onDismiss = { picking = false })
     }
     state.entries.values.firstOrNull { it.app.key.id == customizing }?.let { entry ->

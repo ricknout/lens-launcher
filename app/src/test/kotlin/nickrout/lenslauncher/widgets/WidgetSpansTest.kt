@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.widgets
 
+import androidx.compose.ui.unit.IntSize
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -43,5 +44,19 @@ class WidgetSpansTest {
         assertThat(limits.minCols to limits.maxCols).isEqualTo(1 to 1)
         assertThat(limits.minRows to limits.maxRows).isEqualTo(1 to MAX_ROWS)
         assertThat(limits.clamp(2, 12)).isEqualTo(1 to MAX_ROWS)
+    }
+
+    @Test
+    fun previewScale_isOneForAllWidgets_soAPageWideWidgetFillsTheRow() {
+        val half = previewScale(IntSize(400, 200), pageWidth = 800, widthPx = 400, maxHeightPx = 1000)
+        val full = previewScale(IntSize(800, 200), pageWidth = 800, widthPx = 400, maxHeightPx = 1000)
+        assertThat(half).isEqualTo(0.5f)
+        assertThat(full).isEqualTo(0.5f)
+    }
+
+    @Test
+    fun previewScale_shrinksATallWidget_andNeverEnlarges() {
+        assertThat(previewScale(IntSize(400, 1600), pageWidth = 800, widthPx = 400, maxHeightPx = 400)).isEqualTo(0.25f)
+        assertThat(previewScale(IntSize(200, 100), pageWidth = 400, widthPx = 1000, maxHeightPx = 1000)).isEqualTo(1f)
     }
 }

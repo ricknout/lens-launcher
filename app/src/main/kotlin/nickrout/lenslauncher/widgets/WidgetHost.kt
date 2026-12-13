@@ -128,9 +128,16 @@ class WidgetHost @Inject constructor(
 
     /**
      * Every widget that can be added, by app then name, with its preview: laid out at the size it would take on
-     * [grid], or a picture at most [previewPx] on a side, or failing both its app's icon, [iconPx] on a side.
+     * [grid], or a picture of it at the size the picker shows it ([previewWidthPx] for a widget as wide as the page,
+     * and at most [previewMaxHeightPx] tall), or failing both its app's icon, [iconPx] on a side.
      */
-    suspend fun choices(previewPx: Int, iconPx: Int, grid: WidgetGridSize): List<WidgetChoice> = withContext(io) {
+    suspend fun choices(
+        previewWidthPx: Int,
+        previewMaxHeightPx: Int,
+        iconPx: Int,
+        grid: WidgetGridSize,
+    ): List<WidgetChoice> = withContext(io) {
+        val pageWidth = grid.columns * grid.columnPx
         val density = context.resources.displayMetrics.densityDpi
         val pm = context.packageManager
         users.userProfiles.flatMap { manager.getInstalledProvidersForProfile(it) }
@@ -149,13 +156,17 @@ class WidgetHost @Inject constructor(
                 }
                 // As Pixel Launcher does: the widget's generated preview, then its preview layout, its preview
                 // image, and only then its app's icon.
-                val preview = (generatedPreview(info) ?: previewLayout(info))?.let(WidgetPreview::Views)
-                    ?: info.bitmap(previewPx) { loadPreviewImage(context, density) }?.let(WidgetPreview::Image)
-                    ?: info.bitmap(iconPx) { loadIcon(context, density) }?.let(WidgetPreview::Icon)
                 val (cols, rows) = info.sizeRules().defaultSpans(grid)
                 val margin = (WidgetMargin.value * context.resources.displayMetrics.density).roundToInt() * 2
                 val size = IntSize(cols * grid.columnPx - margin, rows * grid.rowPx - margin)
-                WidgetChoice(info, app, info.loadLabel(pm), description, preview, size, grid.columns * grid.columnPx)
+                // A picture is loaded only as large as it's shown, since the list is kept.
+                val shown = previewScale(size, pageWidth, previewWidthPx, previewMaxHeightPx).let { scale ->
+                    IntSize((size.width * scale).roundToInt(), (size.height * scale).roundToInt())
+                }
+                val preview = (generatedPreview(info) ?: previewLayout(info))?.let(WidgetPreview::Views)
+                    ?: info.bitmap(shown) { loadPreviewImage(context, density) }?.let(WidgetPreview::Image)
+                    ?: info.bitmap(IntSize(iconPx, iconPx)) { loadIcon(context, density) }?.let(WidgetPreview::Icon)
+                WidgetChoice(info, app, info.loadLabel(pm), description, preview, size, pageWidth)
             }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::appLabel).thenBy { it.label })
     }
@@ -179,19 +190,19 @@ class WidgetHost @Inject constructor(
 
     /** The choice for [widget]'s provider, to add a widget whose ID was lost again. */
     suspend fun choiceFor(widget: HomeWidget, grid: WidgetGridSize): WidgetChoice? =
-        choices(previewPx = 1, iconPx = 1, grid).firstOrNull {
+        choices(previewWidthPx = 1, previewMaxHeightPx = 1, iconPx = 1, grid).firstOrNull {
             it.info.provider == widget.provider && userSerial(it.info) == widget.userSerial
         }
 
-    /** [load]'s drawable as a bitmap at most [maxPx] on a side, or null if there's none or it fails. */
-    private fun AppWidgetProviderInfo.bitmap(maxPx: Int, load: AppWidgetProviderInfo.() -> Drawable?): Bitmap? =
-        runCatching { load()?.let { drawable -> drawable.fit(maxPx).let { (w, h) -> drawable.toBitmap(w, h) } } }
+    /** [load]'s drawable as a bitmap that fits in [box], or null if there's none or it fails. */
+    private fun AppWidgetProviderInfo.bitmap(box: IntSize, load: AppWidgetProviderInfo.() -> Drawable?): Bitmap? =
+        runCatching { load()?.let { drawable -> drawable.fit(box).let { (w, h) -> drawable.toBitmap(w, h) } } }
             .getOrNull()
 
-    private fun Drawable.fit(maxPx: Int): Pair<Int, Int> {
-        val w = intrinsicWidth.takeIf { it > 0 } ?: maxPx
-        val h = intrinsicHeight.takeIf { it > 0 } ?: maxPx
-        val scale = minOf(1f, maxPx.toFloat() / maxOf(w, h))
+    private fun Drawable.fit(box: IntSize): Pair<Int, Int> {
+        val w = intrinsicWidth.takeIf { it > 0 } ?: box.width
+        val h = intrinsicHeight.takeIf { it > 0 } ?: box.height
+        val scale = minOf(1f, box.width.toFloat() / w, box.height.toFloat() / h)
         return (w * scale).roundToInt().coerceAtLeast(1) to (h * scale).roundToInt().coerceAtLeast(1)
     }
 
@@ -216,3 +227,13 @@ fun updateWidgetSize(view: AppWidgetHostView, widthDp: Float, heightDp: Float) {
         )
     }
 }
+
+/**
+ * The scale the picker shows a widget's preview at: one for every widget, so a widget as wide as the page
+ * ([pageWidth]) is [widthPx] wide, unless that would make this one taller than [maxHeightPx]; never enlarged.
+ */
+fun previewScale(size: IntSize, pageWidth: Int, widthPx: Int, maxHeightPx: Int): Float = minOf(
+    1f,
+    widthPx.toFloat() / maxOf(pageWidth, size.width, 1),
+    maxHeightPx.toFloat() / maxOf(size.height, 1),
+)

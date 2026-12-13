@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -26,8 +27,15 @@ import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.roundToInt
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.apps.AppSource
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.widgets.HomeWidget
 import nickrout.lenslauncher.data.widgets.WidgetLayout
@@ -38,13 +46,16 @@ import nickrout.lenslauncher.home.HomeViewModel
 import nickrout.lenslauncher.home.HomeWidgetActions
 import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.lens.toLensStyle
+import nickrout.lenslauncher.settings.components.MaxContentWidth
+import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.theme.LensTheme
 import nickrout.lenslauncher.widgets.HostedWidget
 import nickrout.lenslauncher.widgets.SpanLimits
+import nickrout.lenslauncher.widgets.WidgetCatalog
 import nickrout.lenslauncher.widgets.WidgetGridSize
 import nickrout.lenslauncher.widgets.WidgetHost
 import nickrout.lenslauncher.widgets.WidgetIconSize
-import nickrout.lenslauncher.widgets.WidgetPreviewMaxWidth
+import nickrout.lenslauncher.widgets.WidgetPreviewMaxHeight
 import nickrout.lenslauncher.widgets.defaultSpans
 import nickrout.lenslauncher.widgets.limits
 import nickrout.lenslauncher.widgets.sizeRules
@@ -57,6 +68,7 @@ private const val REQUEST_CONFIGURE_WIDGET = 1
 private const val WIDGET_SIDE_DP = 16
 
 /** The home screen. Its class name is kept from 3.x so the default-home choice survives upgrades. */
+@OptIn(ExperimentalCoroutinesApi::class)
 @AndroidEntryPoint
 class HomeActivity : ComponentActivity() {
 
@@ -65,6 +77,10 @@ class HomeActivity : ComponentActivity() {
     @Inject lateinit var homeRole: HomeRole
 
     @Inject lateinit var widgetHost: WidgetHost
+
+    @Inject lateinit var widgetCatalog: WidgetCatalog
+
+    @Inject lateinit var appSource: AppSource
     private var resetKey by mutableIntStateOf(0)
 
     /** A widget being added: its new ID, and the ID of a lost widget it replaces, if any. */
@@ -102,6 +118,23 @@ class HomeActivity : ComponentActivity() {
                     menu = menuActions,
                     widgetActions = widgetActions,
                 )
+            }
+        }
+
+        // The widget picker's list loads while home is shown, as apps do, and again when apps change, so the
+        // picker opens with it ready.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.map { it.widgetsPage }.distinctUntilChanged()
+                    .flatMapLatest { on -> if (on) appSource.changes else emptyFlow() }
+                    .collectLatest {
+                        widgetCatalog.refresh(
+                            previewWidthPx = px(pickerWidth()),
+                            previewMaxHeightPx = px(WidgetPreviewMaxHeight),
+                            iconPx = px(WidgetIconSize),
+                            grid = widgetGrid(),
+                        )
+                    }
             }
         }
 
@@ -163,7 +196,7 @@ class HomeActivity : ComponentActivity() {
                 widgetHost.delete(id)
                 viewModel.removeWidget(id)
             },
-            loadChoices = { widgetHost.choices(px(WidgetPreviewMaxWidth), px(WidgetIconSize), widgetGrid()) },
+            choices = widgetCatalog.choices,
             onPick = { addWidget(it.info) },
             content = { widget, size ->
                 HostedWidget(widgetHost, widget, size, onAddAgain = { lost ->
@@ -179,6 +212,9 @@ class HomeActivity : ComponentActivity() {
             },
         )
     }
+
+    /** The width of the picker's content: the sheet, as wide as the screen up to its widest, inside its margins. */
+    private fun pickerWidth(): Dp = minOf(resources.configuration.screenWidthDp.dp, MaxContentWidth) - PageMargin * 2
 
     private fun px(dp: Dp) = (dp.value * resources.displayMetrics.density).roundToInt()
 
