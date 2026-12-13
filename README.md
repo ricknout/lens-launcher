@@ -3,11 +3,14 @@
 A unique, efficient way to browse and launch your apps.
 
 <p>
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/1-home.png" width="19%" alt="The equispaced grid of apps on the home screen" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/2-home_lens.png" width="19%" alt="The fisheye lens magnifying Maps under a finger" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3-settings.png" width="19%" alt="Settings" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/4-settings_lens.png" width="19%" alt="Lens settings with a live preview" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/5-settings_appearance.png" width="19%" alt="Appearance settings" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/1-home.png" width="24%" alt="The equispaced grid of apps on the home screen" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/2-home_lens.png" width="24%" alt="The fisheye lens magnifying Maps under a finger" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3-settings.png" width="24%" alt="Settings" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/4-settings_lens.png" width="24%" alt="Lens settings with a live preview" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/5-settings_appearance.png" width="24%" alt="Appearance settings" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/6-home_widgets.png" width="24%" alt="The widgets page beside the lens, with a clock, weather, agenda and note" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/7-home_app_menu.png" width="24%" alt="Holding on Recipes in the lens opens its shortcuts and actions" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/8-home_search.png" width="24%" alt="Searching apps from home" />
 </p>
 
 Instead of scrolling long lists or swiping through pages, Lens Launcher shows every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch them with a single gesture.

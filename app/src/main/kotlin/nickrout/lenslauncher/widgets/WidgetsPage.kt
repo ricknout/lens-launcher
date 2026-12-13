@@ -832,7 +832,7 @@ private val HandleTouch = GridUnit * 6
  * around the widget.
  */
 @Composable
-private fun widgetCornerRadius(): Dp {
+internal fun widgetCornerRadius(): Dp {
     val resources = LocalResources.current
     val density = LocalDensity.current
     return remember(resources, density) {
