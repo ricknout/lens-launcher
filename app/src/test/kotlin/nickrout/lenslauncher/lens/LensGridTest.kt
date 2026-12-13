@@ -58,7 +58,9 @@ class LensGridTest {
 
     private val ran = mutableListOf<String>()
 
-    private fun setContent(style: LensStyle = this.style, holdDelayMs: Int? = null) {
+    private val swipes = mutableListOf<String>()
+
+    private fun setContent(style: LensStyle = this.style, holdDelayMs: Int? = null, withSwipes: Boolean = false) {
         compose.setContent {
             LensTheme(ThemeMode.LIGHT, dynamicColor = false) {
                 LensGrid(
@@ -67,6 +69,8 @@ class LensGridTest {
                     onLaunch = { item, rect -> launched += item to rect },
                     modifier = Modifier.size(360.dp, 640.dp).testTag("lens"),
                     holdDelayMs = holdDelayMs,
+                    onSwipeUp = if (withSwipes) ({ swipes += "up" }) else null,
+                    onSwipeDown = if (withSwipes) ({ swipes += "down" }) else null,
                     loadMenu = { item ->
                         listOf("New message", "App info", "Hide from home").map { label ->
                             LensMenuEntry(label, symbol = R.drawable.ic_info, shortcut = label == "New message") {
@@ -89,6 +93,84 @@ class LensGridTest {
             moveTo(target)
         }
         compose.mainClock.advanceTimeBy(restMs)
+    }
+
+    /**
+     * Two fingers down together, the first at [start] and the second beside it, moved [dy] px each in steps, then
+     * lifted.
+     */
+    private fun twoFingerSwipe(dy: Float, secondFingerDelayMs: Long = 0, start: Offset = Offset(300f, 600f)) {
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("lens").performTouchInput {
+            down(0, start)
+            if (secondFingerDelayMs > 0) advanceEventTime(secondFingerDelayMs)
+            down(1, start + Offset(120f, 0f))
+            repeat(5) {
+                updatePointerBy(0, Offset(0f, dy / 5))
+                updatePointerBy(1, Offset(0f, dy / 5))
+                move()
+            }
+            up(0)
+            up(1)
+        }
+        // Long enough for a raised lens to lower and launch.
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun twoFingerSwipeUp_opensSearch_andLaunchesNothing() {
+        setContent(withSwipes = true)
+        twoFingerSwipe(dy = -300f)
+        assertThat(swipes).containsExactly("up")
+        assertThat(launched).isEmpty()
+    }
+
+    @Test
+    fun twoFingerSwipeDown_opensNotifications_andLaunchesNothing() {
+        setContent(withSwipes = true)
+        twoFingerSwipe(dy = 300f)
+        assertThat(swipes).containsExactly("down")
+        assertThat(launched).isEmpty()
+    }
+
+    @Test
+    fun twoFingerTap_doesNothing() {
+        setContent(withSwipes = true)
+        twoFingerSwipe(dy = 0f)
+        assertThat(swipes).isEmpty()
+        assertThat(launched).isEmpty()
+    }
+
+    @Test
+    fun lateSecondFinger_isNoSwipe_andTheLensLaunchesAsBefore() {
+        setContent(withSwipes = true)
+        twoFingerSwipe(dy = -300f, secondFingerDelayMs = 300, start = restingCenter(27) + Offset(0f, 300f))
+        assertThat(swipes).isEmpty()
+        assertThat(launched.map { it.first.label }).containsExactly("App 27")
+    }
+
+    @Test
+    fun oneFingerDrag_withSwipesOn_launchesAsBefore() {
+        setContent(withSwipes = true)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("lens").performTouchInput {
+            down(restingCenter(27) + Offset(0f, 300f))
+            moveTo(restingCenter(27))
+            up()
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertThat(swipes).isEmpty()
+        assertThat(launched.map { it.first.label }).containsExactly("App 27")
+    }
+
+    @Test
+    fun twoFingers_withSwipesOff_areNoSwipe() {
+        setContent(withSwipes = false)
+        twoFingerSwipe(dy = -300f, start = restingCenter(27) + Offset(0f, 300f))
+        assertThat(swipes).isEmpty()
+        assertThat(launched.map { it.first.label }).containsExactly("App 27")
     }
 
     /** Where [text] is drawn, in px within the lens. */

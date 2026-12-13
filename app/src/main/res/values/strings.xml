@@ -30,9 +30,14 @@
     <string name="category_about">About</string>
     <string name="category_about_summary">Version, credits, licenses</string>
     <string name="category_home">Home</string>
-    <string name="category_home_summary">Widgets page, app menu on the lens</string>
+    <string name="category_home_summary">Widgets, app menu, search, gestures</string>
     <string name="setting_lens_menu">Hold for app menu</string>
     <string name="setting_lens_menu_summary">Hold on an app in the lens for its shortcuts and actions</string>
+    <string name="setting_search_button">Search button</string>
+    <string name="setting_search_button_summary">Search your apps from a button below the lens, or by typing on a keyboard</string>
+    <string name="setting_swipe_up">Swipe up to search</string>
+    <string name="setting_swipe_down">Swipe down for notifications</string>
+    <string name="setting_two_fingers_summary">With two fingers, anywhere on the lens</string>
     <string name="setting_hold_delay">Hold delay</string>
     <string name="setting_widgets_page">Widgets page</string>
     <string name="setting_widgets_page_summary">A second home page for widgets, beside the lens</string>
@@ -101,6 +106,7 @@
 
     <!-- Apps -->
     <string name="search_apps">Search apps</string>
+    <string name="no_apps_found">No apps found</string>
     <string name="search_widgets">Search widgets</string>
     <string name="no_widgets_found">No widgets found</string>
     <string name="sort_by">Sort by</string>

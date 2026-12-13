@@ -34,7 +34,11 @@ class HomeSettingsScreenTest {
     private var locked: ProFeature? = null
     private var resets = 0
 
-    private fun screen(proLocked: Boolean, initial: LauncherSettings = LauncherSettings()) {
+    private fun screen(
+        proLocked: Boolean,
+        initial: LauncherSettings = LauncherSettings(),
+        notificationsAvailable: Boolean = true,
+    ) {
         settings = initial
         compose.setContent {
             Themed {
@@ -45,6 +49,7 @@ class HomeSettingsScreenTest {
                     onLocked = { locked = it },
                     onBack = {},
                     onReset = { resets++ },
+                    notificationsAvailable = notificationsAvailable,
                 )
             }
         }
@@ -53,6 +58,32 @@ class HomeSettingsScreenTest {
     @Composable
     private fun Themed(content: @Composable () -> Unit) =
         LensTheme(ThemeMode.LIGHT, dynamicColor = false, content = content)
+
+    @Test
+    fun searchAndGestures_switchOn() {
+        screen(proLocked = false)
+        compose.onNodeWithText("Search button").performClick()
+        compose.onNodeWithText("Swipe up to search").performClick()
+        compose.onNodeWithText("Swipe down for notifications").performClick()
+        assertThat(settings.searchButton).isTrue()
+        assertThat(settings.swipeUpToSearch).isTrue()
+        assertThat(settings.swipeDownForNotifications).isTrue()
+    }
+
+    @Test
+    fun searchAndGestures_withoutPro_openPro() {
+        screen(proLocked = true)
+        compose.onNodeWithText("Swipe up to search").performClick()
+        assertThat(locked).isEqualTo(ProFeature.GESTURES)
+        assertThat(settings.swipeUpToSearch).isFalse()
+    }
+
+    @Test
+    fun swipeForNotifications_isOnlyOfferedWhereAndroidAllowsIt() {
+        screen(proLocked = false, notificationsAvailable = false)
+        compose.onNodeWithText("Swipe up to search").assertExists()
+        compose.onNodeWithText("Swipe down for notifications").assertDoesNotExist()
+    }
 
     @Test
     fun reset_atDefaults_isDisabled() {
@@ -84,7 +115,8 @@ class HomeSettingsScreenTest {
     @Test
     fun withoutPro_theMenuRowOpensPro() {
         screen(proLocked = true)
-        compose.onAllNodesWithText("Pro").assertCountEquals(2)
+        // A chip on each row: widgets page, app menu, search button and the two swipes.
+        compose.onAllNodesWithText("Pro").assertCountEquals(5)
         compose.onNodeWithText("Hold delay").assertDoesNotExist()
         compose.onNodeWithText("Hold for app menu").performClick()
         assertThat(locked).isEqualTo(ProFeature.LENS_APP_MENU)

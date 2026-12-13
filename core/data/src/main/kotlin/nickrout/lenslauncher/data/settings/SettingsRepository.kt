@@ -58,6 +58,9 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             lensAppMenu = this[Keys.LENS_APP_MENU] ?: defaults.lensAppMenu,
             holdDelayMs = this[Keys.HOLD_DELAY] ?: defaults.holdDelayMs,
             widgetsPage = this[Keys.WIDGETS_PAGE] ?: defaults.widgetsPage,
+            searchButton = this[Keys.SEARCH_BUTTON] ?: defaults.searchButton,
+            swipeUpToSearch = this[Keys.SWIPE_UP_TO_SEARCH] ?: defaults.swipeUpToSearch,
+            swipeDownForNotifications = this[Keys.SWIPE_DOWN_FOR_NOTIFICATIONS] ?: defaults.swipeDownForNotifications,
         ).normalized()
     }
 
@@ -81,6 +84,9 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         this[Keys.LENS_APP_MENU] = s.lensAppMenu
         this[Keys.HOLD_DELAY] = s.holdDelayMs
         this[Keys.WIDGETS_PAGE] = s.widgetsPage
+        this[Keys.SEARCH_BUTTON] = s.searchButton
+        this[Keys.SWIPE_UP_TO_SEARCH] = s.swipeUpToSearch
+        this[Keys.SWIPE_DOWN_FOR_NOTIFICATIONS] = s.swipeDownForNotifications
     }
 
     private fun <T : Any> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {
@@ -110,5 +116,8 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val LENS_APP_MENU = booleanPreferencesKey("lens_app_menu")
         val HOLD_DELAY = intPreferencesKey("hold_delay_ms")
         val WIDGETS_PAGE = booleanPreferencesKey("widgets_page")
+        val SEARCH_BUTTON = booleanPreferencesKey("search_button")
+        val SWIPE_UP_TO_SEARCH = booleanPreferencesKey("swipe_up_to_search")
+        val SWIPE_DOWN_FOR_NOTIFICATIONS = booleanPreferencesKey("swipe_down_for_notifications")
     }
 }

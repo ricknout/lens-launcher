@@ -45,7 +45,19 @@ data class HomeUiState(
     /** Home has a widgets page beside the lens, and an indicator to choose it: it's on, and Pro is owned. */
     val widgetsPage: Boolean = false,
     val widgets: List<HomeWidget> = emptyList(),
-)
+    /** A search button beside the page indicator: it's on, and Pro is owned. */
+    val searchButton: Boolean = false,
+    /** Swiping up with two fingers on the lens opens search: it's on, and Pro is owned. */
+    val swipeUpToSearch: Boolean = false,
+    /** Swiping down with two fingers on the lens opens the notifications: it's on, and Pro is owned. */
+    val swipeDownForNotifications: Boolean = false,
+) {
+    /** Search can be opened at all, and so typing on a keyboard opens it too. */
+    val search: Boolean get() = searchButton || swipeUpToSearch
+
+    /** The indicator below the lens shows: it has pages to choose or a search button. */
+    val indicator: Boolean get() = widgetsPage || searchButton
+}
 
 sealed interface HomeEvent {
     data object AppNotFound : HomeEvent
@@ -87,6 +99,9 @@ class HomeViewModel @Inject constructor(
             appMenu = settings.lensAppMenu && proState.isPro,
             widgetsPage = settings.widgetsPage && proState.isPro,
             widgets = widgets,
+            searchButton = settings.searchButton && proState.isPro,
+            swipeUpToSearch = settings.swipeUpToSearch && proState.isPro,
+            swipeDownForNotifications = settings.swipeDownForNotifications && proState.isPro,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 

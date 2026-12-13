@@ -15,6 +15,7 @@ build, test and release commands; this file covers what isn't obvious from it.
   `app/src/main/res/raw/keep.xml`.
 - After a visual change, run `./gradlew recordRoborazziDebug`, then open the changed PNGs in
   `app/src/test/screenshots/` and `app/src/main/play/listings/en-US/graphics/` and look at them before committing.
+- If lint stops with "Unexpected failure during lint analysis", run `./gradlew clean` and check again.
 - `LicensesScreenTest` sometimes hits its 5s timeout under load. Rerun it before treating a failure as real.
 
 ## Conventions
@@ -78,6 +79,11 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   - `lensSpring` first arrives at its target after exactly the configured duration.
   - The home grow uses `LENS_GROWTH_DAMPING_RATIO` (medium bouncy).
   - The settings preview uses `LENS_DAMPING_RATIO` (low bouncy).
+- Two-finger swipes (search, notifications) count only when the second finger lands within `TWO_FINGER_WINDOW_MS`
+  of the first and before the lens rises; any other second finger is ignored as before, so they never take a lens
+  drag. The notification shade opens through a hidden API by reflection (`NotificationShade`), and its setting hides
+  where Android blocks it. `adb shell input` can't send two fingers: on an emulator that allows root, write
+  multi-touch events with `sendevent`, including a pressure value, or a finger doesn't count as down.
 - The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 

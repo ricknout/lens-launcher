@@ -3,6 +3,7 @@ package nickrout.lenslauncher.home
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -40,15 +41,41 @@ val HomeIndicatorHeight = GridUnit * 7
 
 /**
  * Chooses a home page: an icon for each, on the wallpaper, with the current page's in a filled pill. Pages change
- * only from here, so the lens and widgets keep every drag.
+ * only from here, so the lens and widgets keep every drag. With [pages] false there's only the lens, and no choice
+ * to show. [onSearch] adds a search button after them.
  */
 @Composable
-fun HomeIndicator(current: HomePage, onSelect: (HomePage) -> Unit, modifier: Modifier = Modifier) {
+fun HomeIndicator(
+    current: HomePage,
+    onSelect: (HomePage) -> Unit,
+    modifier: Modifier = Modifier,
+    pages: Boolean = true,
+    onSearch: (() -> Unit)? = null,
+) {
     Row(
-        modifier.height(HomeIndicatorHeight).selectableGroup(),
+        modifier.height(HomeIndicatorHeight),
         horizontalArrangement = Arrangement.spacedBy(GridUnit),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (pages) PageTabs(current, onSelect)
+        if (onSearch != null) {
+            val label = stringResource(R.string.search_apps)
+            Box(
+                Modifier
+                    .size(width = GridUnit * 8, height = GridUnit * 6)
+                    .clickable(onClickLabel = label, role = Role.Button, onClick = onSearch)
+                    .semantics { contentDescription = label },
+                contentAlignment = Alignment.Center,
+            ) {
+                Symbol(R.drawable.ic_search, contentDescription = null, tint = OnWallpaper)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(GridUnit)) {
         HomePage.entries.forEach { page ->
             val selected = page == current
             val label = stringResource(page.label)

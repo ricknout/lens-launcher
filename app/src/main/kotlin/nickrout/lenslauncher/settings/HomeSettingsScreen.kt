@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.home.NotificationShade
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingRow
 import nickrout.lenslauncher.settings.components.SettingsScaffold
@@ -17,8 +18,10 @@ import nickrout.lenslauncher.settings.pro.ProChip
 import nickrout.lenslauncher.settings.pro.ProFeature
 
 /**
- * Settings → Home: how the home screen behaves beyond the lens itself: the widgets page and the app menu on the lens,
- * both Pro features. Without Pro each row carries a Pro chip and opens the Pro sheet ([onLocked]).
+ * Settings → Home: how the home screen behaves beyond the lens itself: the widgets page, the app menu on the lens,
+ * search and two-finger gestures, all Pro features. Without Pro each row carries a Pro chip and opens the Pro sheet
+ * ([onLocked]). The swipe for notifications is offered only where Android lets it open them
+ * ([notificationsAvailable]).
  */
 @Composable
 fun HomeSettingsScreen(
@@ -28,6 +31,7 @@ fun HomeSettingsScreen(
     onLocked: (ProFeature) -> Unit,
     onBack: () -> Unit,
     onReset: () -> Unit = {},
+    notificationsAvailable: Boolean = NotificationShade.available,
 ) {
     SettingsScaffold(
         title = stringResource(R.string.category_home),
@@ -70,6 +74,38 @@ fun HomeSettingsScreen(
                     step = HOLD_DELAY_STEP_MS,
                     valueLabel = { stringResource(R.string.value_ms, it.roundToInt()) },
                     onValueChangeFinished = { v -> onUpdate { it.copy(holdDelayMs = v.roundToInt()) } },
+                )
+            }
+        }
+        item(key = "search-button") {
+            ProSwitch(
+                title = stringResource(R.string.setting_search_button),
+                summary = stringResource(R.string.setting_search_button_summary),
+                checked = settings.searchButton,
+                locked = proLocked,
+                onCheckedChange = { v -> onUpdate { it.copy(searchButton = v) } },
+                onLocked = { onLocked(ProFeature.GESTURES) },
+            )
+        }
+        item(key = "swipe-up") {
+            ProSwitch(
+                title = stringResource(R.string.setting_swipe_up),
+                summary = stringResource(R.string.setting_two_fingers_summary),
+                checked = settings.swipeUpToSearch,
+                locked = proLocked,
+                onCheckedChange = { v -> onUpdate { it.copy(swipeUpToSearch = v) } },
+                onLocked = { onLocked(ProFeature.GESTURES) },
+            )
+        }
+        if (notificationsAvailable) {
+            item(key = "swipe-down") {
+                ProSwitch(
+                    title = stringResource(R.string.setting_swipe_down),
+                    summary = stringResource(R.string.setting_two_fingers_summary),
+                    checked = settings.swipeDownForNotifications,
+                    locked = proLocked,
+                    onCheckedChange = { v -> onUpdate { it.copy(swipeDownForNotifications = v) } },
+                    onLocked = { onLocked(ProFeature.GESTURES) },
                 )
             }
         }

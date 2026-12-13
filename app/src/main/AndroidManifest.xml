@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Lets a two-finger swipe down on the lens open the notifications (NotificationShade). -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
     <!-- Finds the system wallpaper and style picker, opened from Appearance. -->
     <queries>
         <intent>

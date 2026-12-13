@@ -93,6 +93,20 @@ class DataStoreSettingsRepositoryTest {
     }
 
     @Test
+    fun searchAndGestures_persist_andHomesResetTurnsThemOff() = testScope.runTest {
+        repository.update { it.copy(searchButton = true, swipeUpToSearch = true, swipeDownForNotifications = true) }
+        val s = repository.settings.first()
+        assertThat(s.searchButton).isTrue()
+        assertThat(s.swipeUpToSearch).isTrue()
+        assertThat(s.swipeDownForNotifications).isTrue()
+        with(s.withDefaultHome()) {
+            assertThat(searchButton).isFalse()
+            assertThat(swipeUpToSearch).isFalse()
+            assertThat(swipeDownForNotifications).isFalse()
+        }
+    }
+
+    @Test
     fun eachPagesReset_onlyResetsItsOwnValues() {
         val custom = LauncherSettings(
             iconSizeDp = 40f,

@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
@@ -14,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.luminance
@@ -47,6 +49,7 @@ import nickrout.lenslauncher.home.HomeMenuActions
 import nickrout.lenslauncher.home.HomeScreen
 import nickrout.lenslauncher.home.HomeViewModel
 import nickrout.lenslauncher.home.HomeWidgetActions
+import nickrout.lenslauncher.home.NotificationShade
 import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.settings.components.MaxContentWidth
@@ -89,6 +92,9 @@ class HomeActivity : FragmentActivity() {
     private val gate by lazy { LockGate(this, BiometricAuthenticator(this)) }
     private var resetKey by mutableIntStateOf(0)
 
+    /** What search starts with while it's open, or null while it's closed. */
+    private var search by mutableStateOf<String?>(null)
+
     /** A widget being added: its new ID, and the ID of a lost widget it replaces, if any. */
     private var adding: Int? = null
     private var replacing: Int? = null
@@ -123,6 +129,10 @@ class HomeActivity : FragmentActivity() {
                     resetKey = resetKey,
                     menu = menuActions,
                     widgetActions = widgetActions,
+                    search = search,
+                    onSearchChange = { search = it },
+                    onSearchOpen = { item -> openFromSearch(item.key) },
+                    onNotifications = { NotificationShade.open(this) },
                 )
             }
         }
@@ -174,7 +184,10 @@ class HomeActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) resetKey++
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            resetKey++
+            search = null
+        }
     }
 
     private val menuActions by lazy {
@@ -308,6 +321,25 @@ class HomeActivity : FragmentActivity() {
         )
         val options = ActivityOptions.makeClipRevealAnimation(root, left, top, width, height).toBundle()
         gated(item.key) { viewModel.launch(item.key, screenBounds, options) }
+    }
+
+    /** Opens [key] from search, once the gate lets it. @return whether it opened */
+    private suspend fun openFromSearch(key: AppKey): Boolean {
+        val entry = viewModel.uiState.value.entries[key]
+        if (entry != null && entry.locked && !gate.mayOpen(key, entry.app.label, locked = true)) return false
+        viewModel.launch(key, null, null)
+        return true
+    }
+
+    /** Typing on a keyboard on home starts a search with what's typed, where search is on. */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val char = event.unicodeChar
+        val typed = char != 0 && !Character.isISOControl(char) && !Character.isWhitespace(char)
+        if (typed && search == null && viewModel.uiState.value.search) {
+            search = String(Character.toChars(char))
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     /** Runs [action], which opens [key], once the gate lets it: at once unless the app is locked. */

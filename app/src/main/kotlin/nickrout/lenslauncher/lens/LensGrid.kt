@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -55,6 +56,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -104,6 +106,10 @@ internal class LensGestureState {
  * The lens then stays still and the finger moves through the menu instead: releasing on an item runs it, releasing
  * on the held app still launches it, and releasing anywhere else cancels.
  *
+ * With [onSwipeUp] or [onSwipeDown], two fingers that touch down together (the second within
+ * [TWO_FINGER_WINDOW_MS], before the lens rises) and swipe up or down call it instead: the lens never rises and
+ * nothing launches. A second finger at any other time is ignored, as before.
+ *
  * @param onLaunch called with the app and its resting bounds in this composable's coordinates
  * @param resetKey change to drop any in-progress lens, e.g. when Home is pressed
  */
@@ -119,6 +125,8 @@ fun LensGrid(
     loadMenu: suspend (LensItem) -> List<LensMenuEntry> = { emptyList() },
     /** Whether to draw [style]'s background, or leave it to [lensBackground] behind more than the lens. */
     drawBackground: Boolean = true,
+    onSwipeUp: (() -> Unit)? = null,
+    onSwipeDown: (() -> Unit)? = null,
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
@@ -138,6 +146,9 @@ fun LensGrid(
     val currentOnLaunch by rememberUpdatedState(onLaunch)
     val currentHoldDelayMs by rememberUpdatedState(holdDelayMs)
     val currentLoadMenu by rememberUpdatedState(loadMenu)
+    val currentOnSwipeUp by rememberUpdatedState(onSwipeUp)
+    val currentOnSwipeDown by rememberUpdatedState(onSwipeDown)
+    val swipeDistancePx = with(density) { TWO_FINGER_SWIPE_DISTANCE.toPx() }
     var boxCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val iconSizePx = with(density) { style.iconSize.toPx() }
     val touchSelectionSizePx = with(density) { TOUCH_SELECTION_SIZE.toPx() }
@@ -241,6 +252,9 @@ fun LensGrid(
                         var holdIndex = -1
                         var holdOrigin = origin
                         var held = 0L
+                        // A two-finger swipe: where the fingers started (their midpoint), and whether it's done.
+                        var twoFingerStart: Offset? = null
+                        var swiped = false
                         try {
                             while (true) {
                                 val holdDelay = currentHoldDelayMs
@@ -260,6 +274,34 @@ fun LensGrid(
                                     } else {
                                         held += HOLD_CHECK_MS
                                         if (index >= 0 && held >= holdDelay!!) openMenu(index)
+                                    }
+                                    continue
+                                }
+                                val swipes = currentOnSwipeUp != null || currentOnSwipeDown != null
+                                if (swipes && twoFingerStart == null && !state.moving && state.menuIndex < 0) {
+                                    val pressed = event.changes.filter { it.pressed }
+                                    val late = event.changes.maxOf { it.uptimeMillis } - down.uptimeMillis
+                                    if (pressed.size >= 2 && late <= TWO_FINGER_WINDOW_MS) {
+                                        twoFingerStart = pressed.midpoint()
+                                        state.touch = null
+                                    }
+                                }
+                                val start = twoFingerStart
+                                if (start != null) {
+                                    // Every finger is the swipe's until they've all lifted; none raises the lens.
+                                    event.changes.forEach { it.consume() }
+                                    val pressed = event.changes.filter { it.pressed }
+                                    if (pressed.isEmpty()) break
+                                    if (!swiped && pressed.size >= 2) {
+                                        val moved = pressed.midpoint() - start
+                                        if (abs(moved.y) > swipeDistancePx && abs(moved.y) > abs(moved.x)) {
+                                            swiped = true
+                                            val swipe = if (moved.y < 0) currentOnSwipeUp else currentOnSwipeDown
+                                            if (swipe != null) {
+                                                if (currentStyle.hapticOnLaunch) view.confirmTick()
+                                                swipe()
+                                            }
+                                        }
                                     }
                                     continue
                                 }
@@ -469,6 +511,16 @@ private fun View.confirmTick() {
 
 /** How often a resting finger's hold is checked, as the lens grows beneath it. */
 private const val HOLD_CHECK_MS = 50L
+
+/** How soon after the first finger a second must touch down for the two to swipe together. */
+const val TWO_FINGER_WINDOW_MS = 150L
+
+/** How far two fingers move up or down, together, to swipe. */
+private val TWO_FINGER_SWIPE_DISTANCE = 48.dp
+
+/** The midpoint of these pointers. */
+private fun List<PointerInputChange>.midpoint(): Offset =
+    fold(Offset.Zero) { sum, change -> sum + change.position } / size.toFloat()
 
 /** Size of the outline drawn around the finger when touch selection is shown. */
 private val TOUCH_SELECTION_SIZE = 100.dp

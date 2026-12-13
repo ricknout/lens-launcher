@@ -40,6 +40,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -101,6 +103,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -697,7 +700,14 @@ private fun colorName(color: Color): String = "#%06X".format(color.toArgb() and 
 
 /** A search field drawn as a 2dp secondary pill outline, with no fill, showing [placeholder] while empty. */
 @Composable
-fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    /** Called by the keyboard's search action, which is offered only when this is given. */
+    onSearch: (() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyLarge.copy(color = colors.primary)
     // The field owns its text and reports each change; nothing else sets the query, so none flows back down.
@@ -707,6 +717,14 @@ fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: Str
     BasicTextField(
         state = field,
         lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = if (onSearch !=
+            null
+        ) {
+            KeyboardOptions(imeAction = ImeAction.Search)
+        } else {
+            KeyboardOptions.Default
+        },
+        onKeyboardAction = onSearch?.let { search -> KeyboardActionHandler { search() } },
         textStyle = style,
         cursorBrush = SolidColor(colors.primary),
         modifier = modifier.fillMaxWidth(),

@@ -3,6 +3,9 @@ package nickrout.lenslauncher.home
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -94,6 +97,12 @@ fun HomeScreen(
     menu: HomeMenuActions = HomeMenuActions(),
     widgetActions: HomeWidgetActions = HomeWidgetActions(),
     initialPage: HomePage = HomePage.LENS,
+    /** What search starts with while it's open, or null while it's closed. */
+    search: String? = null,
+    onSearchChange: (String?) -> Unit = {},
+    /** Opens an app found by search. @return whether it opened (a locked app may not) */
+    onSearchOpen: suspend (LensItem) -> Boolean = { true },
+    onNotifications: () -> Unit = {},
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
     var editingWidget by remember { mutableStateOf<Int?>(null) }
@@ -151,7 +160,7 @@ fun HomeScreen(
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val safe = WindowInsets.safeDrawing
-    val indicator = if (state.widgetsPage) with(density) { HomeIndicatorHeight.toPx() } else 0f
+    val indicator = if (state.indicator) with(density) { HomeIndicatorHeight.toPx() } else 0f
     val insets = LensInsets(
         left = safe.getLeft(density, direction).toFloat(),
         top = safe.getTop(density).toFloat(),
@@ -178,6 +187,8 @@ fun HomeScreen(
                     holdDelayMs = if (state.appMenu) state.settings.holdDelayMs else null,
                     loadMenu = loadMenu,
                     drawBackground = false,
+                    onSwipeUp = if (state.swipeUpToSearch) ({ onSearchChange("") }) else null,
+                    onSwipeDown = if (state.swipeDownForNotifications) onNotifications else null,
                     modifier = Modifier.fillMaxSize(),
                 )
 
@@ -186,13 +197,24 @@ fun HomeScreen(
                 }
             }
         }
-        if (state.widgetsPage) {
+        if (state.indicator) {
             HomeIndicator(
                 current = current,
                 onSelect = ::show,
+                pages = state.widgetsPage,
+                onSearch = if (state.searchButton) ({ onSearchChange("") }) else null,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom)),
+            )
+        }
+        AnimatedVisibility(visible = search != null, enter = fadeIn(), exit = fadeOut()) {
+            SearchPage(
+                items = state.items,
+                // What it opened with: it's kept as search closes, as the search value becomes null.
+                initialQuery = remember { search.orEmpty() },
+                onOpen = onSearchOpen,
+                onClose = { onSearchChange(null) },
             )
         }
         if (state.loading) {

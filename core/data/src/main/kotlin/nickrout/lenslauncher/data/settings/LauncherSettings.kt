@@ -48,6 +48,12 @@ data class LauncherSettings(
     val holdDelayMs: Int = DEFAULT_HOLD_DELAY_MS,
     /** A second home page for widgets, chosen from an indicator below the lens. A Pro feature. */
     val widgetsPage: Boolean = false,
+    /** A search button below the lens, and typing on a keyboard, open search. A Pro feature. */
+    val searchButton: Boolean = false,
+    /** Swiping up with two fingers on the lens opens search. A Pro feature. */
+    val swipeUpToSearch: Boolean = false,
+    /** Swiping down with two fingers on the lens opens the notifications. A Pro feature. */
+    val swipeDownForNotifications: Boolean = false,
 ) {
 
     /** Clamps every ranged value into its allowed range. */
@@ -79,9 +85,16 @@ data class LauncherSettings(
         )
     }
 
-    /** Restores the home settings only: the widgets page and the app menu on the lens. */
+    /** Restores the home settings only: the widgets page, the app menu on the lens, search and gestures. */
     fun withDefaultHome(): LauncherSettings = LauncherSettings().let { d ->
-        copy(widgetsPage = d.widgetsPage, lensAppMenu = d.lensAppMenu, holdDelayMs = d.holdDelayMs)
+        copy(
+            widgetsPage = d.widgetsPage,
+            lensAppMenu = d.lensAppMenu,
+            holdDelayMs = d.holdDelayMs,
+            searchButton = d.searchButton,
+            swipeUpToSearch = d.swipeUpToSearch,
+            swipeDownForNotifications = d.swipeDownForNotifications,
+        )
     }
 
     /** Restores the feedback and display settings only. */
