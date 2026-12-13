@@ -763,6 +763,6 @@ private fun widgetCornerRadius(): Dp {
 val WidgetInset = GridUnit
 
 /** The space around a widget in its cell: the outline sits [GridUnit] in, and the widget [WidgetInset] further. */
-private val WidgetMargin = GridUnit + WidgetInset
+internal val WidgetMargin = GridUnit + WidgetInset
 
 private val MenuCornerRadius = GridUnit * 3

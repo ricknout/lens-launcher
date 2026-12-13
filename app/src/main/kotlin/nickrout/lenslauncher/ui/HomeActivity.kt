@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -42,7 +43,8 @@ import nickrout.lenslauncher.widgets.HostedWidget
 import nickrout.lenslauncher.widgets.SpanLimits
 import nickrout.lenslauncher.widgets.WidgetGridSize
 import nickrout.lenslauncher.widgets.WidgetHost
-import nickrout.lenslauncher.widgets.WidgetPreviewSize
+import nickrout.lenslauncher.widgets.WidgetIconSize
+import nickrout.lenslauncher.widgets.WidgetPreviewMaxWidth
 import nickrout.lenslauncher.widgets.defaultSpans
 import nickrout.lenslauncher.widgets.limits
 import nickrout.lenslauncher.widgets.sizeRules
@@ -161,12 +163,12 @@ class HomeActivity : ComponentActivity() {
                 widgetHost.delete(id)
                 viewModel.removeWidget(id)
             },
-            loadChoices = { widgetHost.choices(previewPx()) },
+            loadChoices = { widgetHost.choices(px(WidgetPreviewMaxWidth), px(WidgetIconSize), widgetGrid()) },
             onPick = { addWidget(it.info) },
             content = { widget, size ->
                 HostedWidget(widgetHost, widget, size, onAddAgain = { lost ->
                     lifecycleScope.launch {
-                        val choice = widgetHost.choiceFor(lost, previewPx())
+                        val choice = widgetHost.choiceFor(lost, widgetGrid())
                         if (choice == null) {
                             Toast.makeText(this@HomeActivity, R.string.widget_not_available, Toast.LENGTH_SHORT).show()
                         } else {
@@ -178,7 +180,7 @@ class HomeActivity : ComponentActivity() {
         )
     }
 
-    private fun previewPx() = (WidgetPreviewSize.value * resources.displayMetrics.density).roundToInt()
+    private fun px(dp: Dp) = (dp.value * resources.displayMetrics.density).roundToInt()
 
     /** Adds [info]'s widget: binds it (asking first if Lens can't yet), then sets it up if it needs that. */
     private fun addWidget(info: AppWidgetProviderInfo, replacing: Int? = null) {
@@ -216,19 +218,22 @@ class HomeActivity : ComponentActivity() {
         if (resultCode == RESULT_OK) commitWidget() else cancelWidget()
     }
 
-    private fun commitWidget() {
-        val id = adding ?: return
-        val info = widgetHost.info(id) ?: return cancelWidget()
-        // The grid as it's laid out upright, so a widget starts at the same size whichever way the screen is turned.
+    /** The grid as it's laid out upright, so a widget starts at the same size whichever way the screen is turned. */
+    private fun widgetGrid(): WidgetGridSize {
         val density = resources.displayMetrics.density
         val shortSide = resources.configuration.smallestScreenWidthDp
         val columns = WidgetLayout.columnsFor(shortSide)
-        val grid = WidgetGridSize(
+        return WidgetGridSize(
             columns = columns,
             columnPx = ((shortSide - 2 * WIDGET_SIDE_DP) * density / columns).roundToInt(),
             rowPx = (WidgetLayout.ROW_HEIGHT_DP * density).roundToInt(),
         )
-        val (cols, rows) = info.sizeRules().defaultSpans(grid)
+    }
+
+    private fun commitWidget() {
+        val id = adding ?: return
+        val info = widgetHost.info(id) ?: return cancelWidget()
+        val (cols, rows) = info.sizeRules().defaultSpans(widgetGrid())
         viewModel.addWidget(HomeWidget(id, cols, rows, info.provider, widgetHost.userSerial(info)), replacing)
         replacing?.let(widgetHost::delete)
         adding = null

@@ -8,11 +8,15 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.res.Resources
 import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
 import android.os.UserManager
 import android.util.SizeF
+import android.widget.RemoteViews
+import androidx.compose.ui.unit.IntSize
 import androidx.core.graphics.drawable.toBitmap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -29,8 +33,24 @@ class WidgetChoice(
     val appLabel: String,
     val label: String,
     val description: String?,
-    val preview: Bitmap?,
+    val preview: WidgetPreview?,
+    /** The size the widget would take on the widgets page, in px. */
+    val size: IntSize = IntSize.Zero,
+    /** The widgets page's width in px, so previews can be shown at one scale, relative to it. */
+    val pageWidth: Int = 0,
 )
+
+/** How the picker shows a widget. */
+sealed interface WidgetPreview {
+    /** The widget's own preview, laid out as the widget would be (Android 12+). */
+    class Views(val views: RemoteViews) : WidgetPreview
+
+    /** A picture of the widget. */
+    class Image(val bitmap: Bitmap) : WidgetPreview
+
+    /** Its app's icon, for a widget that has no preview. */
+    class Icon(val bitmap: Bitmap) : WidgetPreview
+}
 
 /**
  * Lens's widget host: allocates, binds and shows widgets, and lists those that can be added. Widgets update only
@@ -106,8 +126,11 @@ class WidgetHost @Inject constructor(
 
     fun userSerial(info: AppWidgetProviderInfo): Long = users.getSerialNumberForUser(info.profile)
 
-    /** Every widget that can be added, by app then name, with previews at most [previewPx] on a side. */
-    suspend fun choices(previewPx: Int): List<WidgetChoice> = withContext(io) {
+    /**
+     * Every widget that can be added, by app then name, with its preview: laid out at the size it would take on
+     * [grid], or a picture at most [previewPx] on a side, or failing both its app's icon, [iconPx] on a side.
+     */
+    suspend fun choices(previewPx: Int, iconPx: Int, grid: WidgetGridSize): List<WidgetChoice> = withContext(io) {
         val density = context.resources.displayMetrics.densityDpi
         val pm = context.packageManager
         users.userProfiles.flatMap { manager.getInstalledProvidersForProfile(it) }
@@ -124,23 +147,48 @@ class WidgetHost @Inject constructor(
                 } else {
                     null
                 }
-                val preview = runCatching {
-                    (info.loadPreviewImage(context, density) ?: info.loadIcon(context, density))
-                        ?.let { drawable ->
-                            drawable.fit(previewPx).let { (w, h) -> drawable.toBitmap(w, h) }
-                        }
-                }.getOrNull()
-                WidgetChoice(info, app, info.loadLabel(pm), description, preview)
+                // As Pixel Launcher does: the widget's generated preview, then its preview layout, its preview
+                // image, and only then its app's icon.
+                val preview = (generatedPreview(info) ?: previewLayout(info))?.let(WidgetPreview::Views)
+                    ?: info.bitmap(previewPx) { loadPreviewImage(context, density) }?.let(WidgetPreview::Image)
+                    ?: info.bitmap(iconPx) { loadIcon(context, density) }?.let(WidgetPreview::Icon)
+                val (cols, rows) = info.sizeRules().defaultSpans(grid)
+                val margin = (WidgetMargin.value * context.resources.displayMetrics.density).roundToInt() * 2
+                val size = IntSize(cols * grid.columnPx - margin, rows * grid.rowPx - margin)
+                WidgetChoice(info, app, info.loadLabel(pm), description, preview, size, grid.columns * grid.columnPx)
             }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER, WidgetChoice::appLabel).thenBy { it.label })
     }
 
-    /** The choice for [widget]'s provider, to add a widget whose ID was lost again. */
-    suspend fun choiceFor(widget: HomeWidget, previewPx: Int): WidgetChoice? = choices(previewPx).firstOrNull {
-        it.info.provider == widget.provider && userSerial(it.info) == widget.userSerial
+    /**
+     * The preview Android 15+ generates from what the widget last published for the picker, which Lens may read as
+     * the home app.
+     */
+    private fun generatedPreview(info: AppWidgetProviderInfo): RemoteViews? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return null
+        val home = AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
+        if (info.generatedPreviewCategories and home == 0) return null
+        return runCatching { manager.getWidgetPreview(info.provider, info.profile, home) }.getOrNull()
     }
 
-    private fun android.graphics.drawable.Drawable.fit(maxPx: Int): Pair<Int, Int> {
+    /** The layout an Android 12+ widget gives for its preview, shown as the widget itself would be. */
+    private fun previewLayout(info: AppWidgetProviderInfo): RemoteViews? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || info.previewLayout == Resources.ID_NULL) return null
+        return runCatching { RemoteViews(info.provider.packageName, info.previewLayout) }.getOrNull()
+    }
+
+    /** The choice for [widget]'s provider, to add a widget whose ID was lost again. */
+    suspend fun choiceFor(widget: HomeWidget, grid: WidgetGridSize): WidgetChoice? =
+        choices(previewPx = 1, iconPx = 1, grid).firstOrNull {
+            it.info.provider == widget.provider && userSerial(it.info) == widget.userSerial
+        }
+
+    /** [load]'s drawable as a bitmap at most [maxPx] on a side, or null if there's none or it fails. */
+    private fun AppWidgetProviderInfo.bitmap(maxPx: Int, load: AppWidgetProviderInfo.() -> Drawable?): Bitmap? =
+        runCatching { load()?.let { drawable -> drawable.fit(maxPx).let { (w, h) -> drawable.toBitmap(w, h) } } }
+            .getOrNull()
+
+    private fun Drawable.fit(maxPx: Int): Pair<Int, Int> {
         val w = intrinsicWidth.takeIf { it > 0 } ?: maxPx
         val h = intrinsicHeight.takeIf { it > 0 } ?: maxPx
         val scale = minOf(1f, maxPx.toFloat() / maxOf(w, h))

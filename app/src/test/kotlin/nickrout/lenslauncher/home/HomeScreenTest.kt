@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import nickrout.lenslauncher.data.settings.LauncherSettings
@@ -23,6 +24,7 @@ import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.theme.LensTheme
 import nickrout.lenslauncher.widgets.WidgetChoice
 import nickrout.lenslauncher.widgets.WidgetPickerList
+import nickrout.lenslauncher.widgets.WidgetPreview
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,7 +87,9 @@ class HomeScreenTest {
             appLabel = app,
             label = label,
             description = description,
-            preview = fakeIcon(index, size = 192),
+            preview = WidgetPreview.Image(fakeIcon(index, size = 192)),
+            size = IntSize(400, 200),
+            pageWidth = 800,
         )
         compose.setContent {
             LensTheme(ThemeMode.LIGHT, dynamicColor = false) {
