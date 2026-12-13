@@ -505,7 +505,7 @@ private fun rememberTouchExplorationEnabled(): Boolean {
 
 /**
  * The lens's background, behind whatever this modifies: [style]'s color, or over the wallpaper a soft scrim at the
- * top and bottom in [scrim], dark behind light content and light behind dark content.
+ * top and bottom in [scrim], dark behind light content and light behind dark content, unless it's turned off.
  */
 fun Modifier.lensBackground(style: LensStyle, scrim: Color = Color.Black): Modifier =
     drawBehind { drawLensBackground(style, scrim) }
@@ -514,7 +514,7 @@ private fun DrawScope.drawLensBackground(style: LensStyle, scrimColor: Color) {
     val background = style.backgroundColor
     if (background != null) {
         drawRect(background)
-    } else {
+    } else if (style.wallpaperScrim) {
         // A faint scrim keeps status/navigation icons and labels legible over any wallpaper.
         val scrim = scrimColor.copy(alpha = 0.25f)
         val band = size.height * 0.15f

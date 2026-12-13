@@ -499,12 +499,19 @@ fun SwitchItem(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
+    enabled: Boolean = true,
 ) {
     SettingRow(
         title = title,
-        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        modifier = modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ),
         summary = summary?.let { { Text(it) } },
         trailing = { LensSwitch(checked) },
+        enabled = enabled,
     )
 }
 

@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.settings.BackgroundMode
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.home.NotificationShade
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
@@ -79,6 +80,16 @@ fun HomeSettingsScreen(
                     onValueChangeFinished = { v -> onUpdate { it.copy(holdDelayMs = v.roundToInt()) } },
                 )
             }
+        }
+        item(key = "wallpaper-scrim") {
+            SwitchItem(
+                title = stringResource(R.string.setting_wallpaper_scrim),
+                summary = stringResource(R.string.setting_wallpaper_scrim_summary),
+                checked = settings.wallpaperScrim,
+                // It shades the wallpaper only, not a background color.
+                enabled = settings.background == BackgroundMode.WALLPAPER,
+                onCheckedChange = { v -> onUpdate { it.copy(wallpaperScrim = v) } },
+            )
         }
         groupHeader(buttonsHeader)
         item(key = "search-button") {

@@ -41,6 +41,8 @@
     <string name="setting_swipe_down">Swipe down for notifications</string>
     <string name="setting_two_fingers_summary">With two fingers on home</string>
     <string name="setting_hold_delay">Hold delay</string>
+    <string name="setting_wallpaper_scrim">Wallpaper shading</string>
+    <string name="setting_wallpaper_scrim_summary">Shade the top and bottom of the wallpaper, so the status bar and buttons stand out</string>
     <string name="setting_widgets_page">Widgets page</string>
     <string name="setting_widgets_page_summary">A second home page for widgets, beside the lens</string>
     <string name="home_page_lens">Lens</string>

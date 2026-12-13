@@ -60,6 +60,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             widgetsPage = this[Keys.WIDGETS_PAGE] ?: defaults.widgetsPage,
             searchButton = this[Keys.SEARCH_BUTTON] ?: defaults.searchButton,
             settingsButton = this[Keys.SETTINGS_BUTTON] ?: defaults.settingsButton,
+            wallpaperScrim = this[Keys.WALLPAPER_SCRIM] ?: defaults.wallpaperScrim,
             swipeUpToSearch = this[Keys.SWIPE_UP_TO_SEARCH] ?: defaults.swipeUpToSearch,
             swipeDownForNotifications = this[Keys.SWIPE_DOWN_FOR_NOTIFICATIONS] ?: defaults.swipeDownForNotifications,
         ).normalized()
@@ -87,6 +88,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         this[Keys.WIDGETS_PAGE] = s.widgetsPage
         this[Keys.SEARCH_BUTTON] = s.searchButton
         this[Keys.SETTINGS_BUTTON] = s.settingsButton
+        this[Keys.WALLPAPER_SCRIM] = s.wallpaperScrim
         this[Keys.SWIPE_UP_TO_SEARCH] = s.swipeUpToSearch
         this[Keys.SWIPE_DOWN_FOR_NOTIFICATIONS] = s.swipeDownForNotifications
     }
@@ -120,6 +122,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val WIDGETS_PAGE = booleanPreferencesKey("widgets_page")
         val SEARCH_BUTTON = booleanPreferencesKey("search_button")
         val SETTINGS_BUTTON = booleanPreferencesKey("settings_button")
+        val WALLPAPER_SCRIM = booleanPreferencesKey("wallpaper_scrim")
         val SWIPE_UP_TO_SEARCH = booleanPreferencesKey("swipe_up_to_search")
         val SWIPE_DOWN_FOR_NOTIFICATIONS = booleanPreferencesKey("swipe_down_for_notifications")
     }

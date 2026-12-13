@@ -46,6 +46,8 @@ data class LauncherSettings(
     val lensAppMenu: Boolean = true,
     /** How long a finger rests on an app in the lens before its menu opens. */
     val holdDelayMs: Int = DEFAULT_HOLD_DELAY_MS,
+    /** A soft shade at the top and bottom of the wallpaper, behind the status bar and home's buttons. */
+    val wallpaperScrim: Boolean = true,
     /** A second home page for widgets, chosen from an indicator below the lens. A Pro feature. */
     val widgetsPage: Boolean = false,
     /** A search button below the lens, and typing on a keyboard, open search. A Pro feature. */
@@ -87,12 +89,13 @@ data class LauncherSettings(
         )
     }
 
-    /** Restores the home settings only: the widgets page, the app menu on the lens, search and gestures. */
+    /** Restores the home settings only: the widgets page, the app menu on the lens, the scrim, search and gestures. */
     fun withDefaultHome(): LauncherSettings = LauncherSettings().let { d ->
         copy(
             widgetsPage = d.widgetsPage,
             lensAppMenu = d.lensAppMenu,
             holdDelayMs = d.holdDelayMs,
+            wallpaperScrim = d.wallpaperScrim,
             searchButton = d.searchButton,
             settingsButton = d.settingsButton,
             swipeUpToSearch = d.swipeUpToSearch,

@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
+import nickrout.lenslauncher.data.settings.BackgroundMode
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.settings.pro.ProFeature
@@ -78,6 +79,23 @@ class HomeSettingsScreenTest {
         assertThat(settings.swipeDownForNotifications).isTrue()
     }
 
+    /** Shading isn't Pro: it switches off without it. */
+    @Test
+    fun wallpaperShading_switchesOff_withoutPro() {
+        screen(proLocked = true)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Wallpaper shading"))
+        compose.onNodeWithText("Wallpaper shading").performClick()
+        assertThat(settings.wallpaperScrim).isFalse()
+        assertThat(locked).isNull()
+    }
+
+    @Test
+    fun wallpaperShading_onABackgroundColor_isDisabled() {
+        screen(proLocked = false, initial = LauncherSettings(background = BackgroundMode.COLOR))
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Wallpaper shading"))
+        compose.onNodeWithText("Wallpaper shading").assertIsNotEnabled()
+    }
+
     @Test
     fun searchAndGestures_withoutPro_openPro() {
         screen(proLocked = true)
@@ -89,6 +107,7 @@ class HomeSettingsScreenTest {
     @Test
     fun swipeForNotifications_isOnlyOfferedWhereAndroidAllowsIt() {
         screen(proLocked = false, notificationsAvailable = false)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Swipe up to search"))
         compose.onNodeWithText("Swipe up to search").assertExists()
         compose.onNodeWithText("Swipe down for notifications").assertDoesNotExist()
     }
@@ -120,7 +139,9 @@ class HomeSettingsScreenTest {
         compose.onNode(isDialog()).captureRoboImage("src/test/screenshots/settings_reset_dialog.png")
     }
 
+    /** Tall enough to show every row at once, so every chip is there to count. */
     @Test
+    @Config(qualifiers = "w411dp-h1200dp-xhdpi")
     fun withoutPro_theMenuRowOpensPro() {
         screen(proLocked = true)
         // A chip on each row: widgets page, app menu, search and settings buttons, and the two swipes.

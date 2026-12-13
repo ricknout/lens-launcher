@@ -24,6 +24,8 @@ data class LensStyle(
     val highlightColor: Color = Color(0xFFF50057),
     /** Solid background, or null to show the wallpaper. */
     val backgroundColor: Color? = null,
+    /** Over the wallpaper, a soft shade at the top and bottom. */
+    val wallpaperScrim: Boolean = true,
     val iconShape: IconShape = IconShape.CIRCLE,
 )
 
@@ -42,5 +44,6 @@ fun LauncherSettings.toLensStyle(colors: ColorScheme): LensStyle = LensStyle(
         BackgroundMode.WALLPAPER -> null
         BackgroundMode.COLOR -> backgroundColor?.let(::Color) ?: colors.background
     },
+    wallpaperScrim = wallpaperScrim,
     iconShape = iconShape,
 )

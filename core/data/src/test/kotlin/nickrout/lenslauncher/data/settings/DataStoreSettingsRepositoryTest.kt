@@ -100,6 +100,7 @@ class DataStoreSettingsRepositoryTest {
                 settingsButton = true,
                 swipeUpToSearch = true,
                 swipeDownForNotifications = true,
+                wallpaperScrim = false,
             )
         }
         val s = repository.settings.first()
@@ -107,7 +108,9 @@ class DataStoreSettingsRepositoryTest {
         assertThat(s.settingsButton).isTrue()
         assertThat(s.swipeUpToSearch).isTrue()
         assertThat(s.swipeDownForNotifications).isTrue()
+        assertThat(s.wallpaperScrim).isFalse()
         with(s.withDefaultHome()) {
+            assertThat(wallpaperScrim).isTrue()
             assertThat(searchButton).isFalse()
             assertThat(settingsButton).isFalse()
             assertThat(swipeUpToSearch).isFalse()
