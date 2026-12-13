@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,14 +47,11 @@ enum class HomePage(@StringRes val label: Int, @DrawableRes val icon: Int) {
 val HomeIndicatorHeight = GridUnit * 7
 
 /**
- * Chooses a home page: a pill for each, in the settings palette rather than colors picked for the wallpaper, so it
- * matches Lens Launcher's light or dark theme on any wallpaper. The current page's pill is filled with the settings
- * page's background, its symbol in primary, and the others with secondary, the background color on top. The fill
- * fades between them.
- * Pages change
- * only from here, so the lens and widgets keep every drag. With [pages] false there's only the lens, and no choice
- * to show. [onSearch] adds a search button after them, and [onSettings] a settings button last, so Settings is a tap
- * away without finding Lens Launcher on the lens.
+ * Chooses a home page: a symbol for each in the settings palette's primary rather than colors picked for the
+ * wallpaper, so it matches Lens Launcher's light or dark theme. The current page's sits in a pill of the settings
+ * page's background, which fades between pages. Pages change only from here, so the lens and widgets keep every drag.
+ * With [pages] false there's only the lens, and no choice to show. [onSearch] adds a search button after them, and
+ * [onSettings] a settings button last, so Settings is a tap away without finding Lens Launcher on the lens.
  */
 @Composable
 fun HomeIndicator(
@@ -77,7 +73,7 @@ fun HomeIndicator(
     }
 }
 
-/** An action beside the page tabs, the size of a tab, filled like a tab that isn't chosen. */
+/** An action beside the page tabs, the size of a tab, its symbol bare like a tab that isn't chosen. */
 @Composable
 private fun IndicatorButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
@@ -90,13 +86,10 @@ private fun IndicatorButton(@DrawableRes icon: Int, label: String, onClick: () -
     ) {
         val colors = MaterialTheme.colorScheme
         Box(
-            Modifier
-                .pill()
-                .background(colors.secondary)
-                .indication(interactions, ripple(color = colors.background)),
+            Modifier.pill().indication(interactions, ripple(color = colors.primary)),
             contentAlignment = Alignment.Center,
         ) {
-            Symbol(icon, contentDescription = null, tint = colors.background)
+            Symbol(icon, contentDescription = null, tint = colors.primary)
         }
     }
 }
@@ -131,16 +124,14 @@ private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
                 )
                 val colors = MaterialTheme.colorScheme
                 // The current page's pill is a piece of the settings page: its background, its primary on top.
-                val fill = lerp(colors.secondary, colors.background, shown)
-                val onFill = lerp(colors.background, colors.primary, shown)
                 Box(
                     Modifier
                         .pill()
-                        .drawBehind { drawRect(fill) }
-                        .indication(interactions, ripple(color = onFill)),
+                        .drawBehind { drawRect(colors.background.copy(alpha = shown)) }
+                        .indication(interactions, ripple(color = colors.primary)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Symbol(page.icon, contentDescription = null, tint = onFill)
+                    Symbol(page.icon, contentDescription = null, tint = colors.primary)
                 }
             }
         }
