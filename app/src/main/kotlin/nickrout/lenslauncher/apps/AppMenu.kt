@@ -1,10 +1,8 @@
 package nickrout.lenslauncher.apps
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -21,7 +19,7 @@ import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.IconSize
-import nickrout.lenslauncher.settings.components.MenuShape
+import nickrout.lenslauncher.settings.components.LensDropdownMenu
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.settings.pro.ProChip
@@ -66,13 +64,9 @@ fun AppMenu(
         onDismiss()
         action()
     }
-    DropdownMenu(
+    LensDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        shape = MenuShape,
-        containerColor = colors.background,
-        // Outlined, so it stands apart from a page of the same color, where its shadow barely shows in the dark.
-        border = BorderStroke(StrokeWidth, colors.secondary),
     ) {
         shortcuts.forEach { shortcut ->
             DropdownMenuItem(

@@ -6,6 +6,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
@@ -47,6 +48,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -112,6 +114,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlin.math.abs
@@ -152,6 +155,29 @@ val IconSize = 24.dp
 
 /** The corners of every menu: the Apps screen's, its sort menu and the lens's. Menus are the one rounded rectangle. */
 val MenuShape = RoundedCornerShape(GridUnit * 3)
+
+/**
+ * Every menu: filled with the page's own background and outlined, so it stands apart from the page beneath, where its
+ * shadow barely shows in the dark.
+ */
+@Composable
+fun LensDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    offset: DpOffset = DpOffset.Zero,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        offset = offset,
+        shape = MenuShape,
+        containerColor = colors.background,
+        border = BorderStroke(StrokeWidth, colors.secondary),
+        content = content,
+    )
+}
 private val IconGap = 16.dp
 
 /** A Material Symbol (Outlined, weight 400) from res/drawable, tinted with the current content color. */

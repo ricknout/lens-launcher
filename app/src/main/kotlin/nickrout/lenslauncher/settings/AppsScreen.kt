@@ -27,7 +27,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
@@ -86,8 +85,8 @@ import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.settings.components.AppCustomizeSheet
 import nickrout.lenslauncher.settings.components.AppIcon
 import nickrout.lenslauncher.settings.components.GridUnit
+import nickrout.lenslauncher.settings.components.LensDropdownMenu
 import nickrout.lenslauncher.settings.components.LensSwitch
-import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.ResultsFromTop
@@ -371,11 +370,9 @@ private fun SortChip(
                 Text(stringResource(sortType.labelRes))
             }
         }
-        DropdownMenu(
+        LensDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = MenuShape,
-            containerColor = colors.background,
         ) {
             SortType.entries.filter { it != SortType.CUSTOM || customOffered }.forEach { type ->
                 val selected = type == sortType

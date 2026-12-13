@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +49,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.IconSize
+import nickrout.lenslauncher.settings.components.LensDropdownMenu
 import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
@@ -236,14 +236,10 @@ internal fun LensAppMenuDropdown(
     offset: DpOffset = DpOffset.Zero,
 ) {
     val colors = MaterialTheme.colorScheme
-    DropdownMenu(
+    LensDropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         offset = offset,
-        shape = MenuShape,
-        containerColor = colors.background,
-        // Outlined, so it stands apart from a page of the same color, where its shadow barely shows in the dark.
-        border = BorderStroke(StrokeWidth, colors.secondary),
     ) {
         entries.forEachIndexed { index, entry ->
             if (index > 0 && entries[index - 1].shortcut && !entry.shortcut) {
