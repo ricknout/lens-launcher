@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 import kotlinx.coroutines.flow.collectLatest
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.widgets.HomeWidget
@@ -637,21 +638,19 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.mov
 /** The outline, remove button and four resize handles on the widget being edited. */
 @Composable
 private fun EditFrame(onRemove: () -> Unit) {
+    val radius = widgetCornerRadius() + WidgetInset
+    // The remove button centers on the middle of the outline's top end corner: halfway round the stroke's curve,
+    // which runs that far in from the corner of the outline's bounds on each side.
+    val cornerInset = radius - (radius - StrokeWidth / 2) / sqrt(2f)
     Box(Modifier.fillMaxSize()) {
         // Drawn first, beneath the remove button: a border modifier on this box would draw over its children, and
         // the outline's corner runs right through the button.
-        Box(
-            Modifier.matchParentSize().border(
-                StrokeWidth,
-                OnWallpaper,
-                RoundedCornerShape(widgetCornerRadius() + WidgetInset),
-            ),
-        )
+        Box(Modifier.matchParentSize().border(StrokeWidth, OnWallpaper, RoundedCornerShape(radius)))
         val remove = stringResource(R.string.widget_remove)
         Box(
             Modifier
                 .align(Alignment.TopEnd)
-                .offset(x = HandleSize / 2 - StrokeWidth / 2, y = -HandleSize / 2 + StrokeWidth / 2)
+                .offset(x = HandleSize / 2 - cornerInset, y = cornerInset - HandleSize / 2)
                 .size(HandleSize)
                 .background(OnWallpaper, CircleShape)
                 .clickable(onClickLabel = remove, role = Role.Button, onClick = onRemove),
