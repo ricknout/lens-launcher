@@ -51,6 +51,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntSize
@@ -137,7 +139,9 @@ fun WidgetPickerList(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Uni
                 stringResource(R.string.widgets_title),
                 style = MaterialTheme.typography.headlineLarge,
                 color = colors.primary,
-                modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit),
+                modifier = Modifier.semantics {
+                    heading()
+                }.padding(start = PageMargin, end = PageMargin, bottom = GridUnit),
             )
         }
         // The search stays at the top as the widgets scroll beneath it, as search on home does.

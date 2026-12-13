@@ -234,6 +234,7 @@ class HomeActivity : FragmentActivity() {
             },
             choices = widgetCatalog.choices,
             onPick = { addWidget(it.info) },
+            label = { widget -> widgetHost.info(widget.id)?.loadLabel(packageManager).orEmpty() },
             content = { widget, size ->
                 HostedWidget(widgetHost, widget, size, onAddAgain = { lost ->
                     lifecycleScope.launch {

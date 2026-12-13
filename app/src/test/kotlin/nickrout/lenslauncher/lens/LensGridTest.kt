@@ -1,5 +1,7 @@
 package nickrout.lenslauncher.lens
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -7,14 +9,21 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
@@ -26,6 +35,7 @@ import nickrout.lenslauncher.theme.LensTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -240,6 +250,36 @@ class LensGridTest {
         compose.onNodeWithText("App info").assertDoesNotExist()
         compose.onNodeWithTag("lens").performTouchInput { up() }
         compose.mainClock.advanceTimeBy(1_000)
+        assertThat(launched.map { it.first.label }).containsExactly("App 22")
+    }
+
+    /** Turns on touch exploration, as a screen reader such as TalkBack does. */
+    private fun screenReaderOn() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        shadowOf(context.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+    }
+
+    @Test
+    fun withAScreenReader_longPressingAnApp_opensItsMenu_andAnItemRuns() {
+        screenReaderOn()
+        setContent(holdDelayMs = 500)
+        compose.onNodeWithContentDescription("App 22").performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.onNodeWithText("Hide from home").performClick()
+        compose.waitForIdle()
+        assertThat(ran).containsExactly("Hide from home: App 22")
+        assertThat(launched).isEmpty()
+        compose.onNodeWithText("App info").assertDoesNotExist()
+    }
+
+    @Test
+    fun withAScreenReader_andNoHoldMenu_appsHaveNoLongPress() {
+        screenReaderOn()
+        setContent(holdDelayMs = null)
+        compose.onNodeWithContentDescription(
+            "App 22",
+        ).assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+        compose.onNodeWithContentDescription("App 22").performClick()
+        compose.waitForIdle()
         assertThat(launched.map { it.first.label }).containsExactly("App 22")
     }
 

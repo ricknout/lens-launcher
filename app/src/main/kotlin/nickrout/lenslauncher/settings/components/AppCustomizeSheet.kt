@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -109,6 +110,7 @@ fun AppCustomizeContent(
             stringResource(R.string.customize),
             style = MaterialTheme.typography.headlineLarge,
             color = colors.primary,
+            modifier = Modifier.semantics { heading() },
         )
         Row(
             verticalAlignment = Alignment.CenterVertically,

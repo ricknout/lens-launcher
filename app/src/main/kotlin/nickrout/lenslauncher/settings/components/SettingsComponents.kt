@@ -104,6 +104,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -246,7 +247,7 @@ fun SettingsScaffold(
                     title,
                     style = MaterialTheme.typography.headlineLarge,
                     color = colors.primary,
-                    modifier = Modifier.padding(
+                    modifier = Modifier.semantics { heading() }.padding(
                         start = PageMargin,
                         end = PageMargin,
                         top = GridUnit * 2,
@@ -369,7 +370,9 @@ fun LazyListScope.groupHeader(title: String) {
             title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.padding(start = PageMargin, end = PageMargin, top = GridUnit * 5, bottom = GridUnit),
+            modifier = Modifier.semantics {
+                heading()
+            }.padding(start = PageMargin, end = PageMargin, top = GridUnit * 5, bottom = GridUnit),
         )
     }
 }
@@ -391,7 +394,10 @@ fun SettingRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(IconGap),
+        // Read as one by a screen reader, title then summary, even when the row isn't tappable (a tappable row
+        // merges its content already).
         modifier = modifier
+            .semantics(mergeDescendants = true) {}
             .fillMaxWidth()
             .heightIn(min = GridUnit * 8)
             .padding(horizontal = PageMargin, vertical = RowPadding)

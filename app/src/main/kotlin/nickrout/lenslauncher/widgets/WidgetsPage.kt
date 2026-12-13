@@ -73,7 +73,11 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -154,6 +158,8 @@ fun WidgetsPage(
     onAdd: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    /** What a screen reader calls each widget, such as its name. */
+    label: (HomeWidget) -> String = { "" },
     content: @Composable (HomeWidget, DpSize) -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -227,6 +233,7 @@ fun WidgetsPage(
                         onEditingChange = onEditingChange,
                         grid = grid,
                         limits = limits,
+                        label = label,
                         onResize = onResize,
                         onReorder = onReorder,
                         onRemove = onRemove,
@@ -271,6 +278,7 @@ private fun WidgetGrid(
     onEditingChange: (Int?) -> Unit,
     grid: WidgetGridSize,
     limits: (HomeWidget, WidgetGridSize) -> SpanLimits,
+    label: (HomeWidget) -> String,
     onResize: (Int, Int, Int) -> Unit,
     onReorder: (List<Int>) -> Unit,
     onRemove: (Int) -> Unit,
@@ -342,6 +350,34 @@ private fun WidgetGrid(
     val inset = with(density) { (GridUnit + StrokeWidth / 2).toPx() }
     val handleRadius = with(density) { HandleTouch.toPx() / 2 }
 
+    // A screen reader's way to do what a long press and drags do: actions on each widget, and adding one.
+    val earlier = stringResource(R.string.widget_move_earlier)
+    val later = stringResource(R.string.widget_move_later)
+    val wider = stringResource(R.string.widget_wider)
+    val narrower = stringResource(R.string.widget_narrower)
+    val taller = stringResource(R.string.widget_taller)
+    val shorter = stringResource(R.string.widget_shorter)
+    val remove = stringResource(R.string.widget_remove)
+    val add = stringResource(R.string.add_widget)
+    fun accessibleActions(id: Int, state: GridState, widget: HomeWidget): List<CustomAccessibilityAction> {
+        fun action(label: String, run: () -> Unit) = CustomAccessibilityAction(label) { run().let { true } }
+        val index = state.order.indexOf(id)
+        val (cols, rows) = state.spansOf(id)
+        val limit = currentLimits(widget, grid)
+        val maxCols = minOf(limit.maxCols, columns)
+        fun moved(by: Int) = state.order.toMutableList().apply { add(index + by, removeAt(index)) }
+        return listOfNotNull(
+            if (index > 0) action(earlier) { currentOnReorder(moved(-1)) } else null,
+            if (index < state.order.lastIndex) action(later) { currentOnReorder(moved(1)) } else null,
+            if (cols < maxCols) action(wider) { currentOnResize(id, cols + 1, rows) } else null,
+            if (cols > limit.minCols) action(narrower) { currentOnResize(id, cols - 1, rows) } else null,
+            if (rows < limit.maxRows) action(taller) { currentOnResize(id, cols, rows + 1) } else null,
+            if (rows > limit.minRows) action(shorter) { currentOnResize(id, cols, rows - 1) } else null,
+            action(remove) { onRemove(id) },
+            action(add) { currentOnAdd() },
+        )
+    }
+
     Layout(
         content = {
             (order + leaving.keys).forEach { id ->
@@ -383,9 +419,16 @@ private fun WidgetGrid(
                     val size = with(density) {
                         DpSize((cols * columnPx).toDp() - WidgetMargin * 2, (rowSpan * rowPx).toDp() - WidgetMargin * 2)
                     }
+                    val actions = if (isLeaving) emptyList() else accessibleActions(id, state, widget)
                     Box(
                         Modifier
                             .layoutId(id)
+                            // Moving, resizing and removing take a long press and drags, so a screen reader finds
+                            // them as actions on the widget, named before its own content.
+                            .semantics {
+                                if (!isLeaving) contentDescription = label(widget)
+                                customActions = actions
+                            }
                             .graphicsLayer { alpha = motion.alpha.value }
                             .padding(WidgetMargin),
                     ) { content(widget, size) }

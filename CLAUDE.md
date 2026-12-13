@@ -68,6 +68,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   its scroll.
 - A search field in a list is pinned: a `stickyHeader` with `Modifier.pinnedBelowPadding` (a lazy list would pin it
   behind the top bar or handle), and `ResultsFromTop` so a new query shows the best matches under it, as on home.
+- **Screen readers.** Page, sheet and group titles are headings. Anything done by holding or dragging also needs a
+  way TalkBack can reach: a long-click action (the lens's app menu) or custom actions (moving rows, editing widgets).
+  Content that isn't showing (the other home page, home behind search) is hidden from the accessibility tree.
 - Each page opens with its title as the first list item. `LensTopBar` shows the title in body text once that
   item has scrolled away.
 
@@ -103,7 +106,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   can't land on a screen that's fading out.
 - GitHub strips `target="_blank"` from README links.
 - The Play and README screenshots come from `StoreScreenshots` (Robolectric, generic apps, the fallback palette),
-  written to `app/src/main/play/listings/en-US/graphics/`. Keep them to five per device, in the README's order.
+  written to `app/src/main/play/listings/en-US/graphics/`. Play allows up to eight per device; keep the
+  README in the same order.
   promote.yml uploads them with `publishReleaseListing`, which skips unchanged sets and, with no text files there,
   never touches the listing text. Don't add `title.txt` or descriptions there unless the listing should be managed
   from the repo.

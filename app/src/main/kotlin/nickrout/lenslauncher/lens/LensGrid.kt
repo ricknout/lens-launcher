@@ -10,6 +10,7 @@ import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +62,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.theme.BodyStyle
 import nickrout.lenslauncher.widgets.LocalWallpaperContent
@@ -418,7 +421,15 @@ fun LensGrid(
         }
 
         if (rememberTouchExplorationEnabled()) {
-            AccessibleAppTargets(items, style, insets, iconSizePx, state.size, onClick = ::launch)
+            AccessibleAppTargets(
+                items,
+                style,
+                insets,
+                iconSizePx,
+                state.size,
+                onClick = ::launch,
+                loadMenu = if (holdDelayMs != null) loadMenu else null,
+            )
         }
 
         AnimatedLensAppMenu(
@@ -446,11 +457,16 @@ private fun AccessibleAppTargets(
     iconSizePx: Float,
     size: IntSize,
     onClick: (Int) -> Unit,
+    loadMenu: (suspend (LensItem) -> List<LensMenuEntry>)?,
 ) {
     val engine = remember { LensEngine() }
+    val scope = rememberCoroutineScope()
+    // The app whose menu is open, by its key so it stays with the app if the list changes, and the menu's entries.
+    var menu by remember { mutableStateOf<Pair<Any, List<LensMenuEntry>>?>(null) }
     if (size == IntSize.Zero) return
     engine.compute(items.size, size, insets, iconSizePx, null, 0f, style)
     val iconSizeDp = with(LocalDensity.current) { iconSizePx.toDp() }
+    val menuLabel = stringResource(R.string.more_options)
     items.forEachIndexed { index, item ->
         val rect = engine.rect(index)
         Box(
@@ -458,8 +474,18 @@ private fun AccessibleAppTargets(
                 .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
                 .size(iconSizeDp)
                 .semantics { contentDescription = item.label }
-                .clickable(role = Role.Button) { onClick(index) },
-        )
+                // Holding on the lens opens an app's menu; a screen reader's long-press does here instead.
+                .combinedClickable(
+                    role = Role.Button,
+                    onLongClickLabel = if (loadMenu != null) menuLabel else null,
+                    onLongClick = loadMenu?.let { load ->
+                        { scope.launch { menu = item.key to load(item) } }
+                    },
+                ) { onClick(index) },
+        ) {
+            val open = menu?.takeIf { it.first == item.key }
+            LensAppMenuDropdown(open?.second.orEmpty(), expanded = open != null, onDismiss = { menu = null })
+        }
     }
 }
 

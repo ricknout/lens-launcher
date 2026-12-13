@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -217,3 +219,43 @@ private val MinWidth = GridUnit * 25
 
 /** Material's DropdownMenu scale when closed. */
 private const val CLOSED_SCALE = 0.8f
+
+/**
+ * The app menu for screen readers, which can't hold on the lens: the same [entries] as an ordinary menu of buttons,
+ * opened from an app's long-press action. Running an entry closes it.
+ */
+@Composable
+internal fun LensAppMenuDropdown(entries: List<LensMenuEntry>, expanded: Boolean, onDismiss: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = MenuShape,
+        containerColor = colors.background,
+    ) {
+        entries.forEachIndexed { index, entry ->
+            if (index > 0 && entries[index - 1].shortcut && !entry.shortcut) {
+                HorizontalDivider(
+                    thickness = StrokeWidth,
+                    color = colors.secondary,
+                    modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit),
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(entry.label, color = colors.primary) },
+                leadingIcon = {
+                    val icon = entry.icon
+                    if (icon != null) {
+                        Image(remember(icon) { icon.asImageBitmap() }, null, Modifier.size(IconSize))
+                    } else {
+                        Symbol(entry.symbol, contentDescription = null, tint = colors.primary)
+                    }
+                },
+                onClick = {
+                    onDismiss()
+                    entry.run()
+                },
+            )
+        }
+    }
+}

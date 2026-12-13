@@ -18,6 +18,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -85,7 +87,7 @@ fun ProSheetContent(
                     stringResource(R.string.pro_title),
                     style = MaterialTheme.typography.headlineLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.semantics { heading() }.weight(1f),
                 )
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
                     SymbolButton(R.drawable.ic_close, stringResource(R.string.close), onClose)

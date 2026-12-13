@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
@@ -93,6 +94,8 @@ class HomeWidgetActions(
     val choices: StateFlow<List<WidgetChoice>?> = MutableStateFlow(emptyList()),
     val onPick: (WidgetChoice) -> Unit = {},
     val content: @Composable (HomeWidget, DpSize) -> Unit = { _, _ -> },
+    /** What a screen reader calls each widget. */
+    val label: (HomeWidget) -> String = { "" },
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -190,30 +193,34 @@ fun HomeScreen(
             userScrollEnabled = settled == HomePage.WIDGETS && editingWidget == null,
             key = { it },
         ) { index ->
-            when (HomePage.entries[index]) {
-                HomePage.LENS -> LensGrid(
-                    items = state.items,
-                    style = style,
-                    onLaunch = onLaunch,
-                    insets = insets,
-                    resetKey = resetKey,
-                    holdDelayMs = if (state.appMenu) state.settings.holdDelayMs else null,
-                    loadMenu = loadMenu,
-                    drawBackground = false,
-                    onSwipeUp = swipeUp,
-                    onSwipeDown = swipeDown,
-                    modifier = Modifier.fillMaxSize(),
-                )
+            // A screen reader finds only what's showing: not the other page, nor home behind search.
+            val hidden = HomePage.entries[index] != settled || search != null
+            Box(Modifier.fillMaxSize().then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)) {
+                when (HomePage.entries[index]) {
+                    HomePage.LENS -> LensGrid(
+                        items = state.items,
+                        style = style,
+                        onLaunch = onLaunch,
+                        insets = insets,
+                        resetKey = resetKey,
+                        holdDelayMs = if (state.appMenu) state.settings.holdDelayMs else null,
+                        loadMenu = loadMenu,
+                        drawBackground = false,
+                        onSwipeUp = swipeUp,
+                        onSwipeDown = swipeDown,
+                        modifier = Modifier.fillMaxSize(),
+                    )
 
-                HomePage.WIDGETS -> HomeWidgetsPage(
-                    state,
-                    editingWidget,
-                    { editingWidget = it },
-                    widgetActions,
-                    onSwipeUp = swipeUp,
-                    onSwipeDown = swipeDown,
-                ) {
-                    picking = true
+                    HomePage.WIDGETS -> HomeWidgetsPage(
+                        state,
+                        editingWidget,
+                        { editingWidget = it },
+                        widgetActions,
+                        onSwipeUp = swipeUp,
+                        onSwipeDown = swipeDown,
+                    ) {
+                        picking = true
+                    }
                 }
             }
         }
@@ -226,7 +233,8 @@ fun HomeScreen(
                 onSettings = if (state.settingsButton) onSettings else null,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom)),
+                    .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom))
+                    .then(if (search != null) Modifier.clearAndSetSemantics {} else Modifier),
             )
         }
         AnimatedVisibility(visible = search != null, enter = fadeIn(), exit = fadeOut()) {
@@ -303,6 +311,7 @@ private fun HomeWidgetsPage(
             bottom = safePadding.calculateBottomPadding() + HomeIndicatorHeight,
         ),
         content = widgetActions.content,
+        label = widgetActions.label,
         // While a widget is edited, its frame takes every touch.
         modifier = if (editing ==
             null

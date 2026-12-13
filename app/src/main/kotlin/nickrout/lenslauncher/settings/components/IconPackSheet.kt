@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
@@ -85,7 +87,12 @@ fun IconPackList(
                 stringResource(R.string.setting_icon_pack),
                 style = MaterialTheme.typography.headlineLarge,
                 color = colors.primary,
-                modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 3),
+                modifier = Modifier.semantics { heading() }.padding(
+                    start = PageMargin,
+                    end = PageMargin,
+                    bottom =
+                        GridUnit * 3,
+                ),
             )
         }
         item(key = "system") {
