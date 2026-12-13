@@ -128,6 +128,9 @@ val GridUnit = 8.dp
 /** Horizontal page margin; text, icons and controls all start and end on it. */
 val PageMargin = 24.dp
 
+/** The space below a search field, before its results: the same on home and wherever search is pinned. */
+val SearchFieldBottomPadding = GridUnit * 2
+
 /** The only stroke width. */
 val StrokeWidth = 2.dp
 

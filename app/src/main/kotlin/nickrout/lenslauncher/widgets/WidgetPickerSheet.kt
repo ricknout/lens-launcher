@@ -67,6 +67,7 @@ import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.ResultsFromTop
 import nickrout.lenslauncher.settings.components.SearchField
+import nickrout.lenslauncher.settings.components.SearchFieldBottomPadding
 import nickrout.lenslauncher.settings.components.pinnedBelowPadding
 import nickrout.lenslauncher.settings.components.sheetContentPadding
 
@@ -147,7 +148,7 @@ fun WidgetPickerList(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Uni
                 stringResource(R.string.search_widgets),
                 Modifier
                     .pinnedBelowPadding(listState, key = "search", background = colors.background)
-                    .padding(start = PageMargin, end = PageMargin, top = GridUnit, bottom = GridUnit),
+                    .padding(start = PageMargin, end = PageMargin, top = GridUnit, bottom = SearchFieldBottomPadding),
             )
         }
         if (shown == null) {

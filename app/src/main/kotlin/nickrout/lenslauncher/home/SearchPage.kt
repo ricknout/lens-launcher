@@ -40,6 +40,7 @@ import nickrout.lenslauncher.settings.components.AppIcon
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SearchField
+import nickrout.lenslauncher.settings.components.SearchFieldBottomPadding
 
 /**
  * Search on home: a field, focused with the keyboard up, over every app (hidden ones too), best matches first (see
@@ -79,7 +80,7 @@ fun SearchPage(
             placeholder = stringResource(R.string.search_apps),
             onSearch = { results.firstOrNull()?.let(::open) },
             modifier = Modifier
-                .padding(horizontal = PageMargin, vertical = GridUnit * 2)
+                .padding(start = PageMargin, end = PageMargin, top = GridUnit * 2, bottom = SearchFieldBottomPadding)
                 .focusRequester(focus),
         )
         if (results.isEmpty()) {

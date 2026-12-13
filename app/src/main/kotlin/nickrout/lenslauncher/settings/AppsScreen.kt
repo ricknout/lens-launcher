@@ -92,6 +92,7 @@ import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.ResultsFromTop
 import nickrout.lenslauncher.settings.components.SearchField
+import nickrout.lenslauncher.settings.components.SearchFieldBottomPadding
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
@@ -225,7 +226,7 @@ fun AppsScreen(
                 stringResource(R.string.search_apps),
                 Modifier
                     .pinnedBelowPadding(listState, key = "search", background = MaterialTheme.colorScheme.background)
-                    .padding(horizontal = PageMargin, vertical = GridUnit),
+                    .padding(start = PageMargin, end = PageMargin, top = GridUnit, bottom = SearchFieldBottomPadding),
             )
         }
         item(key = "controls") {
