@@ -5,16 +5,22 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.luminance
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import nickrout.lenslauncher.apps.BiometricAuthenticator
+import nickrout.lenslauncher.apps.LocalAppGate
+import nickrout.lenslauncher.apps.LockGate
+import nickrout.lenslauncher.apps.UnlockedApps
 import nickrout.lenslauncher.settings.SettingsApp
 import nickrout.lenslauncher.settings.SettingsViewModel
 import nickrout.lenslauncher.settings.pro.ProViewModel
@@ -22,7 +28,12 @@ import nickrout.lenslauncher.theme.LensTheme
 
 /** Settings. Its class name is kept from 3.x so existing app-drawer shortcuts keep working. */
 @AndroidEntryPoint
-class SettingsActivity : ComponentActivity() {
+class SettingsActivity : FragmentActivity() {
+
+    @Inject lateinit var unlockedApps: UnlockedApps
+
+    // FragmentActivity, for the biometric prompt that opening or locking a locked app shows.
+    private val gate by lazy { LockGate(this, BiometricAuthenticator(this), unlockedApps) }
 
     private val viewModel: SettingsViewModel by viewModels()
     private val proViewModel: ProViewModel by viewModels()
@@ -49,13 +60,15 @@ class SettingsActivity : ComponentActivity() {
             LensTheme(s.themeMode) {
                 val lightBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
                 LaunchedEffect(lightBars) { setLightSystemBars(lightBars) }
-                SettingsApp(
-                    settingsViewModel = viewModel,
-                    onSetDefaultHome = ::requestDefaultHome,
-                    onShowApps = ::showApps,
-                    onExit = ::finish,
-                    proViewModel = proViewModel,
-                )
+                CompositionLocalProvider(LocalAppGate provides gate) {
+                    SettingsApp(
+                        settingsViewModel = viewModel,
+                        onSetDefaultHome = ::requestDefaultHome,
+                        onShowApps = ::showApps,
+                        onExit = ::finish,
+                        proViewModel = proViewModel,
+                    )
+                }
             }
         }
     }

@@ -42,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -68,9 +69,11 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.apps.AppMenu
 import nickrout.lenslauncher.apps.AppMenuActions
+import nickrout.lenslauncher.apps.LocalAppGate
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconChange
@@ -124,8 +127,23 @@ fun AppsScreen(
     onCustomize: suspend (AppKey, String?, IconChange) -> Boolean = { _, _, _ -> true },
     onOpen: (AppKey) -> Unit = {},
     previewIcon: suspend (Uri, Int) -> Bitmap? = { _, _ -> null },
+    onLockChange: (AppKey, Boolean) -> Unit = { _, _ -> },
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
+    // Opening an app or its shortcut, and locking it, go through the gate, which asks first for a locked app.
+    val gate = LocalAppGate.current
+    val scope = rememberCoroutineScope()
+    val apps by rememberUpdatedState(state.apps)
+    val open by rememberUpdatedState(onOpen)
+    val lockChange by rememberUpdatedState(onLockChange)
+    fun gated(key: AppKey, action: () -> Unit) {
+        val entry = apps.firstOrNull { it.app.key == key }
+        if (entry == null || !entry.locked) {
+            action()
+        } else {
+            scope.launch { if (gate.mayOpen(key, entry.app.label, locked = true)) action() }
+        }
+    }
     val menuActions =
         remember(
             onAppInfo,
@@ -133,18 +151,27 @@ fun AppsScreen(
             onVisibleChange,
             loadShortcuts,
             onShortcut,
+            onLocked,
             state.proOffered,
             state.proLocked,
         ) {
             AppMenuActions(
                 loadShortcuts = loadShortcuts,
-                onShortcut = onShortcut,
+                onShortcut = { shortcut -> gated(shortcut.app) { onShortcut(shortcut) } },
                 onAppInfo = onAppInfo,
                 onHiddenChange = { key, hidden -> onVisibleChange(key, !hidden) },
                 onUninstall = onUninstall,
                 onCustomize = if (state.proOffered) { key -> customizing = key.id } else null,
-                customizeLocked = state.proLocked,
-                onLocked = { onLocked(ProFeature.CUSTOMIZE_APPS) },
+                onLockChange = if (state.proOffered) {
+                    { key, lock ->
+                        val label = apps.firstOrNull { it.app.key == key }?.app?.label.orEmpty()
+                        scope.launch { if (gate.mayChangeLock(key, label, lock)) lockChange(key, lock) }
+                    }
+                } else {
+                    null
+                },
+                proLocked = state.proLocked,
+                onLocked = onLocked,
             )
         }
     state.apps.firstOrNull { it.app.key.id == customizing }?.let { entry ->
@@ -277,7 +304,7 @@ fun AppsScreen(
                 AppRow(
                     entry = entry,
                     onVisibleChange = { onVisibleChange(entry.app.key, it) },
-                    onOpen = { onOpen(entry.app.key) },
+                    onOpen = { gated(entry.app.key) { open(entry.app.key) } },
                     menuActions = menuActions,
                     handle = handle,
                     dragging = dragging,
@@ -415,13 +442,29 @@ private fun AppRow(
                     Text(stringResource(R.string.work_profile), color = MaterialTheme.colorScheme.secondary)
                 }
             }
+            if (entry.locked) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(GridUnit),
+                ) {
+                    Symbol(R.drawable.ic_lock, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                    Text(stringResource(R.string.app_locked), color = MaterialTheme.colorScheme.secondary)
+                }
+            }
         }
         LensSwitch(visible, Modifier.semantics { contentDescription = visibleLabel }, onCheckedChange = onVisibleChange)
         Box {
             CompositionLocalProvider(LocalContentColor provides colors.secondary) {
                 SymbolButton(R.drawable.ic_more_vert, stringResource(R.string.more_options), { menu = true })
             }
-            AppMenu(entry.app.key, entry.hidden, expanded = menu, onDismiss = { menu = false }, actions = menuActions)
+            AppMenu(
+                entry.app.key,
+                entry.hidden,
+                expanded = menu,
+                onDismiss = { menu = false },
+                actions = menuActions,
+                locked = entry.locked,
+            )
         }
     }
 }

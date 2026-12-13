@@ -4,7 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -116,7 +118,8 @@ class AppCustomizeTest {
             )
         }
         compose.onNodeWithContentDescription("More options").performClick()
-        compose.onNodeWithText("Pro").assertExists()
+        // Customize and Lock each carry a chip.
+        compose.onAllNodesWithText("Pro").assertCountEquals(2)
         compose.onNodeWithText("Customize").performClick()
         assertThat(locked).isEqualTo(ProFeature.CUSTOMIZE_APPS)
     }

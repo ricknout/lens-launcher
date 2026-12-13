@@ -161,6 +161,26 @@ class DefaultAppRepositoryTest {
     }
 
     @Test
+    fun locks_applyOnlyWithPro_butAreKept() = runTest {
+        val repo = repository()
+        repo.labels()
+        val maps = source.apps.first { it.label == "Maps" }.key
+        repo.setLocked(maps, true)
+        val locked = repo.apps.filterNotNull().first { list -> list.any { it.locked } }.filter { it.locked }
+        assertThat(locked.map { it.app.key }).containsExactly(maps)
+
+        pro.state.value = ProState.FREE
+        assertThat(repo.apps.filterNotNull().first { list -> list.none { it.locked } }).hasSize(3)
+
+        pro.state.value = ProState.PRO
+        assertThat(repo.apps.filterNotNull().first { list -> list.any { it.locked } }.single { it.locked }.app.key)
+            .isEqualTo(maps)
+
+        repo.setLocked(maps, false)
+        assertThat(repo.apps.filterNotNull().first { list -> list.none { it.locked } }).hasSize(3)
+    }
+
+    @Test
     fun setHidden_marksEntryHidden() = runTest {
         val repo = repository()
         repo.labels()

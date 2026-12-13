@@ -116,6 +116,10 @@ class HomeViewModel @Inject constructor(
 
     fun uninstall(key: AppKey) = appLauncher.uninstall(key)
 
+    fun setLocked(key: AppKey, locked: Boolean) {
+        viewModelScope.launch { appRepository.setLocked(key, locked) }
+    }
+
     suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean =
         appRepository.customize(key, label, icon)
 

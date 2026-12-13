@@ -87,6 +87,10 @@ class AppsViewModel @Inject constructor(
         viewModelScope.launch { appRepository.setHidden(key, !visible) }
     }
 
+    fun setLocked(key: AppKey, locked: Boolean) {
+        viewModelScope.launch { appRepository.setLocked(key, locked) }
+    }
+
     fun showAll() {
         viewModelScope.launch { appRepository.unhideAll() }
     }

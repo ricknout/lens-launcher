@@ -6,7 +6,6 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.ComponentActivity
 import androidx.activity.addCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,6 +19,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -35,6 +35,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.apps.BiometricAuthenticator
+import nickrout.lenslauncher.apps.LockGate
+import nickrout.lenslauncher.apps.UnlockedApps
+import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppSource
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.widgets.HomeWidget
@@ -70,7 +74,7 @@ private const val WIDGET_SIDE_DP = 16
 /** The home screen. Its class name is kept from 3.x so the default-home choice survives upgrades. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @AndroidEntryPoint
-class HomeActivity : ComponentActivity() {
+class HomeActivity : FragmentActivity() {
 
     private val viewModel: HomeViewModel by viewModels()
 
@@ -81,6 +85,11 @@ class HomeActivity : ComponentActivity() {
     @Inject lateinit var widgetCatalog: WidgetCatalog
 
     @Inject lateinit var appSource: AppSource
+
+    @Inject lateinit var unlockedApps: UnlockedApps
+
+    // FragmentActivity, for the biometric prompt a locked app opens behind.
+    private val gate by lazy { LockGate(this, BiometricAuthenticator(this), unlockedApps) }
     private var resetKey by mutableIntStateOf(0)
 
     /** A widget being added: its new ID, and the ID of a lost widget it replaces, if any. */
@@ -174,11 +183,15 @@ class HomeActivity : ComponentActivity() {
     private val menuActions by lazy {
         HomeMenuActions(
             loadShortcuts = viewModel::shortcuts,
-            onShortcut = viewModel::startShortcut,
+            onShortcut = { shortcut -> gated(shortcut.app) { viewModel.startShortcut(shortcut) } },
             onAppInfo = { viewModel.openAppInfo(it) },
             onHide = viewModel::hide,
             onUninstall = { viewModel.uninstall(it) },
             onCustomize = viewModel::customize,
+            onLockChange = { key, lock ->
+                val label = viewModel.uiState.value.entries[key]?.app?.label.orEmpty()
+                lifecycleScope.launch { if (gate.mayChangeLock(key, label, lock)) viewModel.setLocked(key, lock) }
+            },
             previewIcon = viewModel::previewIcon,
         )
     }
@@ -297,6 +310,16 @@ class HomeActivity : ComponentActivity() {
             top + location[1] + height,
         )
         val options = ActivityOptions.makeClipRevealAnimation(root, left, top, width, height).toBundle()
-        viewModel.launch(item.key, screenBounds, options)
+        gated(item.key) { viewModel.launch(item.key, screenBounds, options) }
+    }
+
+    /** Runs [action], which opens [key], once the gate lets it: at once unless the app is locked. */
+    private fun gated(key: AppKey, action: () -> Unit) {
+        val entry = viewModel.uiState.value.entries[key]
+        if (entry == null || !entry.locked) {
+            action()
+        } else {
+            lifecycleScope.launch { if (gate.mayOpen(key, entry.app.label, locked = true)) action() }
+        }
     }
 }

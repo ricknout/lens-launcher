@@ -131,6 +131,7 @@ fun SettingsApp(
                         onCustomize = appsViewModel::customize,
                         onOpen = appsViewModel::open,
                         previewIcon = appsViewModel::previewIcon,
+                        onLockChange = appsViewModel::setLocked,
                     )
                 }
             }

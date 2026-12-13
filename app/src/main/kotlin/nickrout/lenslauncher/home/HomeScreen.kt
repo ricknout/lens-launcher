@@ -67,6 +67,8 @@ class HomeMenuActions(
     val onHide: (AppKey) -> Unit = {},
     val onUninstall: (AppKey) -> Unit = {},
     val onCustomize: suspend (AppKey, String?, IconChange) -> Boolean = { _, _, _ -> true },
+    /** Locks the app ([Boolean] true) or removes its lock, asking the user first. */
+    val onLockChange: (AppKey, Boolean) -> Unit = { _, _ -> },
     val previewIcon: suspend (Uri, Int) -> Bitmap? = { _, _ -> null },
 )
 
@@ -121,11 +123,14 @@ fun HomeScreen(
     }
     val appInfo = stringResource(R.string.app_info)
     val customize = stringResource(R.string.customize)
+    val lock = stringResource(R.string.lock_app)
+    val removeLock = stringResource(R.string.remove_lock)
     val hide = stringResource(R.string.hide_from_home)
     val uninstall = stringResource(R.string.uninstall)
     // The same menu as on the Apps screen, less Show (hidden apps aren't on the lens).
     val loadMenu: suspend (LensItem) -> List<LensMenuEntry> = { item ->
         val key = item.key
+        val locked = state.entries[key]?.locked == true
         menu.loadShortcuts(key).map { shortcut ->
             LensMenuEntry(shortcut.label, shortcut.icon, R.drawable.ic_open_in_new, shortcut = true) {
                 menu.onShortcut(shortcut)
@@ -133,6 +138,11 @@ fun HomeScreen(
         } + listOf(
             LensMenuEntry(appInfo, symbol = R.drawable.ic_info) { menu.onAppInfo(key) },
             LensMenuEntry(customize, symbol = R.drawable.ic_edit) { customizing = key.id },
+            if (locked) {
+                LensMenuEntry(removeLock, symbol = R.drawable.ic_lock_open_right) { menu.onLockChange(key, false) }
+            } else {
+                LensMenuEntry(lock, symbol = R.drawable.ic_lock) { menu.onLockChange(key, true) }
+            },
             LensMenuEntry(hide, symbol = R.drawable.ic_visibility_off) { menu.onHide(key) },
             LensMenuEntry(uninstall, symbol = R.drawable.ic_delete) { menu.onUninstall(key) },
         )

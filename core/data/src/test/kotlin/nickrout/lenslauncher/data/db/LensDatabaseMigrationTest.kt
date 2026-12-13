@@ -64,6 +64,20 @@ class LensDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun v4ToV5_keepsPrefs_withNoAppLocked() {
+        helper.createDatabase(DB, 4).use { db ->
+            db.execSQL("INSERT INTO app_prefs (id, hidden, open_count, custom_label) VALUES ('a', 0, 2, 'Mine')")
+        }
+        helper.runMigrationsAndValidate(DB, 5, true).use { db ->
+            db.query("SELECT custom_label, locked FROM app_prefs WHERE id = 'a'").use {
+                assertThat(it.moveToFirst()).isTrue()
+                assertThat(it.getString(0)).isEqualTo("Mine")
+                assertThat(it.getInt(1)).isEqualTo(0)
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

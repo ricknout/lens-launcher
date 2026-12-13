@@ -70,6 +70,10 @@ class FakeAppRepository(entries: List<AppEntry>? = null) : AppRepository {
         apps.value = apps.value?.map { if (it.app.key == key) it.copy(hidden = hidden) else it }
     }
 
+    override suspend fun setLocked(key: AppKey, locked: Boolean) {
+        apps.value = apps.value?.map { if (it.app.key == key) it.copy(locked = locked) else it }
+    }
+
     override suspend fun unhideAll() {
         apps.value = apps.value?.map { it.copy(hidden = false) }
     }

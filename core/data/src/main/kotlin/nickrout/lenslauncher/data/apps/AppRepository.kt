@@ -46,6 +46,9 @@ interface AppRepository {
 
     suspend fun unhideAll()
 
+    /** Locks or unlocks [key]: a locked app asks for the user's fingerprint, face or screen lock before it opens. */
+    suspend fun setLocked(key: AppKey, locked: Boolean)
+
     /** Stores [keys] as the custom order, first to last. */
     suspend fun setOrder(keys: List<AppKey>)
 
@@ -102,6 +105,7 @@ class DefaultAppRepository @Inject constructor(
                 customIcon = pref?.customIconAt != null,
                 originalLabel = app.label,
                 originalIcon = app.icon,
+                locked = isPro && pref?.locked == true,
             )
         }
         AppSorter.sort(entries, sortType)
@@ -110,6 +114,8 @@ class DefaultAppRepository @Inject constructor(
     override suspend fun setHidden(key: AppKey, hidden: Boolean) = dao.setHidden(key.id, hidden)
 
     override suspend fun unhideAll() = dao.unhideAll()
+
+    override suspend fun setLocked(key: AppKey, locked: Boolean) = dao.setLocked(key.id, locked)
 
     override suspend fun setOrder(keys: List<AppKey>) = dao.setOrder(keys.map { it.id })
 

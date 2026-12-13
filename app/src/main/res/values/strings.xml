@@ -116,6 +116,14 @@
     <string name="open_app">Open</string>
     <string name="hide_from_home">Hide from home</string>
     <string name="show_on_home">Show on home</string>
+    <string name="lock_app">Lock</string>
+    <string name="remove_lock">Remove lock</string>
+    <string name="app_locked">Locked</string>
+    <string name="lock_app_title">Lock %1$s</string>
+    <string name="lock_app_subtitle">Opening it from Lens Launcher will ask for your fingerprint, face or screen lock</string>
+    <string name="remove_lock_title">Remove lock from %1$s</string>
+    <string name="unlock_app_title">Unlock %1$s</string>
+    <string name="lock_needs_screen_lock">Set a screen lock in Settings to lock apps</string>
     <string name="customize">Customize</string>
     <string name="choose_image">Choose image</string>
     <string name="use_app_icon">Use app\'s icon</string>

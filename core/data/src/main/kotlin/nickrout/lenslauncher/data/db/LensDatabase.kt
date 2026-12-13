@@ -25,6 +25,8 @@ data class AppPrefsEntity(
     @ColumnInfo(name = "custom_label") val customLabel: String? = null,
     /** When the user's own icon for the app was saved (see CustomIcons), or null for its own icon. */
     @ColumnInfo(name = "custom_icon_at") val customIconAt: Long? = null,
+    /** Whether opening the app from Lens asks for the user's fingerprint, face or screen lock first. */
+    @ColumnInfo(defaultValue = "0") val locked: Boolean = false,
 )
 
 @Dao
@@ -61,6 +63,15 @@ interface AppPrefsDao {
     suspend fun setCustomIcon(id: String, at: Long?) {
         ensure(id)
         updateCustomIcon(id, at)
+    }
+
+    @Query("UPDATE app_prefs SET locked = :locked WHERE id = :id")
+    suspend fun updateLocked(id: String, locked: Boolean)
+
+    @Transaction
+    suspend fun setLocked(id: String, locked: Boolean) {
+        ensure(id)
+        updateLocked(id, locked)
     }
 
     @Query("UPDATE app_prefs SET position = :position WHERE id = :id")
@@ -170,12 +181,13 @@ interface WidgetDao {
 
 @Database(
     entities = [AppPrefsEntity::class, WidgetEntity::class],
-    version = 4,
+    version = 5,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class LensDatabase : RoomDatabase() {
