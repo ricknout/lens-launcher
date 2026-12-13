@@ -51,7 +51,8 @@ fun LensBackdrop(modifier: Modifier = Modifier, color: Color = MaterialTheme.col
     } else {
         remember { mutableFloatStateOf(STILL_PHASE) }
     }
-    val style = LauncherSettings().toLensStyle(MaterialTheme.colorScheme)
+    // Magnified as well as spread, unlike the default lens, so it reads as a lens from across the page.
+    val style = LauncherSettings(scaleFactor = SCALE).toLensStyle(MaterialTheme.colorScheme)
     val dotPx = with(LocalDensity.current) { DOT_SIZE.toPx() }
     val engine = remember { LensEngine() }
     Canvas(modifier.fillMaxSize()) {
@@ -90,6 +91,9 @@ private const val ALPHA = 0.07f
 /** A dot at rest, and how many dot widths apart they sit. */
 private val DOT_SIZE = 12.dp
 private const val SPACING = 4f
+
+/** How much the lens magnifies the dots beneath it. */
+private const val SCALE = 3f
 
 /** One loop of the lens's path. */
 private const val PERIOD_MS = 40_000

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -130,6 +131,8 @@ internal fun LensAppMenu(
         color = colors.background,
         contentColor = colors.primary,
         shadowElevation = 3.dp,
+        // Outlined like every app menu, though over the wallpaper it would stand out without.
+        border = BorderStroke(StrokeWidth, colors.secondary),
         modifier = modifier,
     ) {
         Column(Modifier.width(IntrinsicSize.Max).widthIn(min = MinWidth).padding(GridUnit)) {
@@ -239,6 +242,8 @@ internal fun LensAppMenuDropdown(
         offset = offset,
         shape = MenuShape,
         containerColor = colors.background,
+        // Outlined, so it stands apart from a page of the same color, where its shadow barely shows in the dark.
+        border = BorderStroke(StrokeWidth, colors.secondary),
     ) {
         entries.forEachIndexed { index, entry ->
             if (index > 0 && entries[index - 1].shortcut && !entry.shortcut) {

@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.apps
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -70,6 +71,8 @@ fun AppMenu(
         onDismissRequest = onDismiss,
         shape = MenuShape,
         containerColor = colors.background,
+        // Outlined, so it stands apart from a page of the same color, where its shadow barely shows in the dark.
+        border = BorderStroke(StrokeWidth, colors.secondary),
     ) {
         shortcuts.forEach { shortcut ->
             DropdownMenuItem(
