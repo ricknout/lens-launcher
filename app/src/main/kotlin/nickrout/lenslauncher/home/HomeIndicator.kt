@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,12 +18,14 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
@@ -75,16 +79,28 @@ fun HomeIndicator(
 /** An action beside the page tabs, the size of a tab, its symbol on the wallpaper. */
 @Composable
 private fun IndicatorButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    val interactions = remember { MutableInteractionSource() }
     Box(
         Modifier
             .size(width = GridUnit * 8, height = GridUnit * 6)
-            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+            .clickable(interactions, indication = null, onClickLabel = label, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Symbol(icon, contentDescription = null, tint = OnWallpaper)
+        Box(
+            Modifier.pill().indication(interactions, ripple(color = OnWallpaper)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Symbol(icon, contentDescription = null, tint = OnWallpaper)
+        }
     }
 }
+
+/**
+ * The pill inside a tab or button, where its ripple shows: the whole tab or button takes touches, a larger target
+ * than the pill, but the ripple stays within the pill's shape.
+ */
+private fun Modifier.pill(): Modifier = size(width = GridUnit * 7, height = GridUnit * 4).clip(CircleShape)
 
 @Composable
 private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
@@ -92,10 +108,13 @@ private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
         HomePage.entries.forEach { page ->
             val selected = page == current
             val label = stringResource(page.label)
+            val interactions = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .size(width = GridUnit * 8, height = GridUnit * 6)
-                    .selectable(selected, role = Role.Tab, onClick = { onSelect(page) })
+                    .selectable(selected, interactions, indication = null, role = Role.Tab, onClick = {
+                        onSelect(page)
+                    })
                     .semantics { contentDescription = label },
                 contentAlignment = Alignment.Center,
             ) {
@@ -107,15 +126,15 @@ private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
                 )
                 val content = OnWallpaper
                 val fill = OnWallpaperFill
+                val onPill = lerp(content, fill, shown)
                 Box(
                     Modifier
-                        .size(width = GridUnit * 7, height = GridUnit * 4)
-                        .drawBehind {
-                            drawRoundRect(content.copy(alpha = shown), cornerRadius = CornerRadius(size.height / 2))
-                        },
+                        .pill()
+                        .drawBehind { drawRect(content.copy(alpha = shown)) }
+                        .indication(interactions, ripple(color = onPill)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Symbol(page.icon, contentDescription = null, tint = lerp(content, fill, shown))
+                    Symbol(page.icon, contentDescription = null, tint = onPill)
                 }
             }
         }
