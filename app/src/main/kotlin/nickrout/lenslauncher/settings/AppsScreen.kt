@@ -90,11 +90,13 @@ import nickrout.lenslauncher.settings.components.LensSwitch
 import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
+import nickrout.lenslauncher.settings.components.ResultsFromTop
 import nickrout.lenslauncher.settings.components.SearchField
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.settings.components.SymbolButton
+import nickrout.lenslauncher.settings.components.pinnedBelowPadding
 import nickrout.lenslauncher.settings.pro.ProChip
 import nickrout.lenslauncher.settings.pro.ProFeature
 import sh.calvin.reorderable.ReorderableItem
@@ -200,6 +202,7 @@ fun AppsScreen(
         move(from.key, to.key)
         haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
+    ResultsFromTop(listState, state.query)
     SettingsScaffold(
         title = stringResource(R.string.category_apps),
         onBack = onBack,
@@ -214,12 +217,15 @@ fun AppsScreen(
             }
         },
     ) {
-        item(key = "search") {
+        // The search stays at the top as the apps scroll beneath it, as search on home does.
+        stickyHeader(key = "search") {
             SearchField(
                 state.query,
                 onQueryChange,
                 stringResource(R.string.search_apps),
-                Modifier.padding(horizontal = PageMargin),
+                Modifier
+                    .pinnedBelowPadding(listState, key = "search", background = MaterialTheme.colorScheme.background)
+                    .padding(horizontal = PageMargin, vertical = GridUnit),
             )
         }
         item(key = "controls") {

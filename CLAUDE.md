@@ -66,6 +66,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   keeps touches from the content beneath so they drag the sheet, and nothing pads the content for the handle or system
   bars, so scrolling lists aren't clipped short of them: content pads itself by `sheetContentPadding`, a list inside
   its scroll.
+- A search field in a list is pinned: a `stickyHeader` with `Modifier.pinnedBelowPadding` (a lazy list would pin it
+  behind the top bar or handle), and `ResultsFromTop` so a new query shows the best matches under it, as on home.
 - Each page opens with its title as the first list item. `LensTopBar` shows the title in body text once that
   item has scrolled away.
 

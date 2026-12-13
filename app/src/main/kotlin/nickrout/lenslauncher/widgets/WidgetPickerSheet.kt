@@ -8,6 +8,7 @@ import android.os.Build
 import android.view.MotionEvent
 import android.widget.RemoteViews
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -63,7 +65,9 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.LensBottomSheet
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.settings.components.ResultsFromTop
 import nickrout.lenslauncher.settings.components.SearchField
+import nickrout.lenslauncher.settings.components.pinnedBelowPadding
 import nickrout.lenslauncher.settings.components.sheetContentPadding
 
 /** The tallest a widget's preview is shown in the picker. */
@@ -120,21 +124,30 @@ fun WidgetPickerList(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Uni
     val insetPx = with(density) {
         (padding.calculateStartPadding(direction) + padding.calculateEndPadding(direction) + PageMargin * 2).roundToPx()
     }
-    LazyColumn(modifier.onSizeChanged { rowWidth = it.width - insetPx }, contentPadding = padding) {
+    val listState = rememberLazyListState()
+    ResultsFromTop(listState, query)
+    LazyColumn(
+        modifier.onSizeChanged { rowWidth = it.width - insetPx },
+        state = listState,
+        contentPadding = padding,
+    ) {
         item(key = "title") {
             Text(
                 stringResource(R.string.widgets_title),
                 style = MaterialTheme.typography.headlineLarge,
                 color = colors.primary,
-                modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 2),
+                modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit),
             )
         }
-        item(key = "search") {
+        // The search stays at the top as the widgets scroll beneath it, as search on home does.
+        stickyHeader(key = "search") {
             SearchField(
                 query,
                 { query = it },
                 stringResource(R.string.search_widgets),
-                Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit),
+                Modifier
+                    .pinnedBelowPadding(listState, key = "search", background = colors.background)
+                    .padding(start = PageMargin, end = PageMargin, top = GridUnit, bottom = GridUnit),
             )
         }
         if (shown == null) {

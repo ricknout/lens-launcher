@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
@@ -181,6 +183,29 @@ class SettingsScreensTest {
         compose.onNodeWithContentDescription("Cancel").performClick()
         compose.waitForIdle()
         assertThat(query).isEmpty()
+    }
+
+    @Test
+    fun apps_search_staysPinnedBelowTheTopBar_asAppsScroll() {
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, apps = (0 until 30).map { AppEntry(fakeApp(it)) }),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+            )
+        }
+        compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.9f, endY = top + height * 0.1f) }
+        compose.waitForIdle()
+        compose.onNodeWithText("App 0").assertIsNotDisplayed()
+        val field = compose.onNodeWithText("Search apps").assertIsDisplayed().getBoundsInRoot()
+        val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
+        assertThat(field.top).isAtLeast(back.bottom)
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_search_pinned.png")
     }
 
     @Test

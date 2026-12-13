@@ -83,10 +83,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -107,6 +110,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
@@ -752,4 +756,38 @@ fun SearchField(
             }
         },
     )
+}
+
+/**
+ * Keeps a pinned header ([LazyListScope.stickyHeader] with this [key]) just below the list's top content padding.
+ * A lazy list pins its headers to the very top of the list, behind whatever that padding makes room for: a page's
+ * top bar, or a sheet's drag handle. Once the header reaches the top, this moves it down by the padding it went
+ * under, so it rests below the bar or handle as the list scrolls beneath it, like search on home. It stays above the
+ * rows, and fills its own bounds and the padding with [background], so nothing shows half-cut above it.
+ */
+fun Modifier.pinnedBelowPadding(state: LazyListState, key: Any, background: Color): Modifier {
+    // Where the header sits below the padding's lower edge, once lifted: never above it.
+    fun top() = (state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0).coerceAtLeast(0)
+    fun lift() = top() - (state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0)
+    return zIndex(1f)
+        .graphicsLayer { translationY = lift().toFloat() }
+        .drawBehind {
+            val padding = state.layoutInfo.beforeContentPadding.toFloat()
+            drawRect(background)
+            // The padding, wherever it is relative to the header: rows scrolled into it are hidden.
+            drawRect(background, topLeft = Offset(0f, -top() - padding), size = Size(size.width, padding))
+        }
+}
+
+/**
+ * When [query] changes while the list is scrolled past its pinned search header (the item at [index]), scrolls back
+ * so the results start just under it, as search on home does, rather than leaving the best matches hidden above.
+ */
+@Composable
+fun ResultsFromTop(state: LazyListState, query: String, index: Int = 1) {
+    LaunchedEffect(state, query) {
+        val scrolledPast = state.firstVisibleItemIndex > index ||
+            (state.firstVisibleItemIndex == index && state.firstVisibleItemScrollOffset > 0)
+        if (scrolledPast) state.scrollToItem(index)
+    }
 }
