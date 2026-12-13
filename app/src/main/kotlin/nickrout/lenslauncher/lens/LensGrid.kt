@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -116,6 +117,8 @@ fun LensGrid(
     resetKey: Any? = null,
     holdDelayMs: Int? = null,
     loadMenu: suspend (LensItem) -> List<LensMenuEntry> = { emptyList() },
+    /** Whether to draw [style]'s background, or leave it to [lensBackground] behind more than the lens. */
+    drawBackground: Boolean = true,
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
@@ -328,7 +331,7 @@ fun LensGrid(
                     }
                 },
         ) {
-            drawBackground(style)
+            if (drawBackground) drawLensBackground(style)
             val touch = state.touch
             val m = multiplier.value
             val selected = drawEngine.compute(items.size, state.size, insets, iconSizePx, touch, m, style)
@@ -428,7 +431,10 @@ private fun rememberTouchExplorationEnabled(): Boolean {
     return enabled
 }
 
-private fun DrawScope.drawBackground(style: LensStyle) {
+/** The lens's background, [style]'s color or a scrim over the wallpaper, behind whatever this modifies. */
+fun Modifier.lensBackground(style: LensStyle): Modifier = drawBehind { drawLensBackground(style) }
+
+private fun DrawScope.drawLensBackground(style: LensStyle) {
     val background = style.backgroundColor
     if (background != null) {
         drawRect(background)

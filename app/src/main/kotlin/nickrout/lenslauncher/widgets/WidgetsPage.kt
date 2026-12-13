@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.widgets
 
+import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -53,6 +55,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -64,6 +67,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
@@ -637,7 +641,7 @@ private fun EditFrame(onRemove: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // Drawn first, beneath the remove button: a border modifier on this box would draw over its children, and
         // the outline's corner runs right through the button.
-        Box(Modifier.matchParentSize().border(StrokeWidth, OnWallpaper, MenuShape))
+        Box(Modifier.matchParentSize().border(StrokeWidth, OnWallpaper, widgetShape()))
         val remove = stringResource(R.string.widget_remove)
         Box(
             Modifier
@@ -702,7 +706,7 @@ fun WidgetPlaceholder(label: String, onClick: () -> Unit, modifier: Modifier = M
     Column(
         modifier
             .fillMaxSize()
-            .border(StrokeWidth, OnWallpaper, MenuShape)
+            .border(StrokeWidth, OnWallpaper, widgetShape())
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = GridUnit * 2),
         verticalArrangement = Arrangement.Center,
@@ -728,3 +732,21 @@ private val ResizeDotSize = GridUnit * 1.5f
 
 /** Where a touch lands on a handle: 48dp across, around its center. */
 private val HandleTouch = GridUnit * 6
+
+/**
+ * The corners widgets have: on Android 12+ they round to the system's widget radius, so the outline and placeholder
+ * follow it; before that, the menus' corners.
+ */
+@Composable
+private fun widgetShape(): Shape {
+    val resources = LocalResources.current
+    val density = LocalDensity.current
+    return remember(resources, density) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val radius = resources.getDimension(android.R.dimen.system_app_widget_background_radius)
+            RoundedCornerShape(with(density) { radius.toDp() })
+        } else {
+            MenuShape
+        }
+    }
+}

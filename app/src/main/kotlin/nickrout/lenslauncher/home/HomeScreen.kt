@@ -3,7 +3,6 @@ package nickrout.lenslauncher.home
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -24,18 +25,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
+import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconChange
@@ -45,6 +47,7 @@ import nickrout.lenslauncher.lens.LensGrid
 import nickrout.lenslauncher.lens.LensInsets
 import nickrout.lenslauncher.lens.LensItem
 import nickrout.lenslauncher.lens.LensMenuEntry
+import nickrout.lenslauncher.lens.lensBackground
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.settings.components.AppCustomizeSheet
 import nickrout.lenslauncher.widgets.MAX_ROWS
@@ -53,10 +56,6 @@ import nickrout.lenslauncher.widgets.WidgetChoice
 import nickrout.lenslauncher.widgets.WidgetGridSize
 import nickrout.lenslauncher.widgets.WidgetPickerSheet
 import nickrout.lenslauncher.widgets.WidgetsPage
-
-/** Slides [page] into place as [progress] reaches its index, and off to its side otherwise. */
-private fun Modifier.pageOffset(page: HomePage, progress: () -> Float): Modifier =
-    graphicsLayer { translationX = (page.ordinal - progress()) * size.width }
 
 /** What the app menu on the lens can do. */
 class HomeMenuActions(
@@ -92,18 +91,30 @@ fun HomeScreen(
     initialPage: HomePage = HomePage.LENS,
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
-    var page by rememberSaveable { mutableStateOf(initialPage) }
     var editingWidget by remember { mutableStateOf<Int?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     // Without the widgets page (it's off, or Pro was lost), there's only the lens.
-    val current = if (state.widgetsPage) page else HomePage.LENS
-    LaunchedEffect(resetKey) {
-        page = HomePage.LENS
-        editingWidget = null
+    val pageCount = if (state.widgetsPage) HomePage.entries.size else 1
+    val pager = rememberPagerState(initialPage = initialPage.ordinal) { pageCount }
+    val scope = rememberCoroutineScope()
+    fun pageAt(index: Int) = HomePage.entries[index.coerceIn(0, pageCount - 1)]
+    val current = pageAt(pager.targetPage)
+    val settled = pageAt(pager.settledPage)
+    fun show(page: HomePage) {
+        scope.launch { pager.animateScrollToPage(page.ordinal) }
     }
-    LaunchedEffect(current) { editingWidget = null }
-    BackHandler(enabled = current == HomePage.WIDGETS) {
-        if (editingWidget != null) editingWidget = null else page = HomePage.LENS
+    // Home, pressed again (a new resetKey), returns to the lens.
+    var handledReset by remember { mutableStateOf(resetKey) }
+    LaunchedEffect(resetKey) {
+        if (resetKey != handledReset) {
+            handledReset = resetKey
+            editingWidget = null
+            pager.animateScrollToPage(HomePage.LENS.ordinal)
+        }
+    }
+    LaunchedEffect(pager.currentPage) { editingWidget = null }
+    BackHandler(enabled = settled == HomePage.WIDGETS) {
+        if (editingWidget != null) editingWidget = null else show(HomePage.LENS)
     }
     val appInfo = stringResource(R.string.app_info)
     val customize = stringResource(R.string.customize)
@@ -134,51 +145,38 @@ fun HomeScreen(
         right = safe.getRight(density, direction).toFloat(),
         bottom = safe.getBottom(density).toFloat() + indicator,
     )
-    // Pages sit side by side and slide when the indicator changes them; one off screen takes no touches.
-    val progress = animateFloatAsState(
-        current.ordinal.toFloat(),
-        MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "page",
-    )
-    Box(modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().pageOffset(HomePage.LENS) { progress.value }) {
-            LensGrid(
-                items = state.items,
-                style = style,
-                onLaunch = onLaunch,
-                insets = insets,
-                resetKey = resetKey,
-                holdDelayMs = if (state.appMenu) state.settings.holdDelayMs else null,
-                loadMenu = loadMenu,
-                modifier = Modifier.fillMaxSize(),
-            )
+    // The background stays still behind both pages, as a wallpaper does. The indicator changes pages, and from the
+    // widgets page a swipe goes back to the lens; on the lens, swipes are the lens's own.
+    Box(modifier.fillMaxSize().lensBackground(style)) {
+        HorizontalPager(
+            state = pager,
+            modifier = Modifier.fillMaxSize(),
+            beyondViewportPageCount = 1,
+            userScrollEnabled = settled == HomePage.WIDGETS && editingWidget == null,
+            key = { it },
+        ) { index ->
+            when (HomePage.entries[index]) {
+                HomePage.LENS -> LensGrid(
+                    items = state.items,
+                    style = style,
+                    onLaunch = onLaunch,
+                    insets = insets,
+                    resetKey = resetKey,
+                    holdDelayMs = if (state.appMenu) state.settings.holdDelayMs else null,
+                    loadMenu = loadMenu,
+                    drawBackground = false,
+                    modifier = Modifier.fillMaxSize(),
+                )
+
+                HomePage.WIDGETS -> HomeWidgetsPage(state, editingWidget, { editingWidget = it }, widgetActions) {
+                    picking = true
+                }
+            }
         }
         if (state.widgetsPage) {
-            val safePadding = safe.asPaddingValues()
-            WidgetsPage(
-                widgets = state.widgets,
-                editing = editingWidget,
-                onEditingChange = { editingWidget = it },
-                limits = widgetActions.limits,
-                onResize = widgetActions.onResize,
-                onReorder = widgetActions.onReorder,
-                onRemove = { id ->
-                    editingWidget = null
-                    widgetActions.onRemove(id)
-                },
-                onAdd = { picking = true },
-                contentPadding = PaddingValues(
-                    start = safePadding.calculateStartPadding(direction),
-                    top = safePadding.calculateTopPadding(),
-                    end = safePadding.calculateEndPadding(direction),
-                    bottom = safePadding.calculateBottomPadding() + HomeIndicatorHeight,
-                ),
-                modifier = Modifier.pageOffset(HomePage.WIDGETS) { progress.value },
-                content = widgetActions.content,
-            )
             HomeIndicator(
                 current = current,
-                onSelect = { page = it },
+                onSelect = ::show,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom)),
@@ -205,4 +203,37 @@ fun HomeScreen(
             onDismiss = { customizing = null },
         )
     }
+}
+
+/** The widgets page, inside the window's insets and above the indicator. */
+@Composable
+private fun HomeWidgetsPage(
+    state: HomeUiState,
+    editing: Int?,
+    onEditingChange: (Int?) -> Unit,
+    widgetActions: HomeWidgetActions,
+    onAdd: () -> Unit,
+) {
+    val direction = LocalLayoutDirection.current
+    val safePadding = WindowInsets.safeDrawing.asPaddingValues()
+    WidgetsPage(
+        widgets = state.widgets,
+        editing = editing,
+        onEditingChange = onEditingChange,
+        limits = widgetActions.limits,
+        onResize = widgetActions.onResize,
+        onReorder = widgetActions.onReorder,
+        onRemove = { id ->
+            onEditingChange(null)
+            widgetActions.onRemove(id)
+        },
+        onAdd = onAdd,
+        contentPadding = PaddingValues(
+            start = safePadding.calculateStartPadding(direction),
+            top = safePadding.calculateTopPadding(),
+            end = safePadding.calculateEndPadding(direction),
+            bottom = safePadding.calculateBottomPadding() + HomeIndicatorHeight,
+        ),
+        content = widgetActions.content,
+    )
 }
