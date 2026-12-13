@@ -96,8 +96,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - Anything drawn straight on home's background (the widgets page's own controls) uses `OnWallpaper` and
   `OnWallpaperFill`, never plain white: `LocalWallpaperContent` takes them from the settings palette, the dark theme's
   primary and background (near-white) or, over a light background color or a wallpaper Android says suits dark text,
-  the light theme's (near-black). The status bar icons follow it. Home's bottom menu is the exception: it follows
-  Lens Launcher's own theme, its symbols in primary and the current page's in a pill of the settings background.
+  the light theme's (near-black). The status bar icons follow it. In home's bottom menu, only the current page's pill
+  follows Lens Launcher's own theme: the settings background, with its symbol in primary.
 - The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 
