@@ -42,7 +42,8 @@ val HomeIndicatorHeight = GridUnit * 7
 /**
  * Chooses a home page: an icon for each, on the wallpaper, with the current page's in a filled pill. Pages change
  * only from here, so the lens and widgets keep every drag. With [pages] false there's only the lens, and no choice
- * to show. [onSearch] adds a search button after them.
+ * to show. [onSearch] adds a search button after them, and [onSettings] a settings button last, so Settings is a tap
+ * away without finding Lens Launcher on the lens.
  */
 @Composable
 fun HomeIndicator(
@@ -51,6 +52,7 @@ fun HomeIndicator(
     modifier: Modifier = Modifier,
     pages: Boolean = true,
     onSearch: (() -> Unit)? = null,
+    onSettings: (() -> Unit)? = null,
 ) {
     Row(
         modifier.height(HomeIndicatorHeight),
@@ -58,18 +60,22 @@ fun HomeIndicator(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (pages) PageTabs(current, onSelect)
-        if (onSearch != null) {
-            val label = stringResource(R.string.search_apps)
-            Box(
-                Modifier
-                    .size(width = GridUnit * 8, height = GridUnit * 6)
-                    .clickable(onClickLabel = label, role = Role.Button, onClick = onSearch)
-                    .semantics { contentDescription = label },
-                contentAlignment = Alignment.Center,
-            ) {
-                Symbol(R.drawable.ic_search, contentDescription = null, tint = OnWallpaper)
-            }
-        }
+        if (onSearch != null) IndicatorButton(R.drawable.ic_search, stringResource(R.string.search_apps), onSearch)
+        if (onSettings != null) IndicatorButton(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
+    }
+}
+
+/** An action beside the page tabs, the size of a tab, its symbol on the wallpaper. */
+@Composable
+private fun IndicatorButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(width = GridUnit * 8, height = GridUnit * 6)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        Symbol(icon, contentDescription = null, tint = OnWallpaper)
     }
 }
 

@@ -103,6 +103,7 @@ fun HomeScreen(
     /** Opens an app found by search. @return whether it opened (a locked app may not) */
     onSearchOpen: suspend (LensItem) -> Boolean = { true },
     onNotifications: () -> Unit = {},
+    onSettings: () -> Unit = {},
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
     var editingWidget by remember { mutableStateOf<Int?>(null) }
@@ -203,6 +204,7 @@ fun HomeScreen(
                 onSelect = ::show,
                 pages = state.widgetsPage,
                 onSearch = if (state.searchButton) ({ onSearchChange("") }) else null,
+                onSettings = onSettings,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom)),
@@ -210,7 +212,7 @@ fun HomeScreen(
         }
         AnimatedVisibility(visible = search != null, enter = fadeIn(), exit = fadeOut()) {
             SearchPage(
-                items = state.items,
+                items = state.searchItems,
                 // What it opened with: it's kept as search closes, as the search value becomes null.
                 initialQuery = remember { search.orEmpty() },
                 onOpen = onSearchOpen,

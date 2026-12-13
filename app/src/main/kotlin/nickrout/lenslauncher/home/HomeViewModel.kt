@@ -45,6 +45,8 @@ data class HomeUiState(
     /** Home has a widgets page beside the lens, and an indicator to choose it: it's on, and Pro is owned. */
     val widgetsPage: Boolean = false,
     val widgets: List<HomeWidget> = emptyList(),
+    /** What search looks through: every app, hidden ones too, in the lens's order. */
+    val searchItems: List<LensItem> = items,
     /** A search button beside the page indicator: it's on, and Pro is owned. */
     val searchButton: Boolean = false,
     /** Swiping up with two fingers on the lens opens search: it's on, and Pro is owned. */
@@ -94,6 +96,7 @@ class HomeViewModel @Inject constructor(
             items = apps.orEmpty()
                 .filterNot { it.hidden }
                 .map { LensItem(it.app.key, it.app.label, it.app.icon, it.isNew(now)) },
+            searchItems = apps.orEmpty().map { LensItem(it.app.key, it.app.label, it.app.icon, it.isNew(now)) },
             settings = settings,
             entries = apps.orEmpty().associateBy { it.app.key },
             appMenu = settings.lensAppMenu && proState.isPro,

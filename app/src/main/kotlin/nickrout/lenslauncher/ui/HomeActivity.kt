@@ -133,6 +133,7 @@ class HomeActivity : FragmentActivity() {
                     onSearchChange = { search = it },
                     onSearchOpen = { item -> openFromSearch(item.key) },
                     onNotifications = { NotificationShade.open(this) },
+                    onSettings = ::openSettings,
                 )
             }
         }
@@ -321,6 +322,21 @@ class HomeActivity : FragmentActivity() {
         )
         val options = ActivityOptions.makeClipRevealAnimation(root, left, top, width, height).toBundle()
         gated(item.key) { viewModel.launch(item.key, screenBounds, options) }
+    }
+
+    /**
+     * Opens Settings from the indicator as the lens would: as Lens Launcher's own app entry, in its own task, through
+     * the gate in case Lens Launcher itself is locked, and counted as opening it.
+     */
+    private fun openSettings() {
+        val key = viewModel.uiState.value.entries.keys.firstOrNull {
+            it.packageName == packageName && it.className == SettingsActivity::class.java.name
+        }
+        if (key != null) {
+            gated(key) { viewModel.launch(key, null, null) }
+        } else {
+            startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     /** Opens [key] from search, once the gate lets it. @return whether it opened */

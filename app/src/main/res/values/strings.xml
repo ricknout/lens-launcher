@@ -106,6 +106,7 @@
 
     <!-- Apps -->
     <string name="search_apps">Search apps</string>
+    <string name="settings">Settings</string>
     <string name="no_apps_found">No apps found</string>
     <string name="search_widgets">Search widgets</string>
     <string name="no_widgets_found">No widgets found</string>

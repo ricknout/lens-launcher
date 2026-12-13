@@ -42,7 +42,7 @@ import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SearchField
 
 /**
- * Search on home: a field, focused with the keyboard up, over the apps on the lens, best matches first (see
+ * Search on home: a field, focused with the keyboard up, over every app (hidden ones too), best matches first (see
  * [AppSearch.rank]). Tapping an app opens it, and the keyboard's search action opens the first. [onOpen] says whether
  * it opened (a locked app may not), and search closes once one does. Back closes it.
  *

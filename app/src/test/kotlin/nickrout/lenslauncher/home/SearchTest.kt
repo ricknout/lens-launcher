@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -40,6 +41,10 @@ class SearchTest {
     private val items = (0 until 30).map { i -> fakeApp(i).let { LensItem(it.key, it.label, it.icon) } }
     private val opened = mutableListOf<String>()
     private var searchShown: String? = null
+    private var settingsOpened = 0
+
+    /** App 29 is hidden: it's not on the lens, but search finds it. */
+    private val visible = items.dropLast(1)
 
     /** Home with search on, holding whether it's open as the activity does. */
     private fun home(
@@ -56,7 +61,8 @@ class SearchTest {
                     HomeScreen(
                         state = HomeUiState(
                             loading = false,
-                            items = items,
+                            items = visible,
+                            searchItems = items,
                             widgetsPage = widgetsPage,
                             searchButton = searchButton,
                         ),
@@ -64,6 +70,7 @@ class SearchTest {
                         search = search,
                         onSearchChange = { search = it },
                         onSearchOpen = { item -> opens.also { opened += item.label } },
+                        onSettings = { settingsOpened++ },
                     )
                 }
             }
@@ -89,9 +96,26 @@ class SearchTest {
     }
 
     @Test
+    fun search_findsHiddenApps() {
+        home(open = "App 29")
+        // The field holds the query too; the result is the last match.
+        compose.onAllNodesWithText("App 29").onLast().performClick()
+        compose.waitForIdle()
+        assertThat(opened).containsExactly("App 29")
+    }
+
+    @Test
+    fun settingsButton_comesWithTheIndicator_andOpensSettings() {
+        home(searchButton = false, widgetsPage = true)
+        compose.onNodeWithContentDescription("Settings").performClick()
+        assertThat(settingsOpened).isEqualTo(1)
+    }
+
+    @Test
     fun withoutSearchOrPages_thereIsNoIndicator() {
         home(searchButton = false, widgetsPage = false)
         compose.onNodeWithContentDescription("Search apps").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Settings").assertDoesNotExist()
     }
 
     @Test
