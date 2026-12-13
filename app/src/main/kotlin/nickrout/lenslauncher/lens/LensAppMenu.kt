@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -27,10 +28,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -87,6 +91,10 @@ internal fun AnimatedLensAppMenu(
         shown.anchor = anchor
         shown.hovered = hovered
     }
+    // Read here rather than inside the content below, since the holder isn't snapshot state: the content then
+    // takes them as values, and recomposes whenever they change.
+    val shownEntries = shown.entries
+    val shownHovered = shown.hovered
     // The same motion as Material's DropdownMenu.
     val motion = MaterialTheme.motionScheme
     val transition = rememberTransition(expanded, label = "LensAppMenu")
@@ -97,7 +105,7 @@ internal fun AnimatedLensAppMenu(
         scaleY = scale
         this.alpha = alpha
     }) {
-        LensAppMenu(shown.entries, shown.hovered, onItemPositioned)
+        LensAppMenu(shownEntries, shownHovered, onItemPositioned)
     }
 }
 
@@ -130,16 +138,24 @@ internal fun LensAppMenu(
                         modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit),
                     )
                 }
-                val selected = index == hovered
-                // Hovered is shown as selected is in settings: a solid primary pill with the background on top.
-                val content = if (selected) colors.background else colors.primary
+                // Hovered is shown as selected is in settings: a solid primary pill with the background on top. It
+                // fades from the item the finger left to the one it's on, as the home page pills do.
+                val shown by animateFloatAsState(
+                    if (index == hovered) 1f else 0f,
+                    MaterialTheme.motionScheme.defaultEffectsSpec(),
+                    label = "hovered",
+                )
+                val content = lerp(colors.primary, colors.background, shown)
+                val pill = colors.primary
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(GridUnit * 1.5f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(GridUnit * 6)
-                        .then(if (selected) Modifier.background(colors.primary, CircleShape) else Modifier)
+                        .drawBehind {
+                            drawRoundRect(pill.copy(alpha = shown), cornerRadius = CornerRadius(size.height / 2))
+                        }
                         .padding(horizontal = GridUnit * 2)
                         .onGloballyPositioned { onItemPositioned(index, it) },
                 ) {

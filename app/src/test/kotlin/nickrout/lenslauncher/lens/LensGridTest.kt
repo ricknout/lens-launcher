@@ -244,6 +244,17 @@ class LensGridTest {
     }
 
     @Test
+    fun screenshot_lensMenu_hoveredItem() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_500)
+        // The clock runs freely again, so the move lands and the pill fades fully in.
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("lens").performTouchInput { moveTo(centerOf("App info")) }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/screenshots/lens_menu_hovered.png")
+    }
+
+    @Test
     fun screenshot_lensMenu() {
         setContent(holdDelayMs = 500)
         holdOn(22, restMs = 1_500)
