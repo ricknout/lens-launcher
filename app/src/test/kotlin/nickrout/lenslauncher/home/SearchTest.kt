@@ -65,7 +65,7 @@ class SearchTest {
         settingsButton: Boolean = false,
         widgetsPage: Boolean = false,
         swipes: Boolean = false,
-        onBackground: WallpaperContent = WallpaperContent.Light,
+        onBackground: WallpaperContent? = null,
         background: Color = Color(0xFF263238),
         open: String? = null,
         opens: Boolean = true,
@@ -77,7 +77,9 @@ class SearchTest {
             var search by remember { mutableStateOf(open) }
             searchShown = search
             LensTheme(theme, dynamicColor = false) {
-                CompositionLocalProvider(LocalWallpaperContent provides onBackground) {
+                // As the activity does: the theme's light or dark, whichever reads on the background.
+                val content = onBackground ?: rememberWallpaperContent(background)
+                CompositionLocalProvider(LocalWallpaperContent provides content) {
                     Box(Modifier.fillMaxSize().background(background)) {
                         HomeScreen(
                             state = HomeUiState(
@@ -360,7 +362,6 @@ class SearchTest {
             searchButton = true,
             widgetsPage = true,
             settingsButton = true,
-            onBackground = WallpaperContent.Dark,
             background = Color(0xFFF3F1EC),
         )
         compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_light_background.png")

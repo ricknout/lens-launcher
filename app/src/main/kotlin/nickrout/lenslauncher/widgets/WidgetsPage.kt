@@ -98,7 +98,6 @@ import nickrout.lenslauncher.settings.components.StretchWhenContentFits
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.theme.BodyStyle
-import nickrout.lenslauncher.theme.LensPalette
 
 /**
  * Colors for content drawn straight on home's background, the wallpaper or a solid color: [content] on it, [fill]
@@ -111,11 +110,11 @@ data class WallpaperContent(val content: Color, val fill: Color, val shadow: Sha
         /** The lens labels' soft shadow, so light text still reads where the wallpaper is pale. */
         private val TextShadow = Shadow(color = Color(0x80000000), offset = Offset(1f, 1f), blurRadius = 2f)
 
-        /** Light content: the dark theme's [palette], its near-white primary on its near-black background. */
-        fun light(palette: LensPalette) = WallpaperContent(palette.primary, palette.background, TextShadow, false)
+        /** Light content, for a dark wallpaper or color: [light] drawn on it, and [dark] on a fill of it. */
+        fun light(light: Color, dark: Color) = WallpaperContent(light, dark, TextShadow, darkContent = false)
 
-        /** Dark content, for a light wallpaper or color: the light theme's [palette]. */
-        fun dark(palette: LensPalette) = WallpaperContent(palette.primary, palette.background, null, true)
+        /** Dark content, for a light wallpaper or color: [dark] drawn on it, and [light] on a fill of it. */
+        fun dark(light: Color, dark: Color) = WallpaperContent(dark, light, null, darkContent = true)
 
         /** Plain white content, as home has by default. */
         val Light = WallpaperContent(Color.White, Color(0xFF1F1F1F), TextShadow, darkContent = false)

@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -16,11 +17,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
-import nickrout.lenslauncher.theme.lensPalette
 import nickrout.lenslauncher.widgets.WallpaperContent
 
 /**
- * The [WallpaperContent] that reads on home's [background]: dark on a light color, light on a dark one. With no
+ * The [WallpaperContent] that reads on home's [background], in the current theme's background and primary: the dark
+ * of the two on a light color, the light one on a dark color. With no
  * color (null), home shows the wallpaper, and this follows Android's hint that it suits dark text, as Pixel Launcher
  * does, changing with the wallpaper.
  */
@@ -40,14 +41,13 @@ fun rememberWallpaperContent(background: Color?): WallpaperContent {
         onDispose { manager.removeOnColorsChangedListener(listener) }
     }
     val light = if (background != null) background.luminance() > LIGHT_LUMINANCE else wallpaperIsLight
-    // The settings palette in the theme that reads on it: near-black from the light theme, near-white from the dark.
-    return if (light) {
-        WallpaperContent.dark(
-            lensPalette(dark = false),
-        )
-    } else {
-        WallpaperContent.light(lensPalette(dark = true))
-    }
+    // The current theme's own two colors, its background and primary: in the light theme the background is the light
+    // one, and in the dark theme the primary is.
+    val colors = MaterialTheme.colorScheme
+    val themeDark = colors.background.luminance() < LIGHT_LUMINANCE
+    val lightColor = if (themeDark) colors.primary else colors.background
+    val darkColor = if (themeDark) colors.background else colors.primary
+    return if (light) WallpaperContent.dark(lightColor, darkColor) else WallpaperContent.light(lightColor, darkColor)
 }
 
 private fun wallpaperIsLight(context: Context): Boolean {

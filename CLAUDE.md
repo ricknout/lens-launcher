@@ -95,9 +95,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   where Android blocks it. `adb shell input` can't send two fingers: on an emulator that allows root, write
   multi-touch events with `sendevent`, including a pressure value, or a finger doesn't count as down.
 - Anything drawn straight on home's background (the widgets page's own controls) uses `OnWallpaper` and
-  `OnWallpaperFill`, never plain white: `LocalWallpaperContent` takes them from the settings palette, the dark theme's
-  primary and background (near-white) or, over a light background color or a wallpaper Android says suits dark text,
-  the light theme's (near-black). The status bar icons follow it. In home's bottom menu, the current page's pill follows
+  `OnWallpaperFill`, never plain white: `LocalWallpaperContent` takes them from the current theme's background and
+  primary: the light one of the two, or, over a light background color or a wallpaper Android says suits dark text,
+  the dark one, with the other on fills (primary is the light one in the dark theme, background in the light). The status bar icons follow it. In home's bottom menu, the current page's pill follows
   Lens Launcher's own theme (the settings background, with its symbol in primary) where the background is as light
   or dark as the theme. Elsewhere, and on a background color set to match the theme, it's filled with `OnWallpaper`,
   its symbol in `OnWallpaperFill`, so it matches the other symbols.
