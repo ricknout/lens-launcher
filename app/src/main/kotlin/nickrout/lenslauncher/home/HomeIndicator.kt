@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,9 +36,9 @@ import androidx.compose.ui.semantics.semantics
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.Symbol
-import nickrout.lenslauncher.theme.LensPalette
-import nickrout.lenslauncher.theme.inverseLensPalette
+import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.OnWallpaper
+import nickrout.lenslauncher.widgets.OnWallpaperFill
 
 /** Home's pages, in order. */
 enum class HomePage(@StringRes val label: Int, @DrawableRes val icon: Int) {
@@ -50,13 +51,13 @@ enum class HomePage(@StringRes val label: Int, @DrawableRes val icon: Int) {
 val HomeIndicatorHeight = GridUnit * 7
 
 /**
- * Chooses a home page. The current page's symbol sits in a pill of the settings page's background, in primary, so it
- * matches Lens Launcher's light or dark theme ([invertPill] takes the opposite theme's, for a background of the
- * theme's own color); the pill fades between pages. The other symbols sit on the wallpaper,
- * in the settings palette's light or dark, whichever reads on it. Pages change only from here, so the lens and
- * widgets keep every drag. With [pages] false there's only the lens, and no choice to show. [onSearch] adds a search
- * button after them, and [onSettings] a settings button last, so Settings is a tap away without finding Lens Launcher
- * on the lens.
+ * Chooses a home page. The other pages' symbols, and the buttons, sit on the wallpaper in the settings palette's
+ * light or dark, whichever reads on it. Where the wallpaper or background color is as light or dark as Lens
+ * Launcher's theme, the current page's symbol sits in a pill of the settings page's background, in primary; elsewhere,
+ * and on a background of the theme's own color ([invertPill]), the pill takes the other symbols' color. The pill
+ * fades between pages. Pages change only from here, so the lens and widgets keep every drag. With [pages] false
+ * there's only the lens, and no choice to show. [onSearch] adds a search button after them, and [onSettings] a
+ * settings button last, so Settings is a tap away without finding Lens Launcher on the lens.
  */
 @Composable
 fun HomeIndicator(
@@ -109,16 +110,14 @@ private fun Modifier.pill(): Modifier = size(width = GridUnit * 7, height = Grid
 @Composable
 private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit, invertPill: Boolean) {
     val colors = MaterialTheme.colorScheme
-    // On a background of the theme's own color, a pill of it would vanish, so it takes the opposite theme's.
-    val pill = if (invertPill) {
-        inverseLensPalette()
-    } else {
-        LensPalette(
-            colors.background,
-            colors.primary,
-            colors.secondary,
-        )
-    }
+    // The pill is a piece of the settings page where the background is as light or dark as the theme. Elsewhere, and
+    // on a background of the theme's own color, where such a pill would vanish, it's filled as the other symbols are
+    // drawn, in the light or dark that reads on the background, so they match, with the color beneath it on top.
+    val themeDark = colors.background.luminance() < HALF_LUMINANCE
+    val backgroundDark = !LocalWallpaperContent.current.darkContent
+    val settingsPill = !invertPill && themeDark == backgroundDark
+    val pillFill = if (settingsPill) colors.background else OnWallpaper
+    val pillSymbol = if (settingsPill) colors.primary else OnWallpaperFill
     Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(GridUnit)) {
         HomePage.entries.forEach { page ->
             val selected = page == current
@@ -142,11 +141,11 @@ private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit, invertPill
                 val colors = MaterialTheme.colorScheme
                 // The current page's pill is a piece of the settings page: its background, its primary on top.
                 // Off the pill, the symbol is in the settings palette's light or dark, whichever reads on the wallpaper.
-                val onPill = lerp(OnWallpaper, pill.primary, shown)
+                val onPill = lerp(OnWallpaper, pillSymbol, shown)
                 Box(
                     Modifier
                         .pill()
-                        .drawBehind { drawRect(pill.background.copy(alpha = shown)) }
+                        .drawBehind { drawRect(pillFill.copy(alpha = shown)) }
                         .indication(interactions, ripple(color = onPill)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -156,3 +155,6 @@ private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit, invertPill
         }
     }
 }
+
+/** Below this luminance, a theme's background is dark. */
+private const val HALF_LUMINANCE = 0.5f

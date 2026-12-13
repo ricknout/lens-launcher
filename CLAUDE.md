@@ -52,8 +52,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`),
   except menus, which use `MenuShape` (24dp corners).
   A component is filled or stroked, never both. Menus are the exception: they're filled with the background, which
-  is the page's own color, so a 2dp secondary outline sets them apart. Build dropdown menus with
-  `LensDropdownMenu`, which draws both.
+  is the page's own color, so a 2dp secondary outline sets them apart. Build
+  dropdown menus with `LensDropdownMenu`, which draws both. Color swatches are the other exception: they always show
+  their own color, outlined too when it's close to the background.
 - **App icons** (the home grid, the Apps list, About's Lens Launcher icon) keep Pixel Launcher's soft shadow,
   from `IconRenderer.renderShaped(..., shadow = true)`. It is the only shadow in settings. Icon pack icons that
   aren't adaptive keep the pack's own shape, and `renderPackIcon` casts the shadow from their outline.
@@ -96,9 +97,10 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - Anything drawn straight on home's background (the widgets page's own controls) uses `OnWallpaper` and
   `OnWallpaperFill`, never plain white: `LocalWallpaperContent` takes them from the settings palette, the dark theme's
   primary and background (near-white) or, over a light background color or a wallpaper Android says suits dark text,
-  the light theme's (near-black). The status bar icons follow it. In home's bottom menu, only the current page's pill
-  follows Lens Launcher's own theme: the settings background, with its symbol in primary. On a background color set to
-  match the theme it takes the opposite theme's, or it would vanish.
+  the light theme's (near-black). The status bar icons follow it. In home's bottom menu, the current page's pill follows
+  Lens Launcher's own theme (the settings background, with its symbol in primary) where the background is as light
+  or dark as the theme. Elsewhere, and on a background color set to match the theme, it's filled with `OnWallpaper`,
+  its symbol in `OnWallpaperFill`, so it matches the other symbols.
 - The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 

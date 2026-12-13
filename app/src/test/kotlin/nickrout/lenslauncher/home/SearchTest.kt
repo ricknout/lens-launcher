@@ -71,11 +71,12 @@ class SearchTest {
         opens: Boolean = true,
         appMenu: Boolean = false,
         settings: LauncherSettings = LauncherSettings(),
+        theme: ThemeMode = ThemeMode.DARK,
     ) {
         compose.setContent {
             var search by remember { mutableStateOf(open) }
             searchShown = search
-            LensTheme(ThemeMode.DARK, dynamicColor = false) {
+            LensTheme(theme, dynamicColor = false) {
                 CompositionLocalProvider(LocalWallpaperContent provides onBackground) {
                     Box(Modifier.fillMaxSize().background(background)) {
                         HomeScreen(
@@ -375,6 +376,13 @@ class SearchTest {
             settings = LauncherSettings(background = BackgroundMode.COLOR),
         )
         compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_theme_background.png")
+    }
+
+    /** The light theme on a dark wallpaper: the pill takes the light of the symbols beside it. */
+    @Test
+    fun screenshot_indicatorInTheLightThemeOnADarkBackground_matchesTheSymbols() {
+        home(searchButton = true, widgetsPage = true, settingsButton = true, theme = ThemeMode.LIGHT)
+        compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_light_theme_dark_background.png")
     }
 
     @Test
