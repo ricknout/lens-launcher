@@ -84,6 +84,7 @@ import nickrout.lenslauncher.settings.components.LensSwitch
 import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
+import nickrout.lenslauncher.settings.components.SearchField
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
@@ -181,7 +182,12 @@ fun AppsScreen(
         },
     ) {
         item(key = "search") {
-            SearchField(state.query, onQueryChange, Modifier.padding(horizontal = PageMargin))
+            SearchField(
+                state.query,
+                onQueryChange,
+                stringResource(R.string.search_apps),
+                Modifier.padding(horizontal = PageMargin),
+            )
         }
         item(key = "controls") {
             // When a long sort label leaves too little room, the hidden count moves to a line of its own rather than
@@ -280,51 +286,6 @@ fun AppsScreen(
 
 /** Puts a trailing button's text or icon on the page margin: 12dp plus the button's own 12dp padding. */
 private val TrailingButtonInset = PageMargin - 12.dp
-
-/** A search field drawn as a 2dp secondary pill outline, with no fill. */
-@Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.bodyLarge.copy(color = colors.primary)
-    // The field owns its text and reports each change; nothing else sets the query, so none flows back down.
-    val field = rememberTextFieldState(query)
-    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
-    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { currentOnQueryChange(it) } }
-    BasicTextField(
-        state = field,
-        lineLimits = TextFieldLineLimits.SingleLine,
-        textStyle = style,
-        cursorBrush = SolidColor(colors.primary),
-        modifier = modifier.fillMaxWidth(),
-        decorator = { innerField ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
-                modifier = Modifier
-                    .height(GridUnit * 7)
-                    .border(StrokeWidth, colors.secondary, CircleShape)
-                    .padding(start = GridUnit * 2, end = GridUnit),
-            ) {
-                Symbol(R.drawable.ic_search, contentDescription = null, tint = colors.secondary)
-                Box(Modifier.weight(1f)) {
-                    if (field.text.isEmpty()) {
-                        Text(
-                            stringResource(R.string.search_apps),
-                            style = style,
-                            color = colors.secondary,
-                        )
-                    }
-                    innerField()
-                }
-                if (field.text.isNotEmpty()) {
-                    CompositionLocalProvider(LocalContentColor provides colors.secondary) {
-                        SymbolButton(R.drawable.ic_close, stringResource(R.string.cancel), { field.clearText() })
-                    }
-                }
-            }
-        },
-    )
-}
 
 /** The sort order as an outlined pill chip, opening a menu of orders. */
 @Composable

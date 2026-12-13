@@ -39,6 +39,10 @@ import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -70,14 +74,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -675,3 +682,44 @@ private fun SelectableSwatch(color: Color, selected: Boolean, description: Strin
 }
 
 private fun colorName(color: Color): String = "#%06X".format(color.toArgb() and 0xFFFFFF)
+
+/** A search field drawn as a 2dp secondary pill outline, with no fill, showing [placeholder] while empty. */
+@Composable
+fun SearchField(query: String, onQueryChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyLarge.copy(color = colors.primary)
+    // The field owns its text and reports each change; nothing else sets the query, so none flows back down.
+    val field = rememberTextFieldState(query)
+    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { currentOnQueryChange(it) } }
+    BasicTextField(
+        state = field,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        textStyle = style,
+        cursorBrush = SolidColor(colors.primary),
+        modifier = modifier.fillMaxWidth(),
+        decorator = { innerField ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+                modifier = Modifier
+                    .height(GridUnit * 7)
+                    .border(StrokeWidth, colors.secondary, CircleShape)
+                    .padding(start = GridUnit * 2, end = GridUnit),
+            ) {
+                Symbol(R.drawable.ic_search, contentDescription = null, tint = colors.secondary)
+                Box(Modifier.weight(1f)) {
+                    if (field.text.isEmpty()) {
+                        Text(placeholder, style = style, color = colors.secondary)
+                    }
+                    innerField()
+                }
+                if (field.text.isNotEmpty()) {
+                    CompositionLocalProvider(LocalContentColor provides colors.secondary) {
+                        SymbolButton(R.drawable.ic_close, stringResource(R.string.cancel), { field.clearText() })
+                    }
+                }
+            }
+        },
+    )
+}

@@ -4,15 +4,18 @@ import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.os.Build
 import android.view.MotionEvent
 import android.widget.RemoteViews
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,8 +30,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -36,7 +44,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
@@ -45,16 +55,16 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.LensBottomSheet
 import nickrout.lenslauncher.settings.components.MaxContentWidth
 import nickrout.lenslauncher.settings.components.PageMargin
+import nickrout.lenslauncher.settings.components.SearchField
 import nickrout.lenslauncher.settings.components.sheetContentPadding
-
-/** The widest a picture of a widget is loaded for the picker: the sheet's content at its widest. */
-val WidgetPreviewMaxWidth = MaxContentWidth - PageMargin * 2
 
 /** The tallest a widget's preview is shown in the picker. */
 val WidgetPreviewMaxHeight = GridUnit * 30
@@ -63,8 +73,9 @@ val WidgetPreviewMaxHeight = GridUnit * 30
 val WidgetIconSize = GridUnit * 6
 
 /**
- * Chooses a widget to add, from a bottom sheet in the settings style: the title, then each app's name over its
- * widgets, each with its preview over its name and, on Android 12+, description. [choices] is null while they load.
+ * Chooses a widget to add, from a bottom sheet in the settings style: the title and a search field, then each app's
+ * name over its widgets, each with its preview over its name and, on Android 12+, description. [choices] is null
+ * while they load.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -73,12 +84,17 @@ fun WidgetPickerSheet(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Un
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        WidgetPickerList(choices, onPick = { choice ->
-            scope.launch { sheetState.hide() }.invokeOnCompletion {
-                onDismiss()
-                onPick(choice)
-            }
-        })
+        // Full height even when a search leaves few widgets, so the sheet doesn't jump as the query changes.
+        WidgetPickerList(
+            choices,
+            onPick = { choice ->
+                scope.launch { sheetState.hide() }.invokeOnCompletion {
+                    onDismiss()
+                    onPick(choice)
+                }
+            },
+            modifier = Modifier.fillMaxHeight(),
+        )
     }
 }
 
@@ -87,7 +103,24 @@ fun WidgetPickerSheet(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Un
 @Composable
 fun WidgetPickerList(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    LazyColumn(modifier, contentPadding = sheetContentPadding(bottom = GridUnit * 2)) {
+    var query by rememberSaveable { mutableStateOf("") }
+    // A widget matches by its name, its app's or its description, as the Apps screen's search matches names.
+    val shown = remember(choices, query) {
+        val text = query.trim()
+        choices?.withIndex()?.filter { (_, choice) ->
+            text.isEmpty() || listOfNotNull(choice.label, choice.appLabel, choice.description)
+                .any { it.contains(text, ignoreCase = true) }
+        }
+    }
+    // The rows' width inside the margins, found once for the list rather than by each row as it appears.
+    var rowWidth by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val padding = sheetContentPadding(bottom = GridUnit * 2)
+    val insetPx = with(density) {
+        (padding.calculateStartPadding(direction) + padding.calculateEndPadding(direction) + PageMargin * 2).roundToPx()
+    }
+    LazyColumn(modifier.onSizeChanged { rowWidth = it.width - insetPx }, contentPadding = padding) {
         item(key = "title") {
             Text(
                 stringResource(R.string.widgets_title),
@@ -96,7 +129,15 @@ fun WidgetPickerList(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Uni
                 modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 2),
             )
         }
-        if (choices == null) {
+        item(key = "search") {
+            SearchField(
+                query,
+                { query = it },
+                stringResource(R.string.search_widgets),
+                Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit),
+            )
+        }
+        if (shown == null) {
             item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(GridUnit * 4), contentAlignment = Alignment.Center) {
                     LoadingIndicator()
@@ -104,8 +145,17 @@ fun WidgetPickerList(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Uni
             }
             return@LazyColumn
         }
-        // The same widget can appear once per profile, so each is keyed by its place in the list.
-        choices.withIndex().groupBy { it.value.appLabel }.forEach { (app, widgets) ->
+        if (shown.isEmpty()) {
+            item(key = "none") {
+                Text(
+                    stringResource(R.string.no_widgets_found),
+                    color = colors.secondary,
+                    modifier = Modifier.padding(horizontal = PageMargin, vertical = GridUnit * 3),
+                )
+            }
+        }
+        // The same widget can appear once per profile, so each is keyed by its place in the full list.
+        shown.groupBy { it.value.appLabel }.forEach { (app, widgets) ->
             item(key = "app-$app") {
                 Text(
                     app,
@@ -119,14 +169,14 @@ fun WidgetPickerList(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Uni
                 )
             }
             items(widgets, key = { "widget-${it.index}" }) { (_, choice) ->
-                WidgetChoiceRow(choice, onClick = { onPick(choice) })
+                WidgetChoiceRow(choice, rowWidth, onClick = { onPick(choice) })
             }
         }
     }
 }
 
 @Composable
-private fun WidgetChoiceRow(choice: WidgetChoice, onClick: () -> Unit) {
+private fun WidgetChoiceRow(choice: WidgetChoice, widthPx: Int, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier
@@ -135,7 +185,7 @@ private fun WidgetChoiceRow(choice: WidgetChoice, onClick: () -> Unit) {
             .padding(horizontal = PageMargin, vertical = GridUnit * 2),
         verticalArrangement = Arrangement.spacedBy(GridUnit),
     ) {
-        WidgetChoicePreview(choice)
+        WidgetChoicePreview(choice, widthPx)
         Column {
             Text(choice.label, color = colors.primary)
             choice.description?.takeIf { it.isNotBlank() }?.let { Text(it, color = colors.secondary) }
@@ -148,7 +198,7 @@ private fun WidgetChoiceRow(choice: WidgetChoice, onClick: () -> Unit) {
  * as the page fills the row; a tall one is shown no taller than [WidgetPreviewMaxHeight].
  */
 @Composable
-private fun WidgetChoicePreview(choice: WidgetChoice) {
+private fun WidgetChoicePreview(choice: WidgetChoice, widthPx: Int) {
     when (val preview = choice.preview) {
         null -> Unit
 
@@ -158,14 +208,15 @@ private fun WidgetChoicePreview(choice: WidgetChoice) {
             modifier = Modifier.size(WidgetIconSize),
         )
 
-        else -> BoxWithConstraints(Modifier.fillMaxWidth()) {
+        else -> {
             val density = LocalDensity.current
             val size =
                 choice.size.takeIf { it.width > 0 && it.height > 0 } ?: IntSize(choice.pageWidth, choice.pageWidth / 2)
-            val scale = minOf(
-                1f,
-                constraints.maxWidth.toFloat() / maxOf(choice.pageWidth, size.width, 1),
-                with(density) { WidgetPreviewMaxHeight.toPx() } / size.height,
+            val scale = previewScale(
+                size,
+                choice.pageWidth,
+                widthPx,
+                with(density) { WidgetPreviewMaxHeight.roundToPx() },
             )
             val shown = with(density) { DpSize((size.width * scale).toDp(), (size.height * scale).toDp()) }
             Box(Modifier.size(shown).clipToBounds()) {
@@ -191,14 +242,15 @@ private fun WidgetChoicePreview(choice: WidgetChoice) {
 @Composable
 private fun WidgetViewsPreview(choice: WidgetChoice, views: RemoteViews, size: IntSize, scale: Float) {
     AndroidView(
-        factory = { context ->
-            PreviewHostView(context).apply {
-                setAppWidget(AppWidgetManager.INVALID_APPWIDGET_ID, choice.info)
-                // As on the widgets page, which leaves its own space around widgets.
-                setPadding(0, 0, 0, 0)
-            }
+        factory = ::PreviewHostView,
+        // Reused for other widgets as the list scrolls, rather than made again for each.
+        onReset = {},
+        update = { view ->
+            view.setAppWidget(AppWidgetManager.INVALID_APPWIDGET_ID, choice.info)
+            // As on the widgets page, which leaves its own space around widgets.
+            view.setPadding(0, 0, 0, 0)
+            runCatching { view.updateAppWidget(views) }
         },
-        update = { view -> runCatching { view.updateAppWidget(views) } },
         modifier = Modifier.layout { measurable, _ ->
             val placeable = measurable.measure(Constraints.fixed(size.width, size.height))
             layout((size.width * scale).roundToInt(), (size.height * scale).roundToInt()) {
@@ -218,6 +270,11 @@ private fun WidgetViewsPreview(choice: WidgetChoice, views: RemoteViews, size: I
  * view is scaled to fit, centered, as Pixel Launcher shows it.
  */
 private class PreviewHostView(context: Context) : AppWidgetHostView(context) {
+    init {
+        // Inflated off the main thread, as Pixel Launcher does, so scrolling doesn't wait for it (Android 10+).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) setExecutor(Dispatchers.Default.asExecutor())
+    }
+
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
         val child = getChildAt(0) ?: return

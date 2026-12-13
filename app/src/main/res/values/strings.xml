@@ -101,6 +101,8 @@
 
     <!-- Apps -->
     <string name="search_apps">Search apps</string>
+    <string name="search_widgets">Search widgets</string>
+    <string name="no_widgets_found">No widgets found</string>
     <string name="sort_by">Sort by</string>
     <plurals name="hidden_count">
         <item quantity="one">%1$d hidden</item>
