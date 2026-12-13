@@ -1,10 +1,7 @@
 package nickrout.lenslauncher.apps
 
 import android.app.KeyguardManager
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.widget.Toast
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
@@ -12,44 +9,10 @@ import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import dagger.hilt.android.qualifiers.ApplicationContext
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.AppKey
-
-/**
- * The locked apps unlocked since the screen last turned off: once unlocked, an app opens without asking again until
- * then, as on Pixel. Kept in memory only, so Lens restarting locks them all again too.
- */
-@Singleton
-class UnlockedApps @Inject constructor(@ApplicationContext context: Context) {
-    private val unlocked = mutableSetOf<AppKey>()
-
-    init {
-        // Screen off is only sent to receivers registered while running, never to the manifest.
-        ContextCompat.registerReceiver(
-            context,
-            object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) = clear()
-            },
-            IntentFilter(Intent.ACTION_SCREEN_OFF),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
-    }
-
-    operator fun contains(key: AppKey): Boolean = synchronized(unlocked) { key in unlocked }
-
-    fun add(key: AppKey) {
-        synchronized(unlocked) { unlocked += key }
-    }
-
-    fun clear() {
-        synchronized(unlocked) { unlocked.clear() }
-    }
-}
 
 /** Asks the user to show it's them: with a fingerprint or face, or the device's PIN, pattern or password. */
 interface Authenticator {
@@ -121,21 +84,16 @@ object OpenGate : AppGate {
 }
 
 /**
- * [AppGate] for locked apps, as on Pixel: a locked app opens once the user is confirmed, and then stays unlocked
- * until the screen turns off. Locking or removing a lock asks too, which also shows the lock works.
+ * [AppGate] for locked apps: a locked app opens only once the user is confirmed, every time, as locking it and
+ * removing its lock ask too.
  */
-class LockGate(
-    private val context: Context,
-    private val authenticator: Authenticator,
-    private val unlocked: UnlockedApps,
-) : AppGate {
+class LockGate(private val context: Context, private val authenticator: Authenticator) : AppGate {
 
     override suspend fun mayOpen(key: AppKey, label: String, locked: Boolean): Boolean {
-        if (!locked || key in unlocked) return true
-        // With the screen lock since removed there's nothing to ask for, and the app opens, as Pixel's do.
+        if (!locked) return true
+        // With the screen lock since removed there's nothing to ask for, and the app opens.
         if (!authenticator.available()) return true
         return authenticator.authenticate(context.getString(R.string.unlock_app_title, label), null)
-            .also { if (it) unlocked.add(key) }
     }
 
     override suspend fun mayChangeLock(key: AppKey, label: String, lock: Boolean): Boolean {
@@ -143,7 +101,7 @@ class LockGate(
             Toast.makeText(context, R.string.lock_needs_screen_lock, Toast.LENGTH_LONG).show()
             return false
         }
-        val confirmed = if (lock) {
+        return if (lock) {
             authenticator.authenticate(
                 context.getString(R.string.lock_app_title, label),
                 context.getString(R.string.lock_app_subtitle),
@@ -151,9 +109,6 @@ class LockGate(
         } else {
             authenticator.authenticate(context.getString(R.string.remove_lock_title, label), null)
         }
-        // Having just confirmed it's them, the user isn't asked again to open the app they just locked.
-        if (confirmed) unlocked.add(key)
-        return confirmed
     }
 }
 

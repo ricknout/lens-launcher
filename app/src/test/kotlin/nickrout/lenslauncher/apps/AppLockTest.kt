@@ -1,7 +1,6 @@
 package nickrout.lenslauncher.apps
 
 import android.content.Context
-import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
@@ -10,10 +9,12 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
@@ -28,7 +29,6 @@ import nickrout.lenslauncher.theme.LensTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowToast
@@ -70,8 +70,7 @@ class AppLockTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val authenticator = FakeAuthenticator()
-    private val unlocked = UnlockedApps(context)
-    private val gate = LockGate(context, authenticator, unlocked)
+    private val gate = LockGate(context, authenticator)
     private val camera = AppEntry(fakeApp(0, "Camera"))
     private val maps = AppEntry(fakeApp(1, "Maps"))
 
@@ -82,17 +81,10 @@ class AppLockTest {
     }
 
     @Test
-    fun lockedApp_asks_thenOpensWithoutAskingUntilTheScreenTurnsOff() = runTest {
+    fun lockedApp_asksEveryTime() = runTest {
         assertThat(gate.mayOpen(camera.app.key, "Camera", locked = true)).isTrue()
-        assertThat(authenticator.asked).containsExactly("Unlock Camera" to null)
-
         assertThat(gate.mayOpen(camera.app.key, "Camera", locked = true)).isTrue()
-        assertThat(authenticator.asked).hasSize(1)
-
-        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF))
-        shadowOf(android.os.Looper.getMainLooper()).idle()
-        gate.mayOpen(camera.app.key, "Camera", locked = true)
-        assertThat(authenticator.asked).hasSize(2)
+        assertThat(authenticator.asked).containsExactly("Unlock Camera" to null, "Unlock Camera" to null)
     }
 
     @Test
@@ -104,13 +96,6 @@ class AppLockTest {
     }
 
     @Test
-    fun unlockingOneApp_leavesTheOthersLocked() = runTest {
-        gate.mayOpen(camera.app.key, "Camera", locked = true)
-        gate.mayOpen(maps.app.key, "Maps", locked = true)
-        assertThat(authenticator.asked.map { it.first }).containsExactly("Unlock Camera", "Unlock Maps")
-    }
-
-    @Test
     fun lockedApp_withNoScreenLockLeft_opens() = runTest {
         authenticator.hasScreenLock = false
         assertThat(gate.mayOpen(camera.app.key, "Camera", locked = true)).isTrue()
@@ -118,13 +103,13 @@ class AppLockTest {
     }
 
     @Test
-    fun locking_asksAndExplains_andTheAppThenOpensWithoutAsking() = runTest {
+    fun locking_asksAndExplains_andOpeningTheAppStillAsks() = runTest {
         assertThat(gate.mayChangeLock(camera.app.key, "Camera", lock = true)).isTrue()
         assertThat(authenticator.asked).containsExactly(
             "Lock Camera" to "Opening it from Lens Launcher will ask for your fingerprint, face or screen lock",
         )
         gate.mayOpen(camera.app.key, "Camera", locked = true)
-        assertThat(authenticator.asked).hasSize(1)
+        assertThat(authenticator.asked).hasSize(2)
     }
 
     @Test
@@ -214,7 +199,7 @@ class AppLockTest {
     fun apps_lockedApp_saysSo_andItsMenuRemovesTheLock() {
         val changes = mutableListOf<Pair<AppKey, Boolean>>()
         apps(listOf(camera.copy(locked = true)), onLockChange = { key, lock -> changes += key to lock })
-        compose.onNodeWithText("Locked").assertExists()
+        compose.onNodeWithContentDescription("Locked").assertExists()
         compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Lock").assertDoesNotExist()
         compose.onNodeWithText("Remove lock").performClick()
@@ -240,13 +225,21 @@ class AppLockTest {
         compose.onNodeWithText("Lock").assertDoesNotExist()
     }
 
+    @Test
+    fun screenshot_lockedApps() {
+        val long = AppEntry(fakeApp(2, "A very long app name that runs out of room"), locked = true)
+        val longUnlocked = AppEntry(fakeApp(3, "Another long app name that runs out of room"))
+        apps(listOf(camera.copy(locked = true), long, longUnlocked, maps), dark = true)
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_locked.png")
+    }
+
     @OptIn(ExperimentalRoborazziApi::class)
     @Test
-    fun screenshot_lockedAppAndItsMenu() {
+    fun screenshot_lockedAppsMenu() {
         apps(listOf(camera.copy(locked = true), maps), dark = true)
         compose.onAllNodesWithContentDescription("More options")[0].performClick()
         compose.waitForIdle()
         // The whole screen, as the menu is a window of its own.
-        captureScreenRoboImage("src/test/screenshots/settings_apps_locked.png")
+        captureScreenRoboImage("src/test/screenshots/settings_apps_locked_menu.png")
     }
 }

@@ -94,8 +94,7 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   consuming a change, since a consumed change reports no movement.
 - Every way Lens opens an app (the lens, the Apps screen, app shortcuts, and search when it comes) must go through
   `AppGate.mayOpen` (`apps/AppLock.kt`), or a locked app opens without asking. The gate's prompt is a
-  `BiometricPrompt`, which is why both activities are `FragmentActivity`. Unlocked apps stay unlocked until the
-  screen turns off (`UnlockedApps`).
+  `BiometricPrompt`, which is why both activities are `FragmentActivity`. It asks on every open.
 - Icon packs are found by the intents in `AndroidIconPackRepository.ICON_PACK_INTENTS`. Each one also needs a
   `<queries>` entry in the manifest, or Android 11+ hides the packs; `IconPackQueriesTest` checks this.
 

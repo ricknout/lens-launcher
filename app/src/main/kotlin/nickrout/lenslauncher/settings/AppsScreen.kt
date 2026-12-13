@@ -59,6 +59,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -68,7 +69,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlin.math.ceil
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.apps.AppMenu
@@ -317,6 +320,12 @@ fun AppsScreen(
 /** Puts a trailing button's text or icon on the page margin: 12dp plus the button's own 12dp padding. */
 private val TrailingButtonInset = PageMargin - 12.dp
 
+/**
+ * Space after an app's label (and lock), so the lock's glyph is as far from the switch as the switch is from the
+ * menu's dots: the dots sit inside the button's 12dp padding and 10dp into their symbol, and the lock 4dp into its.
+ */
+private val LabelEndPadding = 12.dp + 10.dp - 4.dp
+
 /** The sort order as an outlined pill chip, opening a menu of orders. */
 @Composable
 private fun SortChip(
@@ -431,8 +440,39 @@ private fun AppRow(
     ) {
         handle?.invoke()
         AppIcon(remember(entry.app.icon) { entry.app.icon.asImageBitmap() }, GridUnit * 5)
-        Column(Modifier.weight(1f)) {
-            Text(entry.app.label, color = MaterialTheme.colorScheme.primary)
+        // The label stops short of the switch by as much as the switch is from the menu's dots, as seen, and a long
+        // one is cut short before the lock.
+        Column(Modifier.weight(1f).padding(end = LabelEndPadding)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GridUnit),
+            ) {
+                // A label cut short still takes all its room, past where the ellipsis ends; it's narrowed to the
+                // ellipsis, so the lock follows as closely as it does a short label.
+                var textEnd by remember { mutableStateOf<Float?>(null) }
+                Text(
+                    entry.app.label,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { textEnd = it.getLineRight(0) },
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            val width = textEnd?.let { ceil(it).toInt().coerceAtMost(placeable.width) }
+                                ?: placeable.width
+                            layout(width, placeable.height) { placeable.place(0, 0) }
+                        },
+                )
+                if (entry.locked) {
+                    Symbol(
+                        R.drawable.ic_lock,
+                        contentDescription = stringResource(R.string.app_locked),
+                        tint = MaterialTheme.colorScheme.secondary,
+                    )
+                }
+            }
             if (entry.app.isWorkProfile) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -440,15 +480,6 @@ private fun AppRow(
                 ) {
                     Symbol(R.drawable.ic_work, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Text(stringResource(R.string.work_profile), color = MaterialTheme.colorScheme.secondary)
-                }
-            }
-            if (entry.locked) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(GridUnit),
-                ) {
-                    Symbol(R.drawable.ic_lock, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                    Text(stringResource(R.string.app_locked), color = MaterialTheme.colorScheme.secondary)
                 }
             }
         }

@@ -16,11 +16,9 @@ import androidx.compose.ui.graphics.luminance
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
 import nickrout.lenslauncher.apps.BiometricAuthenticator
 import nickrout.lenslauncher.apps.LocalAppGate
 import nickrout.lenslauncher.apps.LockGate
-import nickrout.lenslauncher.apps.UnlockedApps
 import nickrout.lenslauncher.settings.SettingsApp
 import nickrout.lenslauncher.settings.SettingsViewModel
 import nickrout.lenslauncher.settings.pro.ProViewModel
@@ -30,10 +28,8 @@ import nickrout.lenslauncher.theme.LensTheme
 @AndroidEntryPoint
 class SettingsActivity : FragmentActivity() {
 
-    @Inject lateinit var unlockedApps: UnlockedApps
-
     // FragmentActivity, for the biometric prompt that opening or locking a locked app shows.
-    private val gate by lazy { LockGate(this, BiometricAuthenticator(this), unlockedApps) }
+    private val gate by lazy { LockGate(this, BiometricAuthenticator(this)) }
 
     private val viewModel: SettingsViewModel by viewModels()
     private val proViewModel: ProViewModel by viewModels()

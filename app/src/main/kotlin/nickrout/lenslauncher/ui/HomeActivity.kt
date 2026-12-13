@@ -37,7 +37,6 @@ import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.apps.BiometricAuthenticator
 import nickrout.lenslauncher.apps.LockGate
-import nickrout.lenslauncher.apps.UnlockedApps
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppSource
 import nickrout.lenslauncher.data.launcher.HomeRole
@@ -86,10 +85,8 @@ class HomeActivity : FragmentActivity() {
 
     @Inject lateinit var appSource: AppSource
 
-    @Inject lateinit var unlockedApps: UnlockedApps
-
     // FragmentActivity, for the biometric prompt a locked app opens behind.
-    private val gate by lazy { LockGate(this, BiometricAuthenticator(this), unlockedApps) }
+    private val gate by lazy { LockGate(this, BiometricAuthenticator(this)) }
     private var resetKey by mutableIntStateOf(0)
 
     /** A widget being added: its new ID, and the ID of a lost widget it replaces, if any. */
