@@ -27,6 +27,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nickrout.lenslauncher.data.apps.AppEntry
+import nickrout.lenslauncher.data.settings.BackgroundMode
+import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.lens.LensItem
@@ -68,6 +70,7 @@ class SearchTest {
         open: String? = null,
         opens: Boolean = true,
         appMenu: Boolean = false,
+        settings: LauncherSettings = LauncherSettings(),
     ) {
         compose.setContent {
             var search by remember { mutableStateOf(open) }
@@ -86,6 +89,7 @@ class SearchTest {
                                 swipeUpToSearch = swipes,
                                 swipeDownForNotifications = swipes,
                                 appMenu = appMenu,
+                                settings = settings,
                                 // App 29 is the hidden one.
                                 entries = (0 until 30).associate { i ->
                                     fakeApp(i).let { it.key to AppEntry(it, hidden = i == 29) }
@@ -359,6 +363,18 @@ class SearchTest {
             background = Color(0xFFF3F1EC),
         )
         compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_light_background.png")
+    }
+
+    @Test
+    fun screenshot_indicatorOnTheThemesOwnColor_invertsThePill() {
+        home(
+            searchButton = true,
+            widgetsPage = true,
+            settingsButton = true,
+            background = Color(0xFF191C1E),
+            settings = LauncherSettings(background = BackgroundMode.COLOR),
+        )
+        compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_theme_background.png")
     }
 
     @Test

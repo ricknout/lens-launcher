@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.Symbol
+import nickrout.lenslauncher.theme.LensPalette
+import nickrout.lenslauncher.theme.inverseLensPalette
 import nickrout.lenslauncher.widgets.OnWallpaper
 
 /** Home's pages, in order. */
@@ -49,7 +51,8 @@ val HomeIndicatorHeight = GridUnit * 7
 
 /**
  * Chooses a home page. The current page's symbol sits in a pill of the settings page's background, in primary, so it
- * matches Lens Launcher's light or dark theme; the pill fades between pages. The other symbols sit on the wallpaper,
+ * matches Lens Launcher's light or dark theme ([invertPill] takes the opposite theme's, for a background of the
+ * theme's own color); the pill fades between pages. The other symbols sit on the wallpaper,
  * in the settings palette's light or dark, whichever reads on it. Pages change only from here, so the lens and
  * widgets keep every drag. With [pages] false there's only the lens, and no choice to show. [onSearch] adds a search
  * button after them, and [onSettings] a settings button last, so Settings is a tap away without finding Lens Launcher
@@ -63,13 +66,14 @@ fun HomeIndicator(
     pages: Boolean = true,
     onSearch: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
+    invertPill: Boolean = false,
 ) {
     Row(
         modifier.height(HomeIndicatorHeight),
         horizontalArrangement = Arrangement.spacedBy(GridUnit),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (pages) PageTabs(current, onSelect)
+        if (pages) PageTabs(current, onSelect, invertPill)
         if (onSearch != null) IndicatorButton(R.drawable.ic_search, stringResource(R.string.search_apps), onSearch)
         if (onSettings != null) IndicatorButton(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
     }
@@ -103,7 +107,18 @@ private fun IndicatorButton(@DrawableRes icon: Int, label: String, onClick: () -
 private fun Modifier.pill(): Modifier = size(width = GridUnit * 7, height = GridUnit * 4).clip(CircleShape)
 
 @Composable
-private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
+private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit, invertPill: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    // On a background of the theme's own color, a pill of it would vanish, so it takes the opposite theme's.
+    val pill = if (invertPill) {
+        inverseLensPalette()
+    } else {
+        LensPalette(
+            colors.background,
+            colors.primary,
+            colors.secondary,
+        )
+    }
     Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(GridUnit)) {
         HomePage.entries.forEach { page ->
             val selected = page == current
@@ -127,11 +142,11 @@ private fun PageTabs(current: HomePage, onSelect: (HomePage) -> Unit) {
                 val colors = MaterialTheme.colorScheme
                 // The current page's pill is a piece of the settings page: its background, its primary on top.
                 // Off the pill, the symbol is in the settings palette's light or dark, whichever reads on the wallpaper.
-                val onPill = lerp(OnWallpaper, colors.primary, shown)
+                val onPill = lerp(OnWallpaper, pill.primary, shown)
                 Box(
                     Modifier
                         .pill()
-                        .drawBehind { drawRect(colors.background.copy(alpha = shown)) }
+                        .drawBehind { drawRect(pill.background.copy(alpha = shown)) }
                         .indication(interactions, ripple(color = onPill)),
                     contentAlignment = Alignment.Center,
                 ) {

@@ -119,6 +119,13 @@ fun InverseLensTheme(content: @Composable () -> Unit) {
     LensTheme(!theme.dark, theme.dynamicColor, content)
 }
 
+/** The palette of [InverseLensTheme], for a piece of the opposite theme within this one. */
+@Composable
+fun inverseLensPalette(): LensPalette {
+    val theme = LocalLensTheme.current
+    return lensPalette(!theme.dark, theme.dynamicColor)
+}
+
 /** Whether a color scheme is dark, so [InverseLensTheme] can pick the other one. */
 @Immutable
 private data class LensThemeInfo(val dark: Boolean, val dynamicColor: Boolean)

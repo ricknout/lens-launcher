@@ -61,6 +61,7 @@ import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppShortcut
+import nickrout.lenslauncher.data.settings.BackgroundMode
 import nickrout.lenslauncher.data.widgets.HomeWidget
 import nickrout.lenslauncher.lens.LensGrid
 import nickrout.lenslauncher.lens.LensInsets
@@ -260,6 +261,8 @@ fun HomeScreen(
                 pages = state.widgetsPage,
                 onSearch = if (state.searchButton) ({ onSearchChange("") }) else null,
                 onSettings = if (state.settingsButton) onSettings else null,
+                // Home's background is the theme's own color, which the current page's pill would vanish on.
+                invertPill = state.settings.let { it.background == BackgroundMode.COLOR && it.backgroundColor == null },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .windowInsetsPadding(safe.only(WindowInsetsSides.Bottom))
