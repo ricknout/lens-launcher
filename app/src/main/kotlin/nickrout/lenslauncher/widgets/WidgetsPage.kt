@@ -480,7 +480,9 @@ private fun WidgetGrid(
                             return@awaitEachGesture
                         }
                         currentOnEditing(id)
-                        moveDrag(down.id, id, state, preview) { currentOnReorder(it) }
+                        moveDrag(down.id, id, state, preview, onTick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                        }) { currentOnReorder(it) }
                         return@awaitEachGesture
                     }
                     val rect = state.rect(editingId)
@@ -533,7 +535,9 @@ private fun WidgetGrid(
 
                         rect.contains(down.position) -> {
                             down.consume()
-                            moveDrag(down.id, editingId, state, preview) { currentOnReorder(it) }
+                            moveDrag(down.id, editingId, state, preview, onTick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                            }) { currentOnReorder(it) }
                         }
 
                         else -> {
@@ -565,7 +569,9 @@ private fun WidgetGrid(
                                     currentOnAdd()
                                 } else {
                                     currentOnEditing(other)
-                                    moveDrag(down.id, other, state, preview) { currentOnReorder(it) }
+                                    moveDrag(down.id, other, state, preview, onTick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                    }) { currentOnReorder(it) }
                                 }
                                 return@awaitEachGesture
                             }
@@ -676,13 +682,14 @@ private class GridState(
 
 /**
  * Moves widget [id] with the finger [pointer], reordering live: the widget takes whichever place in the order puts
- * it nearest where it's been dragged. Stores the new order on release, and the widget settles into its place.
+ * it nearest where it's been dragged, with an [onTick] each time. Stores the new order on release, and the widget settles into its place.
  */
 private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.moveDrag(
     pointer: androidx.compose.ui.input.pointer.PointerId,
     id: Int,
     state: GridState,
     preview: EditPreview,
+    onTick: () -> Unit,
     onReorder: (List<Int>) -> Unit,
 ) {
     val start = state.order
@@ -708,6 +715,8 @@ private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.mov
         if (next != order) {
             order = next
             preview.order = next
+            // A tick as widgets trade places, as when dragging apps into order.
+            onTick()
         }
     }
     preview.dragTopLeft = null

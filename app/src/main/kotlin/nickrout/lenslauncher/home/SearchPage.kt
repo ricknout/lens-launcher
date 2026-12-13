@@ -41,6 +41,7 @@ import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SearchField
 import nickrout.lenslauncher.settings.components.SearchFieldBottomPadding
+import nickrout.lenslauncher.settings.components.contentCenteringInset
 
 /**
  * Search on home: a field, focused with the keyboard up, over every app (hidden ones too), best matches first (see
@@ -72,7 +73,9 @@ fun SearchPage(
             .fillMaxSize()
             .background(colors.background)
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding(),
+            .imePadding()
+            // As wide as a settings page at most, centered on a wide screen.
+            .padding(horizontal = contentCenteringInset()),
     ) {
         SearchField(
             query = initialQuery,
