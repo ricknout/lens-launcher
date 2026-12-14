@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
@@ -36,7 +37,14 @@ import nickrout.lenslauncher.lens.toLensStyle
  * (faint, so it stays behind the text). It holds still when Android's animations are off.
  */
 @Composable
-fun LensBackdrop(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary.copy(alpha = ALPHA)) {
+fun LensBackdrop(
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.let { colors ->
+        // Secondary fades faster into a light background than a dark one, so the light theme draws it a little stronger.
+        val light = colors.background.luminance() > HALF_LUMINANCE
+        colors.secondary.copy(alpha = if (light) LIGHT_ALPHA else DARK_ALPHA)
+    },
+) {
     val context = LocalContext.current
     val animated = remember(context) {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
@@ -85,8 +93,14 @@ fun LensBackdrop(modifier: Modifier = Modifier, color: Color = MaterialTheme.col
     }
 }
 
-/** How faint the dots are, over the page's background. */
-private const val ALPHA = 0.03f
+/** How faint the dots are, over the dark theme's background. */
+private const val DARK_ALPHA = 0.04f
+
+/** How faint the dots are, over the light theme's background. */
+private const val LIGHT_ALPHA = 0.05f
+
+/** Above this luminance, the page's background is light. */
+private const val HALF_LUMINANCE = 0.5f
 
 /** A dot at rest, and how many dot widths apart they sit. */
 private val DOT_SIZE = 12.dp
