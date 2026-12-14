@@ -1,5 +1,10 @@
 package nickrout.lenslauncher.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -65,18 +71,28 @@ fun SettingsHomeScreen(
         proCategory,
         Category(AboutRoute, R.string.category_about, R.string.category_about_summary, R.drawable.ic_info),
     )
+    // The banners can arrive a moment after the page: the Pro state and its snooze load, and the home role is checked
+    // again on resume. A banner showing from the start is simply there, but one that arrives later grows open as it
+    // fades in, easing the rows below down rather than making them jump, and closes the same way.
+    val motion = MaterialTheme.motionScheme
+    val enter = expandVertically(motion.defaultSpatialSpec(), expandFrom = Alignment.Top) +
+        fadeIn(motion.defaultEffectsSpec())
+    val exit = shrinkVertically(motion.defaultSpatialSpec(), shrinkTowards = Alignment.Top) +
+        fadeOut(motion.defaultEffectsSpec())
+    // Only once Lens Launcher is the home app, so the two prompts never stack.
+    val proPrompt = isDefaultHome && pro != null && pro.state == ProState.FREE && !pro.promptSnoozed
     SettingsScaffold(
         title = stringResource(R.string.settings_title),
         onBack = null,
         actions = { SymbolButton(R.drawable.ic_apps, stringResource(R.string.show_apps), onShowApps) },
     ) {
-        if (!isDefaultHome) {
-            item(key = "default-home") {
+        item(key = "default-home") {
+            AnimatedVisibility(!isDefaultHome, enter = enter, exit = exit) {
                 DefaultHomePrompt(onSetDefaultHome)
             }
-        } else if (pro != null && pro.state == ProState.FREE && !pro.promptSnoozed) {
-            // Only once Lens Launcher is the home app, so the two prompts never stack.
-            item(key = "pro-prompt") {
+        }
+        item(key = "pro-prompt") {
+            AnimatedVisibility(proPrompt, enter = enter, exit = exit) {
                 ProPrompt(onShowPro = onShowPro, onNotNow = onSnoozeProPrompt)
             }
         }
