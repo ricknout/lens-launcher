@@ -11,7 +11,9 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import nickrout.lenslauncher.data.settings.ThemeMode
@@ -46,9 +48,11 @@ private fun systemPalette(context: Context, dark: Boolean): LensPalette {
     }
 }
 
-/** The same tones of Lens pink, for Android 11 and below. */
-private val LightPalette = LensPalette(Color(0xFFFFFBFF), Color(0xFF400014), Color(0xFFB80049))
-private val DarkPalette = LensPalette(Color(0xFF201A1B), Color(0xFFFFD9DE), Color(0xFFFF8AA2))
+/**
+ * The same tones of Android's default blue (the system palette with no wallpaper colors), for Android 11 and below.
+ */
+private val LightPalette = LensPalette(Color(0xFFFCFCFF), Color(0xFF001E2C), Color(0xFF00668B))
+private val DarkPalette = LensPalette(Color(0xFF191C1E), Color(0xFFC1E8FF), Color(0xFF4BB6E8))
 
 @Composable
 fun isDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
@@ -58,8 +62,12 @@ fun isDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
 }
 
 @Composable
-fun lensPalette(themeMode: ThemeMode, dynamicColor: Boolean): LensPalette {
-    val dark = isDarkTheme(themeMode)
+fun lensPalette(themeMode: ThemeMode, dynamicColor: Boolean): LensPalette =
+    lensPalette(isDarkTheme(themeMode), dynamicColor)
+
+/** The [dark] or light palette: the system's on Android 12+ with [dynamicColor], else the fallback. */
+@Composable
+private fun lensPalette(dark: Boolean, dynamicColor: Boolean = true): LensPalette {
     val context = LocalContext.current
     return when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> systemPalette(context, dark)
@@ -94,15 +102,38 @@ fun LensPalette.toColorScheme(dark: Boolean): ColorScheme {
 
 /**
  * Like the system Settings app, colors always follow the system palette (wallpaper or chosen color style) on
- * Android 12+, falling back to Lens pink below that. [dynamicColor] exists only for deterministic tests.
+ * Android 12+, falling back to Android's default blue below that. [dynamicColor] exists only for deterministic tests.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LensTheme(themeMode: ThemeMode = ThemeMode.SYSTEM, dynamicColor: Boolean = true, content: @Composable () -> Unit) {
-    MaterialExpressiveTheme(
-        colorScheme = lensPalette(themeMode, dynamicColor).toColorScheme(isDarkTheme(themeMode)),
-        motionScheme = MotionScheme.expressive(),
-        typography = LensTypography,
-        content = content,
-    )
+    LensTheme(isDarkTheme(themeMode), dynamicColor, content)
+}
+
+/**
+ * The opposite of the surrounding [LensTheme]: dark in a light theme and light in a dark one, from the same system
+ * palette. Pro uses it so its screen and sheet stand apart from the rest of settings.
+ */
+@Composable
+fun InverseLensTheme(content: @Composable () -> Unit) {
+    val theme = LocalLensTheme.current
+    LensTheme(!theme.dark, theme.dynamicColor, content)
+}
+
+/** Whether a color scheme is dark, so [InverseLensTheme] can pick the other one. */
+@Immutable
+private data class LensThemeInfo(val dark: Boolean, val dynamicColor: Boolean)
+
+private val LocalLensTheme = staticCompositionLocalOf { LensThemeInfo(dark = false, dynamicColor = true) }
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LensTheme(dark: Boolean, dynamicColor: Boolean, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalLensTheme provides LensThemeInfo(dark, dynamicColor)) {
+        MaterialExpressiveTheme(
+            colorScheme = lensPalette(dark, dynamicColor).toColorScheme(dark),
+            motionScheme = MotionScheme.expressive(),
+            typography = LensTypography,
+            content = content,
+        )
+    }
 }

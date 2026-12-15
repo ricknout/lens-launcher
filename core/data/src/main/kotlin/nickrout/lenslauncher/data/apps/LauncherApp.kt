@@ -29,6 +29,21 @@ data class AppEntry(
     val hidden: Boolean = false,
     val openCount: Long = 0,
     val lastOpenedAt: Long? = null,
+    /** Place in the custom order, or null for apps not yet placed. */
+    val position: Int? = null,
+    /** The name the user gave the app, kept even while it isn't shown (without Pro). */
+    val customLabel: String? = null,
+    /** Whether the user gave the app an icon of their own, kept even while it isn't shown. */
+    val customIcon: Boolean = false,
+    /** The app's own name, whatever [app]'s label shows. */
+    val originalLabel: String = app.label,
+    /** The app's own icon, whatever [app]'s icon shows. */
+    val originalIcon: Bitmap = app.icon,
+    /**
+     * Whether opening the app asks for the user's fingerprint, face or screen lock: it's locked, and Pro is owned.
+     * Without Pro the lock is kept but doesn't apply.
+     */
+    val locked: Boolean = false,
 ) {
     fun isNew(nowMs: Long): Boolean = openCount == 0L && app.installTime >= nowMs - LauncherSettings.NEW_APP_DURATION_MS
 }

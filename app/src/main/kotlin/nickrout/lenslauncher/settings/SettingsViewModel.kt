@@ -55,28 +55,11 @@ class SettingsViewModel @Inject constructor(
 
     fun resetLens() = update { it.withDefaultLens() }
 
-    fun resetAppearance() = update {
-        val d = LauncherSettings()
-        it.copy(
-            themeMode = d.themeMode,
-            background = d.background,
-            backgroundColor = d.backgroundColor,
-            highlightColor = d.highlightColor,
-            iconShape = d.iconShape,
-            iconPack = d.iconPack,
-        )
-    }
+    fun resetAppearance() = update { it.withDefaultAppearance() }
 
-    fun resetFeedback() = update {
-        val d = LauncherSettings()
-        it.copy(
-            hapticOnHover = d.hapticOnHover,
-            hapticOnLaunch = d.hapticOnLaunch,
-            showNameOnHover = d.showNameOnHover,
-            showNewAppTag = d.showNewAppTag,
-            showTouchSelection = d.showTouchSelection,
-        )
-    }
+    fun resetHome() = update { it.withDefaultHome() }
+
+    fun resetFeedback() = update { it.withDefaultFeedback() }
 
     /** Call when returning to the app, as the default home can change in system settings. */
     fun refreshDefaultHome() {

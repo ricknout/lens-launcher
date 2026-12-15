@@ -1,25 +1,39 @@
 package nickrout.lenslauncher
 
+import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Bundle
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
+import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.apps.LauncherApp
 import nickrout.lenslauncher.data.iconpack.IconPack
 import nickrout.lenslauncher.data.iconpack.IconPackInfo
 import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.AppLauncher
+import nickrout.lenslauncher.data.launcher.AppShortcut
+import nickrout.lenslauncher.data.launcher.AppShortcuts
 import nickrout.lenslauncher.data.launcher.HomeRole
+import nickrout.lenslauncher.data.pro.ProEvent
+import nickrout.lenslauncher.data.pro.ProRepository
+import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
+import nickrout.lenslauncher.data.widgets.HomeWidget
+import nickrout.lenslauncher.data.widgets.WidgetRepository
 
 private val palette = intArrayOf(
     0xFFE53935.toInt(),
@@ -56,14 +70,52 @@ class FakeAppRepository(entries: List<AppEntry>? = null) : AppRepository {
         apps.value = apps.value?.map { if (it.app.key == key) it.copy(hidden = hidden) else it }
     }
 
+    override suspend fun setLocked(key: AppKey, locked: Boolean) {
+        apps.value = apps.value?.map { if (it.app.key == key) it.copy(locked = locked) else it }
+    }
+
     override suspend fun unhideAll() {
         apps.value = apps.value?.map { it.copy(hidden = false) }
+    }
+
+    override suspend fun setOrder(keys: List<AppKey>) {
+        apps.value = apps.value?.map { entry -> entry.copy(position = keys.indexOf(entry.app.key).takeIf { it >= 0 }) }
+    }
+
+    override suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean {
+        apps.value = apps.value?.map {
+            if (it.app.key ==
+                key
+            ) {
+                it.copy(customLabel = label, app = it.app.copy(label = label ?: it.originalLabel))
+            } else {
+                it
+            }
+        }
+        return true
     }
 
     override suspend fun recordLaunch(key: AppKey) {
         launches += key
         apps.value = apps.value?.map { if (it.app.key == key) it.copy(openCount = it.openCount + 1) else it }
     }
+}
+
+/** Pro, switched on and off by tests. */
+class FakeProRepository(initial: ProState = ProState.FREE) : ProRepository {
+    override val offered: Boolean = true
+    override val state = MutableStateFlow(initial)
+    override val price = MutableStateFlow<String?>("$4.99")
+    override val purchasable = MutableStateFlow(true)
+    override val events: Flow<ProEvent> = emptyFlow()
+
+    override fun refresh() = Unit
+
+    override fun purchase(activity: Activity) {
+        state.value = ProState.PRO
+    }
+
+    override fun restore() = Unit
 }
 
 class FakeSettingsRepository(initial: LauncherSettings = LauncherSettings()) : SettingsRepository {
@@ -108,3 +160,69 @@ class FakeHomeRole(var isDefault: Boolean = false) : HomeRole {
     override fun isDefaultHome(): Boolean = isDefault
     override fun requestIntent(): Intent = Intent("fake.REQUEST_HOME")
 }
+
+/** Shortcuts set by tests, with those started recorded. */
+class FakeAppShortcuts(private val byApp: Map<AppKey, List<AppShortcut>> = emptyMap()) : AppShortcuts {
+    val started = mutableListOf<AppShortcut>()
+
+    override suspend fun shortcutsFor(app: AppKey): List<AppShortcut> = byApp[app].orEmpty()
+
+    override fun start(shortcut: AppShortcut, sourceBounds: Rect?, options: Bundle?): Boolean {
+        started += shortcut
+        return true
+    }
+}
+
+/** Custom icons that are never saved or read. */
+class FakeCustomIcons : CustomIcons {
+    override suspend fun save(id: String, source: Uri): Boolean = true
+
+    override suspend fun delete(id: String) = Unit
+
+    override suspend fun render(id: String, version: Long, shape: IconShape, sizePx: Int): Bitmap? = null
+
+    override suspend fun preview(source: Uri, shape: IconShape, sizePx: Int): Bitmap? = null
+}
+
+class FakeWidgetRepository(initial: List<HomeWidget> = emptyList()) : WidgetRepository {
+    override val widgets = MutableStateFlow(initial)
+
+    override suspend fun add(widget: HomeWidget) {
+        widgets.value += widget
+    }
+
+    override suspend fun replace(oldId: Int, widget: HomeWidget) {
+        widgets.value = widgets.value.map {
+            if (it.id == oldId) widget.copy(colSpan = it.colSpan, rowSpan = it.rowSpan) else it
+        }
+    }
+
+    override suspend fun remove(id: Int) {
+        widgets.value = widgets.value.filterNot { it.id == id }
+    }
+
+    override suspend fun resize(id: Int, colSpan: Int, rowSpan: Int) {
+        widgets.value = widgets.value.map { if (it.id == id) it.copy(colSpan = colSpan, rowSpan = rowSpan) else it }
+    }
+
+    override suspend fun reorder(ids: List<Int>) {
+        val byId = widgets.value.associateBy { it.id }
+        widgets.value = ids.mapNotNull(byId::get)
+    }
+
+    override suspend fun remap(oldIds: IntArray, newIds: IntArray) {
+        val ids = oldIds.zip(newIds).toMap()
+        widgets.value = widgets.value.map { it.copy(id = ids[it.id] ?: it.id) }
+    }
+
+    override suspend fun removeApp(packageName: String, userSerial: Long): List<Int> {
+        val (gone, kept) = widgets.value.partition {
+            it.provider.packageName == packageName && it.userSerial == userSerial
+        }
+        widgets.value = kept
+        return gone.map { it.id }
+    }
+}
+
+fun fakeWidget(id: Int, colSpan: Int = 2, rowSpan: Int = 2) =
+    HomeWidget(id, colSpan, rowSpan, ComponentName("com.example", "com.example.Widget$id"), 0L)

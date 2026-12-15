@@ -24,18 +24,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.apps.AppSource
+import nickrout.lenslauncher.data.apps.CustomIcons
 import nickrout.lenslauncher.data.apps.DefaultAppRepository
+import nickrout.lenslauncher.data.apps.FileCustomIcons
 import nickrout.lenslauncher.data.apps.LauncherAppsSource
 import nickrout.lenslauncher.data.db.AppPrefsDao
 import nickrout.lenslauncher.data.db.LensDatabase
+import nickrout.lenslauncher.data.db.WidgetDao
 import nickrout.lenslauncher.data.iconpack.AndroidIconPackRepository
 import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.AndroidAppLauncher
+import nickrout.lenslauncher.data.launcher.AndroidAppShortcuts
 import nickrout.lenslauncher.data.launcher.AndroidHomeRole
 import nickrout.lenslauncher.data.launcher.AppLauncher
+import nickrout.lenslauncher.data.launcher.AppShortcuts
 import nickrout.lenslauncher.data.launcher.HomeRole
+import nickrout.lenslauncher.data.pro.ProStore
 import nickrout.lenslauncher.data.settings.DataStoreSettingsRepository
 import nickrout.lenslauncher.data.settings.SettingsRepository
+import nickrout.lenslauncher.data.widgets.DefaultWidgetRepository
+import nickrout.lenslauncher.data.widgets.WidgetRepository
 
 @Qualifier
 @Retention(AnnotationRetention.BINARY)
@@ -54,7 +62,13 @@ annotation class DefaultDispatcher
 abstract class DataBindings {
     @Binds abstract fun appSource(impl: LauncherAppsSource): AppSource
 
+    @Binds abstract fun appShortcuts(impl: AndroidAppShortcuts): AppShortcuts
+
+    @Binds abstract fun customIcons(impl: FileCustomIcons): CustomIcons
+
     @Binds abstract fun appRepository(impl: DefaultAppRepository): AppRepository
+
+    @Binds abstract fun widgetRepository(impl: DefaultWidgetRepository): WidgetRepository
 
     @Binds abstract fun settingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
 
@@ -86,12 +100,19 @@ object DataModule {
     fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> =
         PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
 
+    @Provides @Singleton @ProStore
+    fun proDataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("pro") }
+
     @Provides @Singleton
     fun database(@ApplicationContext context: Context): LensDatabase =
         Room.databaseBuilder(context, LensDatabase::class.java, LensDatabase.NAME).build()
 
     @Provides
     fun appPrefsDao(db: LensDatabase): AppPrefsDao = db.appPrefsDao()
+
+    @Provides
+    fun widgetDao(db: LensDatabase): WidgetDao = db.widgetDao()
 
     @Provides
     fun launcherApps(@ApplicationContext context: Context): LauncherApps =

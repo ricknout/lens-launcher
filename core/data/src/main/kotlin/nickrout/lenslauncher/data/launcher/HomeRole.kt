@@ -10,7 +10,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Whether Lens is the default home app, and how to ask to become it. */
+/** Whether Lens Launcher is the default home app, and how to ask to become it. */
 interface HomeRole {
     fun isDefaultHome(): Boolean
 

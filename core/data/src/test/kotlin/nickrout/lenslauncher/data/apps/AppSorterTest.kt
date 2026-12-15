@@ -22,6 +22,15 @@ class AppSorterTest {
     @Test fun labelAscending_isCaseInsensitive() =
         assertThat(sorted(SortType.LABEL_ASCENDING)).containsExactly("Browser", "calculator", "Maps").inOrder()
 
+    @Test fun custom_followsPositions_thenUnplacedByName() {
+        val placed = listOf(maps.copy(position = 0), browser.copy(position = 1), calc)
+        assertThat(AppSorter.sort(placed.shuffled(), SortType.CUSTOM).map { it.app.label })
+            .containsExactly("Maps", "Browser", "calculator").inOrder()
+    }
+
+    @Test fun custom_withNothingPlaced_isByName() =
+        assertThat(sorted(SortType.CUSTOM)).containsExactly("Browser", "calculator", "Maps").inOrder()
+
     @Test fun labelDescending() =
         assertThat(sorted(SortType.LABEL_DESCENDING)).containsExactly("Maps", "calculator", "Browser").inOrder()
 

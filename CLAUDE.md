@@ -15,6 +15,7 @@ build, test and release commands; this file covers what isn't obvious from it.
   `app/src/main/res/raw/keep.xml`.
 - After a visual change, run `./gradlew recordRoborazziDebug`, then open the changed PNGs in
   `app/src/test/screenshots/` and `app/src/main/play/listings/en-US/graphics/` and look at them before committing.
+- If lint stops with "Unexpected failure during lint analysis", run `./gradlew clean` and check again.
 - `LicensesScreenTest` sometimes hits its 5s timeout under load. Rerun it before treating a failure as real.
 
 ## Conventions
@@ -22,6 +23,12 @@ build, test and release commands; this file covers what isn't obvious from it.
 - US English spelling everywhere: strings, identifiers, test names, comments, docs and commit messages.
   Bundled third-party license texts stay as published.
 - Commit messages: a short imperative subject, then a body explaining why.
+- Call the app "Lens Launcher" in full: in its text, docs, comments, release notes and commit messages. "Lens" on
+  its own means the lens.
+- Release notes (`app/src/main/play/release-notes/en-US/default.txt`, which is also the GitHub release's text) list
+  free and Pro changes separately, under "Free" and "Pro" headings, from the release that introduces Pro onwards.
+  Leave out a heading with nothing under it. That first Pro release alone opens with an "Introducing Lens Launcher
+  Pro" intro. Play allows 500 characters, so check the length.
 - Debug builds use the `nickrout.lenslauncher.debug` package and the label "Lens Debug". Robolectric tests run
   the debug variant, so version strings in screenshots end in `-debug`.
 
@@ -32,8 +39,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 
 - **Three colors only**, from `LensPalette`: background, primary (very high contrast) and secondary (lower contrast,
   still readable). They come from the system's `system_accent1`/`system_neutral1` tones on Android 12+, with
-  Lens pink below that. Every Material color role maps onto these three, so use `MaterialTheme.colorScheme`
-  roles and never hard-code another color.
+  Android's default blue (its palette with no wallpaper colors) below that. Every Material color role maps onto
+  these three, so use `MaterialTheme.colorScheme` roles and never hard-code another color.
 - **Two text styles**: `TitleStyle` (Google Sans Flex semi-bold, 40/48sp, slightly expanded) for page titles,
   and `BodyStyle` (18/24sp) for everything else. Display and headline roles map to Title; every other role maps
   to Body. Roundness (`ROND`) is 0, so strokes end flat.
@@ -42,8 +49,12 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - **No containers** except buttons and chips. Rows sit directly on the background (`SettingRow`,
   `NavigationItem`, `SwitchItem`, `SliderItem`, `ChoiceItem`).
 - **Fills and strokes.** Use solid primary for selected and solid secondary for unselected, with the background
-  color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`).
-  A component is filled or stroked, never both.
+  color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`),
+  except menus, which use `MenuShape` (24dp corners).
+  A component is filled or stroked, never both. Menus are the exception: they're filled with the background, which
+  is the page's own color, so a 2dp secondary outline sets them apart. Build
+  dropdown menus with `LensDropdownMenu`, which draws both. Color swatches are the other exception: they always show
+  their own color, outlined too when it's close to the background.
 - **App icons** (the home grid, the Apps list, About's Lens Launcher icon) keep Pixel Launcher's soft shadow,
   from `IconRenderer.renderShaped(..., shadow = true)`. It is the only shadow in settings. Icon pack icons that
   aren't adaptive keep the pack's own shape, and `renderPackIcon` casts the shadow from their outline.
@@ -53,6 +64,16 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   and delete its `android:tint` attribute.
 - **App shortcut icons** (`ic_shortcut_*.xml`) are adaptive icons: a symbol's path in `ic_shortcut_*_glyph.xml`
   (36dp on the 108dp canvas, `shortcut_foreground`) over `shortcut_background`, the settings primary and background.
+- Bottom sheets use `LensBottomSheet`: it stops beneath the status bar over a scrim, so the status bar keeps the
+  page's icon colors even for a sheet in another theme. Its drag handle is drawn over the content, over a strip that
+  keeps touches from the content beneath so they drag the sheet, and nothing pads the content for the handle or system
+  bars, so scrolling lists aren't clipped short of them: content pads itself by `sheetContentPadding`, a list inside
+  its scroll.
+- A search field in a list is pinned: a `stickyHeader` with `Modifier.pinnedBelowPadding` (a lazy list would pin it
+  behind the top bar or handle), and `ResultsFromTop` so a new query shows the best matches under it, as on home.
+- **Screen readers.** Page, sheet and group titles are headings. Anything done by holding or dragging also needs a
+  way TalkBack can reach: a long-click action (the lens's app menu) or custom actions (moving rows, editing widgets).
+  Content that isn't showing (the other home page, home behind search) is hidden from the accessibility tree.
 - Each page opens with its title as the first list item. `LensTopBar` shows the title in body text once that
   item has scrolled away.
 
@@ -66,6 +87,20 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   - `lensSpring` first arrives at its target after exactly the configured duration.
   - The home grow uses `LENS_GROWTH_DAMPING_RATIO` (medium bouncy).
   - The settings preview uses `LENS_DAMPING_RATIO` (low bouncy).
+- Two-finger swipes (search, notifications) count only when the second finger lands within `TWO_FINGER_WINDOW_MS`
+  of the first and before the lens rises; any other second finger is ignored as before, so they never take a lens
+  drag. `TwoFingerGesture` locks them to an axis at touch slop: up or down swipes, sideways drags home's pager
+  (`PageDrag`) through the pager's own overscroll effect, so it stretches at the ends like a one-finger drag. On the widgets page, `twoFingerSwipes` (`lens/TwoFingerSwipe.kt`) watches touches before the widgets do,
+  and takes the touch from them once two fingers land together. The notification shade opens through a hidden API by reflection (`NotificationShade`), and its setting hides
+  where Android blocks it. `adb shell input` can't send two fingers: on an emulator that allows root, write
+  multi-touch events with `sendevent`, including a pressure value, or a finger doesn't count as down.
+- Anything drawn straight on home's background (the widgets page's own controls) uses `OnWallpaper` and
+  `OnWallpaperFill`, never plain white: `LocalWallpaperContent` takes them from the current theme's background and
+  primary: the light one of the two, or, over a light background color or a wallpaper Android says suits dark text,
+  the dark one, with the other on fills (primary is the light one in the dark theme, background in the light). The status bar icons follow it. In home's bottom menu, the current page's pill follows
+  Lens Launcher's own theme (the settings background, with its symbol in primary) where the background is as light
+  or dark as the theme. Elsewhere, and on a background color set to match the theme, it's filled with `OnWallpaper`,
+  its symbol in `OnWallpaperFill`, so it matches the other symbols.
 - The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 
@@ -78,11 +113,20 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - In the settings back stack, only the top entry accepts touches (`TouchableWhen` in `SettingsApp.kt`), so taps
   can't land on a screen that's fading out.
 - GitHub strips `target="_blank"` from README links.
-- The Play and README screenshots come from `StoreScreenshots` (Robolectric, generic apps, the Lens brand palette),
-  written to `app/src/main/play/listings/en-US/graphics/`. Keep them to five per device, in the README's order.
+- The Play and README screenshots come from `StoreScreenshots` (Robolectric, generic apps, the fallback palette),
+  written to `app/src/main/play/listings/en-US/graphics/`. Play allows up to eight per device; keep the
+  README in the same order.
   promote.yml uploads them with `publishReleaseListing`, which skips unchanged sets and, with no text files there,
   never touches the listing text. Don't add `title.txt` or descriptions there unless the listing should be managed
   from the repo.
+- Widgets are hosted with `WidgetHost.HOST_ID` (1024). Never change it: every placed widget belongs to that host,
+  and the restore broadcast (`WidgetRestoreReceiver`) names it. In widget gestures, read `positionChange()` before
+  consuming a change, since a consumed change reports no movement.
+  An app's widgets are removed only when it's uninstalled (`WidgetCleanup`), never because it isn't installed: after
+  a restore, Play installs apps after Lens Launcher's data returns, and their widgets wait as "Tap to add again".
+- Every way Lens Launcher opens an app (the lens, the Apps screen, app shortcuts, and search when it comes) must go
+  through `AppGate.mayOpen` (`apps/AppLock.kt`), or a locked app opens without asking. The gate's prompt is a
+  `BiometricPrompt`, which is why both activities are `FragmentActivity`. It asks on every open.
 - Icon packs are found by the intents in `AndroidIconPackRepository.ICON_PACK_INTENTS`. Each one also needs a
   `<queries>` entry in the manifest, or Android 11+ hides the packs; `IconPackQueriesTest` checks this.
 

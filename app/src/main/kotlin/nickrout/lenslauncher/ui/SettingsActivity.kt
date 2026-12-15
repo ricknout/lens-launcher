@@ -5,25 +5,34 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.luminance
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import nickrout.lenslauncher.apps.BiometricAuthenticator
+import nickrout.lenslauncher.apps.LocalAppGate
+import nickrout.lenslauncher.apps.LockGate
 import nickrout.lenslauncher.settings.SettingsApp
 import nickrout.lenslauncher.settings.SettingsViewModel
+import nickrout.lenslauncher.settings.pro.ProViewModel
 import nickrout.lenslauncher.theme.LensTheme
 
 /** Settings. Its class name is kept from 3.x so existing app-drawer shortcuts keep working. */
 @AndroidEntryPoint
-class SettingsActivity : ComponentActivity() {
+class SettingsActivity : FragmentActivity() {
+
+    // FragmentActivity, for the biometric prompt that opening or locking a locked app shows.
+    private val gate by lazy { LockGate(this, BiometricAuthenticator(this)) }
 
     private val viewModel: SettingsViewModel by viewModels()
+    private val proViewModel: ProViewModel by viewModels()
 
     // The role request dialog only appears when started for a result: it needs to know the calling package.
     private val homeRoleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -47,12 +56,15 @@ class SettingsActivity : ComponentActivity() {
             LensTheme(s.themeMode) {
                 val lightBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
                 LaunchedEffect(lightBars) { setLightSystemBars(lightBars) }
-                SettingsApp(
-                    settingsViewModel = viewModel,
-                    onSetDefaultHome = ::requestDefaultHome,
-                    onShowApps = ::showApps,
-                    onExit = ::finish,
-                )
+                CompositionLocalProvider(LocalAppGate provides gate) {
+                    SettingsApp(
+                        settingsViewModel = viewModel,
+                        onSetDefaultHome = ::requestDefaultHome,
+                        onShowApps = ::showApps,
+                        onExit = ::finish,
+                        proViewModel = proViewModel,
+                    )
+                }
             }
         }
     }
@@ -74,7 +86,7 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    /** Opens the lens directly, so it can be tried without making Lens the default home app. */
+    /** Opens the lens directly, so it can be tried without making Lens Launcher the default home app. */
     private fun showApps() {
         startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }

@@ -1,5 +1,7 @@
 package nickrout.lenslauncher.lens
 
+import android.content.Context
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
@@ -7,20 +9,33 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
+import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.IconShape
+import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
+import nickrout.lenslauncher.theme.LensTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -51,15 +66,239 @@ class LensGridTest {
     )
     private val launched = mutableListOf<Pair<LensItem, Rect>>()
 
-    private fun setContent(style: LensStyle = this.style) {
+    private val ran = mutableListOf<String>()
+
+    private val swipes = mutableListOf<String>()
+
+    private fun setContent(style: LensStyle = this.style, holdDelayMs: Int? = null, withSwipes: Boolean = false) {
         compose.setContent {
-            LensGrid(
-                items = items,
-                style = style,
-                onLaunch = { item, rect -> launched += item to rect },
-                modifier = Modifier.size(360.dp, 640.dp).testTag("lens"),
-            )
+            LensTheme(ThemeMode.LIGHT, dynamicColor = false) {
+                LensGrid(
+                    items = items,
+                    style = style,
+                    onLaunch = { item, rect -> launched += item to rect },
+                    modifier = Modifier.size(360.dp, 640.dp).testTag("lens"),
+                    holdDelayMs = holdDelayMs,
+                    onSwipeUp = if (withSwipes) ({ swipes += "up" }) else null,
+                    onSwipeDown = if (withSwipes) ({ swipes += "down" }) else null,
+                    loadMenu = { item ->
+                        listOf("New message", "App info", "Hide from home").map { label ->
+                            LensMenuEntry(label, symbol = R.drawable.ic_info, shortcut = label == "New message") {
+                                ran += "$label: ${item.label}"
+                            }
+                        }
+                    },
+                )
+            }
         }
+    }
+
+    /** Raises the lens over [index] and rests there for [restMs], with the frame clock under the test's control. */
+    private fun holdOn(index: Int, restMs: Long) {
+        val target = restingCenter(index)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("lens").performTouchInput {
+            down(target - Offset(30f, 30f))
+            moveTo(target - Offset(10f, 10f))
+            moveTo(target)
+        }
+        compose.mainClock.advanceTimeBy(restMs)
+    }
+
+    /**
+     * Two fingers down together, the first at [start] and the second beside it, moved [dy] px each in steps, then
+     * lifted.
+     */
+    private fun twoFingerSwipe(dy: Float, secondFingerDelayMs: Long = 0, start: Offset = Offset(300f, 600f)) {
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("lens").performTouchInput {
+            down(0, start)
+            if (secondFingerDelayMs > 0) advanceEventTime(secondFingerDelayMs)
+            down(1, start + Offset(120f, 0f))
+            repeat(5) {
+                updatePointerBy(0, Offset(0f, dy / 5))
+                updatePointerBy(1, Offset(0f, dy / 5))
+                move()
+            }
+            up(0)
+            up(1)
+        }
+        // Long enough for a raised lens to lower and launch.
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun twoFingerSwipeUp_opensSearch_andLaunchesNothing() {
+        setContent(withSwipes = true)
+        twoFingerSwipe(dy = -300f)
+        assertThat(swipes).containsExactly("up")
+        assertThat(launched).isEmpty()
+    }
+
+    @Test
+    fun twoFingerSwipeDown_opensNotifications_andLaunchesNothing() {
+        setContent(withSwipes = true)
+        twoFingerSwipe(dy = 300f)
+        assertThat(swipes).containsExactly("down")
+        assertThat(launched).isEmpty()
+    }
+
+    @Test
+    fun twoFingerTap_doesNothing() {
+        setContent(withSwipes = true)
+        twoFingerSwipe(dy = 0f)
+        assertThat(swipes).isEmpty()
+        assertThat(launched).isEmpty()
+    }
+
+    @Test
+    fun lateSecondFinger_isNoSwipe_andTheLensLaunchesAsBefore() {
+        setContent(withSwipes = true)
+        twoFingerSwipe(dy = -300f, secondFingerDelayMs = 300, start = restingCenter(27) + Offset(0f, 300f))
+        assertThat(swipes).isEmpty()
+        assertThat(launched.map { it.first.label }).containsExactly("App 27")
+    }
+
+    @Test
+    fun oneFingerDrag_withSwipesOn_launchesAsBefore() {
+        setContent(withSwipes = true)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("lens").performTouchInput {
+            down(restingCenter(27) + Offset(0f, 300f))
+            moveTo(restingCenter(27))
+            up()
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.waitForIdle()
+        assertThat(swipes).isEmpty()
+        assertThat(launched.map { it.first.label }).containsExactly("App 27")
+    }
+
+    @Test
+    fun twoFingers_withSwipesOff_areNoSwipe() {
+        setContent(withSwipes = false)
+        twoFingerSwipe(dy = -300f, start = restingCenter(27) + Offset(0f, 300f))
+        assertThat(swipes).isEmpty()
+        assertThat(launched.map { it.first.label }).containsExactly("App 27")
+    }
+
+    /** Where [text] is drawn, in px within the lens. */
+    private fun centerOf(text: String): Offset {
+        val bounds = compose.onNodeWithText(text).getBoundsInRoot()
+        val density = compose.density.density
+        return Offset(
+            (bounds.left + bounds.right).value / 2 * density,
+            (bounds.top + bounds.bottom).value / 2 * density,
+        )
+    }
+
+    @Test
+    fun hold_opensTheMenu_andReleasingOnAnItemRunsIt() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_000)
+        compose.onNodeWithText("App info").assertExists()
+        val item = centerOf("Hide from home")
+        compose.onNodeWithTag("lens").performTouchInput {
+            moveTo(item)
+            up()
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(ran).containsExactly("Hide from home: App 22")
+        assertThat(launched).isEmpty()
+        compose.onNodeWithText("App info").assertDoesNotExist()
+    }
+
+    @Test
+    fun hold_thenMovingOffTheAppAndMenu_cancels() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_000)
+        compose.onNodeWithText("App info").assertExists()
+        val away = restingCenter(22) + Offset(0f, 300f)
+        compose.onNodeWithTag("lens").performTouchInput {
+            moveTo(away)
+            up()
+        }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(ran).isEmpty()
+        assertThat(launched).isEmpty()
+        compose.onNodeWithText("App info").assertDoesNotExist()
+    }
+
+    @Test
+    fun hold_thenReleasingOnTheApp_launchesIt() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_000)
+        compose.onNodeWithText("App info").assertExists()
+        compose.onNodeWithTag("lens").performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(ran).isEmpty()
+        assertThat(launched.map { it.first.label }).containsExactly("App 22")
+    }
+
+    @Test
+    fun shortRest_opensNoMenu() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 300)
+        compose.onNodeWithText("App info").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutHoldDelay_restingOpensNoMenu() {
+        setContent(holdDelayMs = null)
+        holdOn(22, restMs = 2_000)
+        compose.onNodeWithText("App info").assertDoesNotExist()
+        compose.onNodeWithTag("lens").performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(launched.map { it.first.label }).containsExactly("App 22")
+    }
+
+    /** Turns on touch exploration, as a screen reader such as TalkBack does. */
+    private fun screenReaderOn() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        shadowOf(context.getSystemService(AccessibilityManager::class.java)).setTouchExplorationEnabled(true)
+    }
+
+    @Test
+    fun withAScreenReader_longPressingAnApp_opensItsMenu_andAnItemRuns() {
+        screenReaderOn()
+        setContent(holdDelayMs = 500)
+        compose.onNodeWithContentDescription("App 22").performSemanticsAction(SemanticsActions.OnLongClick)
+        compose.onNodeWithText("Hide from home").performClick()
+        compose.waitForIdle()
+        assertThat(ran).containsExactly("Hide from home: App 22")
+        assertThat(launched).isEmpty()
+        compose.onNodeWithText("App info").assertDoesNotExist()
+    }
+
+    @Test
+    fun withAScreenReader_andNoHoldMenu_appsHaveNoLongPress() {
+        screenReaderOn()
+        setContent(holdDelayMs = null)
+        compose.onNodeWithContentDescription(
+            "App 22",
+        ).assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnLongClick))
+        compose.onNodeWithContentDescription("App 22").performClick()
+        compose.waitForIdle()
+        assertThat(launched.map { it.first.label }).containsExactly("App 22")
+    }
+
+    @Test
+    fun screenshot_lensMenu_hoveredItem() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_500)
+        // The clock runs freely again, so the move lands and the pill fades fully in.
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithTag("lens").performTouchInput { moveTo(centerOf("App info")) }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/screenshots/lens_menu_hovered.png")
+    }
+
+    @Test
+    fun screenshot_lensMenu() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_500)
+        compose.onRoot().captureRoboImage("src/test/screenshots/lens_menu.png")
     }
 
     /** Center of [index] at rest, in px, from the same engine the composable uses. */

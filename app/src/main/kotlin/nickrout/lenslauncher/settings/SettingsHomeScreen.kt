@@ -1,5 +1,10 @@
 package nickrout.lenslauncher.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,16 +16,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.settings.components.SymbolButton
+import nickrout.lenslauncher.settings.pro.ProPrompt
+import nickrout.lenslauncher.settings.pro.ProUiState
 
 @Composable
 fun SettingsHomeScreen(
@@ -28,9 +37,24 @@ fun SettingsHomeScreen(
     onSetDefaultHome: () -> Unit,
     onShowApps: () -> Unit,
     onNavigate: (Any) -> Unit,
+    pro: ProUiState? = null,
+    onShowPro: () -> Unit = {},
+    onSnoozeProPrompt: () -> Unit = {},
 ) {
-    val categories = listOf(
+    val proCategory = pro?.let {
+        val owned = it.state == ProState.PRO
+        Category(
+            ProRoute,
+            R.string.category_pro,
+            if (owned) R.string.pro_unlocked else R.string.category_pro_summary,
+            R.drawable.ic_workspace_premium,
+            checked = owned,
+        )
+    }
+    val categories = listOfNotNull(
         Category(LensRoute, R.string.category_lens, R.string.category_lens_summary, icon = null),
+        // Home is mostly Pro features, so it's listed once Pro is offered.
+        pro?.let { Category(HomeRoute, R.string.category_home, R.string.category_home_summary, R.drawable.ic_home) },
         Category(AppsRoute, R.string.category_apps, R.string.category_apps_summary, R.drawable.ic_apps),
         Category(
             AppearanceRoute,
@@ -44,16 +68,32 @@ fun SettingsHomeScreen(
             R.string.category_feedback_summary,
             R.drawable.ic_vibration,
         ),
+        proCategory,
         Category(AboutRoute, R.string.category_about, R.string.category_about_summary, R.drawable.ic_info),
     )
+    // The banners can arrive a moment after the page: the Pro state and its snooze load, and the home role is checked
+    // again on resume. A banner showing from the start is simply there, but one that arrives later grows open as it
+    // fades in, easing the rows below down rather than making them jump, and closes the same way.
+    val motion = MaterialTheme.motionScheme
+    val enter = expandVertically(motion.defaultSpatialSpec(), expandFrom = Alignment.Top) +
+        fadeIn(motion.defaultEffectsSpec())
+    val exit = shrinkVertically(motion.defaultSpatialSpec(), shrinkTowards = Alignment.Top) +
+        fadeOut(motion.defaultEffectsSpec())
+    // Only once Lens Launcher is the home app, so the two prompts never stack.
+    val proPrompt = isDefaultHome && pro != null && pro.state == ProState.FREE && !pro.promptSnoozed
     SettingsScaffold(
         title = stringResource(R.string.settings_title),
         onBack = null,
         actions = { SymbolButton(R.drawable.ic_apps, stringResource(R.string.show_apps), onShowApps) },
     ) {
-        if (!isDefaultHome) {
-            item(key = "default-home") {
+        item(key = "default-home") {
+            AnimatedVisibility(!isDefaultHome, enter = enter, exit = exit) {
                 DefaultHomePrompt(onSetDefaultHome)
+            }
+        }
+        item(key = "pro-prompt") {
+            AnimatedVisibility(proPrompt, enter = enter, exit = exit) {
+                ProPrompt(onShowPro = onShowPro, onNotNow = onSnoozeProPrompt)
             }
         }
         categories.forEach { category ->
@@ -70,6 +110,17 @@ fun SettingsHomeScreen(
                             LensGlyph()
                         }
                     },
+                    trailing = if (category.checked) {
+                        {
+                            Symbol(
+                                R.drawable.ic_verified,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     onClick = { onNavigate(category.route) },
                 )
             }
@@ -77,8 +128,17 @@ fun SettingsHomeScreen(
     }
 }
 
-/** A category row; [icon] is a Material Symbol drawable, or null for the Lens logo. */
-private data class Category(val route: Any, val title: Int, val summary: Int, val icon: Int?)
+/**
+ * A category row; [icon] is a Material Symbol drawable, or null for the Lens Launcher logo. [checked] ends the row with
+ * a check, as Pro does once it's unlocked.
+ */
+private data class Category(
+    val route: Any,
+    val title: Int,
+    val summary: Int,
+    val icon: Int?,
+    val checked: Boolean = false,
+)
 
 /** Invites making Lens Launcher the home app: plain text and the page's one filled button. */
 @Composable

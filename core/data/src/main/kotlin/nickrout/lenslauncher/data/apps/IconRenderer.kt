@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.Drawable
@@ -155,6 +156,20 @@ object IconRenderer {
         canvas.drawBitmap(layer, 0f, 0f, null)
         layer.recycle()
         front?.drawInto(canvas, 0, 0, contentPx, contentPx)
+        return withShadow(content, sizePx)
+    }
+
+    /**
+     * Renders a square [image] (a custom icon) full-bleed in [shape], with the shadow app icons have, so a photo
+     * fills the icon as an adaptive icon's layers do.
+     */
+    fun renderImage(image: Bitmap, sizePx: Int, shape: IconShape): Bitmap {
+        val contentPx = sizePx - 2 * shadowInset(sizePx)
+        val content = createBitmap(contentPx, contentPx)
+        val canvas = Canvas(content)
+        canvas.clipPath(shapePath(shape, contentPx.toFloat()))
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        canvas.drawBitmap(image, null, Rect(0, 0, contentPx, contentPx), paint)
         return withShadow(content, sizePx)
     }
 

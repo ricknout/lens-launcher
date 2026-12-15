@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -15,24 +18,33 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.fakeIconPack
+import nickrout.lenslauncher.settings.components.ColorPickerDialog
 import nickrout.lenslauncher.settings.components.IconPackList
+import nickrout.lenslauncher.settings.pro.ProFeature
 import nickrout.lenslauncher.theme.LensTheme
 import org.junit.Rule
 import org.junit.Test
@@ -150,6 +162,23 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun apps_searchWithNoMatches_saysSo() {
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, apps = emptyList(), query = "zzz"),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("No apps found").assertIsDisplayed()
+    }
+
+    @Test
     fun apps_searchAndToggleVisibility() {
         val maps = fakeApp(1, "Maps")
         var query = ""
@@ -167,12 +196,36 @@ class SettingsScreensTest {
             )
         }
         compose.onNodeWithText("Search apps").performTextInput("ma")
-        compose.onNodeWithText("Maps").performClick()
+        // The state here doesn't filter, so Maps is still the first of two rows.
+        compose.onAllNodesWithContentDescription("Visible on home")[0].performClick()
         assertThat(query).isEqualTo("ma")
         assertThat(toggled).isEqualTo(maps.key to false)
         compose.onNodeWithContentDescription("Cancel").performClick()
         compose.waitForIdle()
         assertThat(query).isEmpty()
+    }
+
+    @Test
+    fun apps_search_staysPinnedBelowTheTopBar_asAppsScroll() {
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, apps = (0 until 30).map { AppEntry(fakeApp(it)) }),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+            )
+        }
+        compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.9f, endY = top + height * 0.1f) }
+        compose.waitForIdle()
+        compose.onNodeWithText("App 0").assertIsNotDisplayed()
+        val field = compose.onNodeWithText("Search apps").assertIsDisplayed().getBoundsInRoot()
+        val back = compose.onNodeWithContentDescription("Back").getBoundsInRoot()
+        assertThat(field.top).isAtLeast(back.bottom)
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_search_pinned.png")
     }
 
     @Test
@@ -260,6 +313,23 @@ class SettingsScreensTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_appearance_wide.png")
     }
 
+    /** Every swatch shows its own color, outlined where it's close to the dialog's background (brown, black). */
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun screenshot_colorPicker_dark() {
+        themed(dark = true) {
+            ColorPickerDialog("Background color", 0xFF6D4C41.toInt(), MaterialTheme.colorScheme.background, {}, {})
+        }
+        captureScreenRoboImage("src/test/screenshots/settings_color_picker_dark.png")
+    }
+
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun screenshot_colorPicker_light() {
+        themed { ColorPickerDialog("Background color", null, MaterialTheme.colorScheme.background, {}, {}) }
+        captureScreenRoboImage("src/test/screenshots/settings_color_picker_light.png")
+    }
+
     @Test
     fun screenshot_appearance_dark() {
         themed(dark = true) { AppearanceScreen(LauncherSettings(iconShape = IconShape.SUNNY), emptyList(), {}, {}, {}) }
@@ -292,5 +362,143 @@ class SettingsScreensTest {
             )
         }
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_dark.png")
+    }
+
+    private fun customApps(order: (List<AppKey>) -> Unit = {}, sortType: SortType = SortType.CUSTOM) = themed {
+        AppsScreen(
+            state = AppsUiState(
+                loading = false,
+                apps = listOf("Camera", "Maps", "Browser").mapIndexed { i, label -> AppEntry(fakeApp(i, label)) },
+                sortType = sortType,
+                proOffered = true,
+                proLocked = false,
+            ),
+            onQueryChange = {},
+            onVisibleChange = { _, _ -> },
+            onShowAll = {},
+            onSortTypeChange = {},
+            onAppInfo = {},
+            onUninstall = {},
+            onBack = {},
+            onOrderChange = order,
+        )
+    }
+
+    @Test
+    fun apps_custom_moveDownSavesTheNewOrder() {
+        var saved: List<String>? = null
+        customApps(order = { keys -> saved = keys.map { it.packageName } })
+        val actions = compose.onNodeWithContentDescription("Reorder Camera").fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        compose.runOnUiThread { actions.single { it.label == "Move down" }.action() }
+        assertThat(saved).containsExactly("com.example.app1", "com.example.app0", "com.example.app2").inOrder()
+    }
+
+    @Test
+    fun apps_handlesOnlyInCustomOrder() {
+        customApps(sortType = SortType.LABEL_ASCENDING)
+        compose.onNodeWithContentDescription("Reorder Camera").assertDoesNotExist()
+    }
+
+    @Test
+    fun apps_lockedCustomOrder_opensPro() {
+        var locked: ProFeature? = null
+        var chosen: SortType? = null
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, proOffered = true, proLocked = true),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = { chosen = it },
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+                onLocked = { locked = it },
+            )
+        }
+        compose.onNodeWithText("Name (A–Z)").performClick()
+        compose.onNodeWithText("Pro").assertExists()
+        compose.onNodeWithText("Custom").performClick()
+        assertThat(locked).isEqualTo(ProFeature.CUSTOM_ORDER)
+        assertThat(chosen).isNull()
+    }
+
+    @Test
+    fun apps_customOrderNotOffered_isntListed() {
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("Name (A–Z)").performClick()
+        compose.onNodeWithText("Custom").assertDoesNotExist()
+    }
+
+    @Test
+    fun screenshot_apps_custom() {
+        customApps()
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_custom.png")
+    }
+
+    private fun menuApps(
+        onVisibleChange: (AppKey, Boolean) -> Unit = { _, _ -> },
+        onShortcut: (AppShortcut) -> Unit = {},
+        onAppInfo: (AppKey) -> Unit = {},
+        onOpen: (AppKey) -> Unit = {},
+    ) = themed {
+        AppsScreen(
+            state = AppsUiState(loading = false, apps = listOf(AppEntry(fakeApp(0, "Camera")))),
+            onQueryChange = {},
+            onVisibleChange = onVisibleChange,
+            onShowAll = {},
+            onSortTypeChange = {},
+            onAppInfo = onAppInfo,
+            onUninstall = {},
+            onBack = {},
+            loadShortcuts = { key -> listOf(AppShortcut(key, "selfie", "Take a selfie", icon = null)) },
+            onShortcut = onShortcut,
+            onOpen = onOpen,
+        )
+    }
+
+    @Test
+    fun apps_longPress_opensTheMenuWithShortcuts() {
+        var started: AppShortcut? = null
+        menuApps(onShortcut = { started = it })
+        compose.onNodeWithText("Camera").performTouchInput { longClick() }
+        compose.onNodeWithText("App info").assertIsDisplayed()
+        compose.onNodeWithText("Take a selfie").performClick()
+        assertThat(started?.id).isEqualTo("selfie")
+        compose.onNodeWithText("App info").assertDoesNotExist()
+    }
+
+    @Test
+    fun apps_menu_hidesTheApp() {
+        var change: Pair<AppKey, Boolean>? = null
+        menuApps(onVisibleChange = { key, visible -> change = key to visible })
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Hide from home").performClick()
+        assertThat(change?.second).isFalse()
+    }
+
+    @Test
+    fun apps_tapOnRow_opensTheApp_andOnlyTheSwitchHidesIt() {
+        var change: Pair<AppKey, Boolean>? = null
+        var opened: AppKey? = null
+        menuApps(onVisibleChange = { key, visible -> change = key to visible }, onOpen = { opened = it })
+        compose.onNodeWithText("Camera").performClick()
+        assertThat(opened?.packageName).isEqualTo("com.example.app0")
+        assertThat(change).isNull()
+        compose.onNodeWithText("App info").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Visible on home").performClick()
+        assertThat(change?.second).isFalse()
     }
 }

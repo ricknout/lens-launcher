@@ -55,6 +55,14 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             iconPack = this[Keys.ICON_PACK],
             sortType = enumOrDefault(this[Keys.SORT], defaults.sortType),
             themeMode = enumOrDefault(this[Keys.THEME], defaults.themeMode),
+            lensAppMenu = this[Keys.LENS_APP_MENU] ?: defaults.lensAppMenu,
+            holdDelayMs = this[Keys.HOLD_DELAY] ?: defaults.holdDelayMs,
+            widgetsPage = this[Keys.WIDGETS_PAGE] ?: defaults.widgetsPage,
+            searchButton = this[Keys.SEARCH_BUTTON] ?: defaults.searchButton,
+            settingsButton = this[Keys.SETTINGS_BUTTON] ?: defaults.settingsButton,
+            wallpaperScrim = this[Keys.WALLPAPER_SCRIM] ?: defaults.wallpaperScrim,
+            swipeUpToSearch = this[Keys.SWIPE_UP_TO_SEARCH] ?: defaults.swipeUpToSearch,
+            swipeDownForNotifications = this[Keys.SWIPE_DOWN_FOR_NOTIFICATIONS] ?: defaults.swipeDownForNotifications,
         ).normalized()
     }
 
@@ -75,6 +83,14 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         setOrRemove(Keys.ICON_PACK, s.iconPack)
         this[Keys.SORT] = s.sortType.name
         this[Keys.THEME] = s.themeMode.name
+        this[Keys.LENS_APP_MENU] = s.lensAppMenu
+        this[Keys.HOLD_DELAY] = s.holdDelayMs
+        this[Keys.WIDGETS_PAGE] = s.widgetsPage
+        this[Keys.SEARCH_BUTTON] = s.searchButton
+        this[Keys.SETTINGS_BUTTON] = s.settingsButton
+        this[Keys.WALLPAPER_SCRIM] = s.wallpaperScrim
+        this[Keys.SWIPE_UP_TO_SEARCH] = s.swipeUpToSearch
+        this[Keys.SWIPE_DOWN_FOR_NOTIFICATIONS] = s.swipeDownForNotifications
     }
 
     private fun <T : Any> MutablePreferences.setOrRemove(key: Preferences.Key<T>, value: T?) {
@@ -101,5 +117,13 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val ICON_PACK = stringPreferencesKey("icon_pack")
         val SORT = stringPreferencesKey("sort_type")
         val THEME = stringPreferencesKey("theme_mode")
+        val LENS_APP_MENU = booleanPreferencesKey("lens_app_menu")
+        val HOLD_DELAY = intPreferencesKey("hold_delay_ms")
+        val WIDGETS_PAGE = booleanPreferencesKey("widgets_page")
+        val SEARCH_BUTTON = booleanPreferencesKey("search_button")
+        val SETTINGS_BUTTON = booleanPreferencesKey("settings_button")
+        val WALLPAPER_SCRIM = booleanPreferencesKey("wallpaper_scrim")
+        val SWIPE_UP_TO_SEARCH = booleanPreferencesKey("swipe_up_to_search")
+        val SWIPE_DOWN_FOR_NOTIFICATIONS = booleanPreferencesKey("swipe_down_for_notifications")
     }
 }

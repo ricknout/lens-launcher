@@ -6,11 +6,13 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +40,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -69,13 +79,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -89,12 +107,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
@@ -112,6 +134,9 @@ val GridUnit = 8.dp
 /** Horizontal page margin; text, icons and controls all start and end on it. */
 val PageMargin = 24.dp
 
+/** The space below a search field, before its results: the same on home and wherever search is pinned. */
+val SearchFieldBottomPadding = GridUnit * 2
+
 /** The only stroke width. */
 val StrokeWidth = 2.dp
 
@@ -126,7 +151,33 @@ fun contentCenteringInset(): Dp {
 }
 
 private val RowPadding = 16.dp
-private val IconSize = 24.dp
+val IconSize = 24.dp
+
+/** The corners of every menu: the Apps screen's, its sort menu and the lens's. Menus are the one rounded rectangle. */
+val MenuShape = RoundedCornerShape(GridUnit * 3)
+
+/**
+ * Every menu: filled with the page's own background and outlined, so it stands apart from the page beneath, where its
+ * shadow barely shows in the dark.
+ */
+@Composable
+fun LensDropdownMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    offset: DpOffset = DpOffset.Zero,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        offset = offset,
+        shape = MenuShape,
+        containerColor = colors.background,
+        border = BorderStroke(StrokeWidth, colors.secondary),
+        content = content,
+    )
+}
 private val IconGap = 16.dp
 
 /** A Material Symbol (Outlined, weight 400) from res/drawable, tinted with the current content color. */
@@ -142,8 +193,48 @@ fun Symbol(
 
 /** An icon button whose icon sits on the page margin when placed at the edge of the top bar. */
 @Composable
-fun SymbolButton(@DrawableRes id: Int, contentDescription: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    IconButton(onClick = onClick, modifier = modifier) { Symbol(id, contentDescription) }
+fun SymbolButton(
+    @DrawableRes id: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    IconButton(onClick = onClick, modifier = modifier, enabled = enabled) { Symbol(id, contentDescription) }
+}
+
+/**
+ * A page's reset action for its top bar: the reset symbol, which asks first, in a dialog saying what it resets
+ * ([message]), and resets with [onReset] once confirmed. It's disabled while the page is already at its defaults
+ * ([enabled] false), as there's nothing to reset.
+ */
+@Composable
+fun ResetDefaultsButton(message: String, enabled: Boolean, onReset: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    SymbolButton(
+        R.drawable.ic_reset_settings,
+        stringResource(R.string.reset_defaults),
+        { confirming = true },
+        enabled = enabled,
+    )
+    if (confirming) {
+        val colors = MaterialTheme.colorScheme
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            containerColor = colors.background,
+            titleContentColor = colors.primary,
+            textContentColor = colors.secondary,
+            title = { Text(stringResource(R.string.reset_confirm_title)) },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = false
+                    onReset()
+                }) { Text(stringResource(R.string.reset)) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
 }
 
 /**
@@ -157,9 +248,14 @@ fun SettingsScaffold(
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    listState: LazyListState = rememberLazyListState(),
+    /**
+     * Drawn behind the whole page, under the bars too. The top bar is then see-through, and the list is clipped
+     * below it rather than scrolling under it.
+     */
+    backdrop: (@Composable () -> Unit)? = null,
     content: LazyListScope.() -> Unit,
 ) {
-    val listState = rememberLazyListState()
     val overscroll = rememberOverscrollEffect()
     val stretchWhenFits = remember(listState, overscroll) { StretchWhenContentFits(listState, overscroll) }
     val titleScrolledAway by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 } }
@@ -169,21 +265,37 @@ fun SettingsScaffold(
         modifier = modifier.nestedScroll(stretchWhenFits),
         containerColor = colors.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = { LensTopBar(title, titleScrolledAway, onBack, contentInset = inset, actions = actions) },
+        topBar = {
+            LensTopBar(
+                title,
+                titleScrolledAway,
+                onBack,
+                contentInset = inset,
+                actions = actions,
+                seeThrough = backdrop != null,
+            )
+        },
     ) { padding ->
+        backdrop?.invoke()
+        val barHeight = if (backdrop != null) padding.calculateTopPadding() else 0.dp
         LazyColumn(
             state = listState,
             overscrollEffect = overscroll,
             // Fill the page so drags below short content, or beside it on a wide window, still reach the list.
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = padding.centered(inset, bottomExtra = GridUnit * 5),
+            modifier = Modifier.fillMaxSize().padding(top = barHeight).clipToBounds(),
+            contentPadding = padding.centered(
+                inset,
+                bottomExtra = GridUnit * 5,
+                top =
+                    padding.calculateTopPadding() - barHeight,
+            ),
         ) {
             item(key = "page-title") {
                 Text(
                     title,
                     style = MaterialTheme.typography.headlineLarge,
                     color = colors.primary,
-                    modifier = Modifier.padding(
+                    modifier = Modifier.semantics { heading() }.padding(
                         start = PageMargin,
                         end = PageMargin,
                         top = GridUnit * 2,
@@ -219,14 +331,14 @@ fun AppIcon(bitmap: ImageBitmap, size: Dp, modifier: Modifier = Modifier) {
 
 /**
  * Content padding for a page list: the scaffold's [padding] top and bottom (plus [bottomExtra]), and on each side
- * the larger of its side padding and the centering [inset].
+ * the larger of its side padding and the centering [inset]. [top] replaces the top, as for a list placed below the bar.
  */
 @Composable
-fun PaddingValues.centered(inset: Dp, bottomExtra: Dp = 0.dp): PaddingValues {
+fun PaddingValues.centered(inset: Dp, bottomExtra: Dp = 0.dp, top: Dp = calculateTopPadding()): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = maxOf(calculateStartPadding(direction), inset),
-        top = calculateTopPadding(),
+        top = top,
         end = maxOf(calculateEndPadding(direction), inset),
         bottom = calculateBottomPadding() + bottomExtra,
     )
@@ -244,8 +356,11 @@ fun LensTopBar(
     modifier: Modifier = Modifier,
     contentInset: Dp = 0.dp,
     actions: @Composable RowScope.() -> Unit = {},
+    /** No background, to show what's behind the page. */
+    seeThrough: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
+    val container = if (seeThrough) Color.Transparent else colors.background
     // Each side takes the larger of the bar's own inset (a cutout or side navigation bar) and the content's
     // centering inset, as the page list does, so the edge icons stay on the content's margins.
     val direction = LocalLayoutDirection.current
@@ -273,8 +388,8 @@ fun LensTopBar(
             Row(Modifier.padding(end = GridUnit), verticalAlignment = Alignment.CenterVertically) { actions() }
         },
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = colors.background,
-            scrolledContainerColor = colors.background,
+            containerColor = container,
+            scrolledContainerColor = container,
             navigationIconContentColor = colors.primary,
             actionIconContentColor = colors.primary,
         ),
@@ -283,15 +398,15 @@ fun LensTopBar(
 
 /**
  * Native Android lists stretch on overscroll even when their content fits, but Compose only stretches a list that
- * can scroll. While the list has nowhere to scroll, this starts the list's own overscroll stretch from leftover
+ * can scroll. Set as a nested scroll parent of the list or page scrolled by [state], with its [overscroll] effect. While the list has nowhere to scroll, this starts the list's own overscroll stretch from leftover
  * drag. Once a stretch is in progress the list dispatches overscroll itself (growing, relaxing and releasing it),
  * so this steps aside rather than feeding the same effect twice.
  */
-private class StretchWhenContentFits(private val listState: LazyListState, private val overscroll: OverscrollEffect?) :
+class StretchWhenContentFits(private val state: ScrollableState, private val overscroll: OverscrollEffect?) :
     NestedScrollConnection {
     override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
         val effect = overscroll ?: return Offset.Zero
-        val fits = !listState.canScrollForward && !listState.canScrollBackward
+        val fits = !state.canScrollForward && !state.canScrollBackward
         val idle = !effect.isInProgress
         if (!fits || !idle || source != NestedScrollSource.UserInput || available == Offset.Zero) return Offset.Zero
         effect.applyToScroll(available, source) { Offset.Zero }
@@ -306,7 +421,9 @@ fun LazyListScope.groupHeader(title: String) {
             title,
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.secondary,
-            modifier = Modifier.padding(start = PageMargin, end = PageMargin, top = GridUnit * 5, bottom = GridUnit),
+            modifier = Modifier.semantics {
+                heading()
+            }.padding(start = PageMargin, end = PageMargin, top = GridUnit * 5, bottom = GridUnit),
         )
     }
 }
@@ -328,7 +445,10 @@ fun SettingRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(IconGap),
+        // Read as one by a screen reader, title then summary, even when the row isn't tappable (a tappable row
+        // merges its content already).
         modifier = modifier
+            .semantics(mergeDescendants = true) {}
             .fillMaxWidth()
             .heightIn(min = GridUnit * 8)
             .padding(horizontal = PageMargin, vertical = RowPadding)
@@ -379,12 +499,19 @@ fun SwitchItem(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     summary: String? = null,
+    enabled: Boolean = true,
 ) {
     SettingRow(
         title = title,
-        modifier = modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        modifier = modifier.toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onCheckedChange,
+        ),
         summary = summary?.let { { Text(it) } },
         trailing = { LensSwitch(checked) },
+        enabled = enabled,
     )
 }
 
@@ -393,11 +520,11 @@ fun SwitchItem(
  * a 2dp secondary outline and thumb.
  */
 @Composable
-fun LensSwitch(checked: Boolean, modifier: Modifier = Modifier) {
+fun LensSwitch(checked: Boolean, modifier: Modifier = Modifier, onCheckedChange: ((Boolean) -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     Switch(
         checked = checked,
-        onCheckedChange = null,
+        onCheckedChange = onCheckedChange,
         modifier = modifier,
         colors = SwitchDefaults.colors(
             checkedThumbColor = colors.background,
@@ -518,18 +645,23 @@ fun <T> ChoiceItem(
 private fun lowContrast(color: Color, background: Color) = abs(color.luminance() - background.luminance()) < 0.08f
 
 /**
- * A color shown as a filled circle. A color that would vanish against the background is shown as a 2dp
- * secondary ring instead.
+ * A color shown as a filled circle, always in that color: it's what's being chosen. A color that would vanish
+ * against the background (brown or black in the dark theme, white in the light) also gets a 2dp secondary outline
+ * to mark its edge, the one fill with a stroke besides menus.
  */
 @Composable
 fun ColorSwatch(color: Color, modifier: Modifier = Modifier, size: Dp = GridUnit * 4) {
     val colors = MaterialTheme.colorScheme
-    val swatch = modifier.size(size)
+    val swatch = modifier.size(size).background(color, CircleShape)
     Box(
-        if (lowContrast(color, colors.background)) {
+        if (lowContrast(
+                color,
+                colors.background,
+            )
+        ) {
             swatch.border(StrokeWidth, colors.secondary, CircleShape)
         } else {
-            swatch.background(color, CircleShape)
+            swatch
         },
     )
 }
@@ -642,3 +774,93 @@ private fun SelectableSwatch(color: Color, selected: Boolean, description: Strin
 }
 
 private fun colorName(color: Color): String = "#%06X".format(color.toArgb() and 0xFFFFFF)
+
+/** A search field drawn as a 2dp secondary pill outline, with no fill, showing [placeholder] while empty. */
+@Composable
+fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    /** Called by the keyboard's search action, which is offered only when this is given. */
+    onSearch: (() -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyLarge.copy(color = colors.primary)
+    // The field owns its text and reports each change; nothing else sets the query, so none flows back down.
+    val field = rememberTextFieldState(query)
+    val currentOnQueryChange by rememberUpdatedState(onQueryChange)
+    LaunchedEffect(field) { snapshotFlow { field.text.toString() }.collect { currentOnQueryChange(it) } }
+    BasicTextField(
+        state = field,
+        lineLimits = TextFieldLineLimits.SingleLine,
+        keyboardOptions = if (onSearch !=
+            null
+        ) {
+            KeyboardOptions(imeAction = ImeAction.Search)
+        } else {
+            KeyboardOptions.Default
+        },
+        onKeyboardAction = onSearch?.let { search -> KeyboardActionHandler { search() } },
+        textStyle = style,
+        cursorBrush = SolidColor(colors.primary),
+        modifier = modifier.fillMaxWidth(),
+        decorator = { innerField ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+                modifier = Modifier
+                    .height(GridUnit * 7)
+                    .border(StrokeWidth, colors.secondary, CircleShape)
+                    .padding(start = GridUnit * 2, end = GridUnit),
+            ) {
+                Symbol(R.drawable.ic_search, contentDescription = null, tint = colors.secondary)
+                Box(Modifier.weight(1f)) {
+                    if (field.text.isEmpty()) {
+                        Text(placeholder, style = style, color = colors.secondary)
+                    }
+                    innerField()
+                }
+                if (field.text.isNotEmpty()) {
+                    CompositionLocalProvider(LocalContentColor provides colors.secondary) {
+                        SymbolButton(R.drawable.ic_close, stringResource(R.string.cancel), { field.clearText() })
+                    }
+                }
+            }
+        },
+    )
+}
+
+/**
+ * Keeps a pinned header ([LazyListScope.stickyHeader] with this [key]) just below the list's top content padding.
+ * A lazy list pins its headers to the very top of the list, behind whatever that padding makes room for: a page's
+ * top bar, or a sheet's drag handle. Once the header reaches the top, this moves it down by the padding it went
+ * under, so it rests below the bar or handle as the list scrolls beneath it, like search on home. It stays above the
+ * rows, and fills its own bounds and the padding with [background], so nothing shows half-cut above it.
+ */
+fun Modifier.pinnedBelowPadding(state: LazyListState, key: Any, background: Color): Modifier {
+    // Where the header sits below the padding's lower edge, once lifted: never above it.
+    fun top() = (state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0).coerceAtLeast(0)
+    fun lift() = top() - (state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.offset ?: 0)
+    return zIndex(1f)
+        .graphicsLayer { translationY = lift().toFloat() }
+        .drawBehind {
+            val padding = state.layoutInfo.beforeContentPadding.toFloat()
+            drawRect(background)
+            // The padding, wherever it is relative to the header: rows scrolled into it are hidden.
+            drawRect(background, topLeft = Offset(0f, -top() - padding), size = Size(size.width, padding))
+        }
+}
+
+/**
+ * When [query] changes while the list is scrolled past its pinned search header (the item at [index]), scrolls back
+ * so the results start just under it, as search on home does, rather than leaving the best matches hidden above.
+ */
+@Composable
+fun ResultsFromTop(state: LazyListState, query: String, index: Int = 1) {
+    LaunchedEffect(state, query) {
+        val scrolledPast = state.firstVisibleItemIndex > index ||
+            (state.firstVisibleItemIndex == index && state.firstVisibleItemScrollOffset > 0)
+        if (scrolledPast) state.scrollToItem(index)
+    }
+}

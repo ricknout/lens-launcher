@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Lets a two-finger swipe down on the lens open the notifications (NotificationShade). -->
+    <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+
     <!-- Finds the system wallpaper and style picker, opened from Appearance. -->
     <queries>
         <intent>
@@ -96,10 +99,15 @@
             </intent-filter>
         </activity>
 
-        <!-- Component name kept from 3.x so existing app-drawer shortcuts keep working. -->
+        <!--
+          Component name kept from 3.x so existing app-drawer shortcuts keep working. singleTop so opening Settings
+          again (from the lens, a shortcut or another launcher, each with its own intent) returns to the open
+          Settings where it was left, rather than stacking a fresh copy on top of it.
+        -->
         <activity
             android:name=".ui.SettingsActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -108,6 +116,26 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Gives widgets their new IDs after a restore. Only the system, which holds BIND_APPWIDGET, sends it. -->
+        <receiver
+            android:name=".widgets.WidgetRestoreReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_APPWIDGET">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_HOST_RESTORED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Removes an uninstalled app's widgets from the widgets page. Only the system sends this protected broadcast. -->
+        <receiver
+            android:name=".widgets.WidgetPackageReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.PACKAGE_FULLY_REMOVED" />
+                <data android:scheme="package" />
+            </intent-filter>
+        </receiver>
 
     </application>
 

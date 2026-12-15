@@ -15,6 +15,9 @@ enum class SortType {
     ICON_HUE_DESCENDING,
     OPEN_COUNT_MOST_FIRST,
     OPEN_COUNT_LEAST_FIRST,
+
+    /** The user's own order, dragged into place on the Apps screen. A Pro feature. */
+    CUSTOM,
 }
 
 /**
@@ -39,6 +42,22 @@ data class LauncherSettings(
     val iconPack: String? = null,
     val sortType: SortType = SortType.LABEL_ASCENDING,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    /** Holding on an app in the raised lens opens its app menu. A Pro feature. */
+    val lensAppMenu: Boolean = true,
+    /** How long a finger rests on an app in the lens before its menu opens. */
+    val holdDelayMs: Int = DEFAULT_HOLD_DELAY_MS,
+    /** A soft shade at the top and bottom of the wallpaper, behind the status bar and home's buttons. */
+    val wallpaperScrim: Boolean = true,
+    /** A second home page for widgets, chosen from an indicator below the lens. A Pro feature. */
+    val widgetsPage: Boolean = false,
+    /** A search button below the lens, and typing on a keyboard, open search. A Pro feature. */
+    val searchButton: Boolean = false,
+    /** A settings button below the lens opens Settings. A Pro feature. */
+    val settingsButton: Boolean = false,
+    /** Swiping up with two fingers on home opens search. A Pro feature. */
+    val swipeUpToSearch: Boolean = false,
+    /** Swiping down with two fingers on home opens the notifications. A Pro feature. */
+    val swipeDownForNotifications: Boolean = false,
 ) {
 
     /** Clamps every ranged value into its allowed range. */
@@ -47,6 +66,7 @@ data class LauncherSettings(
         distortionFactor = distortionFactor.coerceIn(DISTORTION_RANGE),
         scaleFactor = scaleFactor.coerceIn(SCALE_RANGE),
         animationDurationMs = animationDurationMs.coerceIn(ANIMATION_DURATION_RANGE),
+        holdDelayMs = holdDelayMs.coerceIn(HOLD_DELAY_RANGE),
     )
 
     /** Restores the lens parameters only. */
@@ -56,6 +76,43 @@ data class LauncherSettings(
         scaleFactor = DEFAULT_SCALE_FACTOR,
         animationDurationMs = DEFAULT_ANIMATION_DURATION_MS,
     )
+
+    /** Restores the appearance settings only: theme, background, colors, icon shape and icon pack. */
+    fun withDefaultAppearance(): LauncherSettings = LauncherSettings().let { d ->
+        copy(
+            themeMode = d.themeMode,
+            background = d.background,
+            backgroundColor = d.backgroundColor,
+            highlightColor = d.highlightColor,
+            iconShape = d.iconShape,
+            iconPack = d.iconPack,
+        )
+    }
+
+    /** Restores the home settings only: the widgets page, the app menu on the lens, the scrim, search and gestures. */
+    fun withDefaultHome(): LauncherSettings = LauncherSettings().let { d ->
+        copy(
+            widgetsPage = d.widgetsPage,
+            lensAppMenu = d.lensAppMenu,
+            holdDelayMs = d.holdDelayMs,
+            wallpaperScrim = d.wallpaperScrim,
+            searchButton = d.searchButton,
+            settingsButton = d.settingsButton,
+            swipeUpToSearch = d.swipeUpToSearch,
+            swipeDownForNotifications = d.swipeDownForNotifications,
+        )
+    }
+
+    /** Restores the feedback and display settings only. */
+    fun withDefaultFeedback(): LauncherSettings = LauncherSettings().let { d ->
+        copy(
+            hapticOnHover = d.hapticOnHover,
+            hapticOnLaunch = d.hapticOnLaunch,
+            showNameOnHover = d.showNameOnHover,
+            showNewAppTag = d.showNewAppTag,
+            showTouchSelection = d.showTouchSelection,
+        )
+    }
 
     companion object {
         const val DEFAULT_ICON_SIZE_DP = 18f
@@ -67,6 +124,8 @@ data class LauncherSettings(
         val DISTORTION_RANGE = 0.5f..5f
         val SCALE_RANGE = 1f..3.5f
         val ANIMATION_DURATION_RANGE = 100..400
+        const val DEFAULT_HOLD_DELAY_MS = 500
+        val HOLD_DELAY_RANGE = 300..1000
 
         /** An app counts as new for this long after install, until it is first opened. */
         const val NEW_APP_DURATION_MS = 12L * 60 * 60 * 1000

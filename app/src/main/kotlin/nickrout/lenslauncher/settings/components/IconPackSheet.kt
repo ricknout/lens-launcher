@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
@@ -51,22 +53,13 @@ fun IconPackSheet(
 ) {
     val sheetState = rememberModalBottomSheetState()
     val scope = rememberCoroutineScope()
-    val colors = MaterialTheme.colorScheme
     fun close(then: () -> Unit) {
         scope.launch { sheetState.hide() }.invokeOnCompletion {
             then()
             onDismiss()
         }
     }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        sheetMaxWidth = MaxContentWidth,
-        containerColor = colors.background,
-        contentColor = colors.primary,
-        tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondary) },
-    ) {
+    LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         IconPackList(
             packs = packs,
             selected = selected,
@@ -88,13 +81,18 @@ fun IconPackList(
     val colors = MaterialTheme.colorScheme
     // A pack that has been uninstalled leaves the system icons showing, so that's what reads as selected.
     val effective = selected?.takeIf { packs == null || packs.any { it.packageName == selected } }
-    LazyColumn(modifier.selectableGroup(), contentPadding = PaddingValues(bottom = GridUnit * 2)) {
+    LazyColumn(modifier.selectableGroup(), contentPadding = sheetContentPadding(bottom = GridUnit * 2)) {
         item(key = "title") {
             Text(
                 stringResource(R.string.setting_icon_pack),
                 style = MaterialTheme.typography.headlineLarge,
                 color = colors.primary,
-                modifier = Modifier.padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 3),
+                modifier = Modifier.semantics { heading() }.padding(
+                    start = PageMargin,
+                    end = PageMargin,
+                    bottom =
+                        GridUnit * 3,
+                ),
             )
         }
         item(key = "system") {

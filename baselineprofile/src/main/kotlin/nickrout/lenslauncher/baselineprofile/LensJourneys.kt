@@ -7,7 +7,7 @@ import androidx.test.uiautomator.Until
 
 const val PACKAGE = "nickrout.lenslauncher"
 
-/** Opens Home explicitly (Lens may not be the default home on the test device) and waits for the grid. */
+/** Opens Home explicitly (Lens Launcher may not be the default home on the test device) and waits for the grid. */
 fun MacrobenchmarkScope.startHome() {
     startActivityAndWait(Intent().setClassName(PACKAGE, "$PACKAGE.ui.HomeActivity"))
     device.waitForIdle()

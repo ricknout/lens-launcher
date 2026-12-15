@@ -25,6 +25,7 @@ import nickrout.lenslauncher.settings.components.ColorSwatch
 import nickrout.lenslauncher.settings.components.IconPackSheet
 import nickrout.lenslauncher.settings.components.IconShapeItem
 import nickrout.lenslauncher.settings.components.NavigationItem
+import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.Symbol
 
@@ -74,7 +75,13 @@ fun AppearanceScreen(
     SettingsScaffold(
         title = stringResource(R.string.category_appearance),
         onBack = onBack,
-        actions = { TextButton(onClick = onReset) { Text(stringResource(R.string.reset_defaults)) } },
+        actions = {
+            ResetDefaultsButton(
+                stringResource(R.string.reset_appearance_message),
+                enabled = settings.withDefaultAppearance() != settings,
+                onReset = onReset,
+            )
+        },
     ) {
         item(key = "theme") {
             ChoiceItem(
@@ -120,7 +127,8 @@ fun AppearanceScreen(
             NavigationItem(
                 title = stringResource(R.string.setting_highlight_color),
                 summary = if (settings.highlightColor == null) matchTheme else null,
-                trailing = { ColorSwatch(settings.highlightColor?.let(::Color) ?: colors.secondary) },
+                // Matching the theme, home draws it as it draws the widget border: in primary, over a wallpaper that suits.
+                trailing = { ColorSwatch(settings.highlightColor?.let(::Color) ?: colors.primary) },
                 onClick = { colorTarget = ColorTarget.HIGHLIGHT },
             )
         }
@@ -158,7 +166,7 @@ fun AppearanceScreen(
                 },
             ),
             initial = if (target == ColorTarget.BACKGROUND) settings.backgroundColor else settings.highlightColor,
-            themeColor = if (target == ColorTarget.BACKGROUND) colors.background else colors.secondary,
+            themeColor = if (target == ColorTarget.BACKGROUND) colors.background else colors.primary,
             onConfirm = { color ->
                 onUpdate {
                     if (target ==

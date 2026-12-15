@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.data.apps
 
+import android.net.Uri
 import java.time.Clock
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -16,7 +18,24 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import nickrout.lenslauncher.data.db.AppPrefsDao
 import nickrout.lenslauncher.data.di.ApplicationScope
+import nickrout.lenslauncher.data.pro.ProRepository
+import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.pro.isPro
+import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.SettingsRepository
+import nickrout.lenslauncher.data.settings.SortType
+
+/** What to do with an app's icon when customizing it. */
+sealed interface IconChange {
+    /** Leave it as it is. */
+    data object Keep : IconChange
+
+    /** Go back to the app's own icon. */
+    data object Reset : IconChange
+
+    /** Use the image at [source]. */
+    data class Set(val source: Uri) : IconChange
+}
 
 interface AppRepository {
 
@@ -27,6 +46,22 @@ interface AppRepository {
 
     suspend fun unhideAll()
 
+    /** Locks or unlocks [key]: a locked app asks for the user's fingerprint, face or screen lock before it opens. */
+    suspend fun setLocked(key: AppKey, locked: Boolean)
+
+    /** Stores [keys] as the custom order, first to last. */
+    suspend fun setOrder(keys: List<AppKey>)
+
+    /**
+     * Gives [key] the name [label] (trimmed and cut to [MAX_LABEL_LENGTH]; blank for its own name) and applies
+     * [icon]. Shown only with Pro. @return false if a chosen image couldn't be read, leaving the icon as it was
+     */
+    suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean
+
+    companion object {
+        const val MAX_LABEL_LENGTH = 30
+    }
+
     suspend fun recordLaunch(key: AppKey)
 }
 
@@ -36,6 +71,8 @@ class DefaultAppRepository @Inject constructor(
     private val source: AppSource,
     private val dao: AppPrefsDao,
     settings: SettingsRepository,
+    pro: ProRepository,
+    private val customIcons: CustomIcons,
     private val clock: Clock,
     @ApplicationScope scope: CoroutineScope,
 ) : AppRepository {
@@ -51,16 +88,24 @@ class DefaultAppRepository @Inject constructor(
     override val apps: StateFlow<List<AppEntry>?> = combine(
         installed,
         dao.observeAll(),
-        settings.settings.map { it.sortType }.distinctUntilChanged(),
-    ) { apps, prefs, sortType ->
+        effectiveSortType(settings, pro),
+        isPro(pro),
+        settings.settings.map { it.iconShape }.distinctUntilChanged(),
+    ) { apps, prefs, sortType, isPro, shape ->
         val prefsById = prefs.associateBy { it.id }
         val entries = apps.map { app ->
             val pref = prefsById[app.key.id]
             AppEntry(
-                app = app,
+                app = if (isPro && pref != null) app.customized(pref.customLabel, pref.customIconAt, shape) else app,
                 hidden = pref?.hidden ?: false,
                 openCount = pref?.openCount ?: 0,
                 lastOpenedAt = pref?.lastOpenedAt,
+                position = pref?.position,
+                customLabel = pref?.customLabel,
+                customIcon = pref?.customIconAt != null,
+                originalLabel = app.label,
+                originalIcon = app.icon,
+                locked = isPro && pref?.locked == true,
             )
         }
         AppSorter.sort(entries, sortType)
@@ -70,9 +115,57 @@ class DefaultAppRepository @Inject constructor(
 
     override suspend fun unhideAll() = dao.unhideAll()
 
+    override suspend fun setLocked(key: AppKey, locked: Boolean) = dao.setLocked(key.id, locked)
+
+    override suspend fun setOrder(keys: List<AppKey>) = dao.setOrder(keys.map { it.id })
+
     override suspend fun recordLaunch(key: AppKey) = dao.recordOpened(key.id, clock.millis())
 
+    override suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean {
+        val iconSaved = when (icon) {
+            IconChange.Keep -> true
+
+            IconChange.Reset -> {
+                customIcons.delete(key.id)
+                dao.setCustomIcon(key.id, null)
+                true
+            }
+
+            is IconChange.Set -> customIcons.save(key.id, icon.source).also { saved ->
+                if (saved) dao.setCustomIcon(key.id, clock.millis())
+            }
+        }
+        dao.setCustomLabel(key.id, label?.trim()?.take(AppRepository.MAX_LABEL_LENGTH)?.ifEmpty { null })
+        return iconSaved
+    }
+
+    /** This app with the user's [label] and icon (saved at [iconAt]), where they've chosen them. */
+    private suspend fun LauncherApp.customized(label: String?, iconAt: Long?, shape: IconShape): LauncherApp {
+        val customIcon = iconAt?.let { customIcons.render(key.id, it, shape, icon.width) }
+        if (label == null && customIcon == null) return this
+        return copy(
+            label = label ?: this.label,
+            icon = customIcon ?: icon,
+            dominantColor = customIcon?.let(IconRenderer::dominantColor) ?: dominantColor,
+        )
+    }
+
     private companion object {
+        /** Whether Pro is owned, once that's known, so customizations don't flicker in at launch. */
+        fun isPro(pro: ProRepository) =
+            pro.state.filter { it != ProState.UNKNOWN }.map { it.isPro }.distinctUntilChanged()
+
+        /**
+         * The stored sort order, unless it's the Pro-only custom order without Pro (after a refund, say). Then apps
+         * sort by name, while the custom order stays stored for if Pro comes back. Waits until Pro's state is known,
+         * so the order doesn't jump at launch.
+         */
+        fun effectiveSortType(settings: SettingsRepository, pro: ProRepository) = combine(
+            settings.settings.map { it.sortType },
+            isPro(pro),
+        ) { sortType, isPro -> if (sortType == SortType.CUSTOM && !isPro) SortType.LABEL_ASCENDING else sortType }
+            .distinctUntilChanged()
+
         /** Keep the loaded list while Home briefly stops, e.g. when launching an app. */
         const val KEEP_ALIVE_MS = 5 * 60_000L
     }

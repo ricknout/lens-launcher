@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import com.mikepenz.aboutlibraries.Libs
 import com.mikepenz.aboutlibraries.entity.Library
 import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
@@ -76,7 +78,7 @@ internal fun LicensesScreen(libraries: Libs?, onBack: () -> Unit) {
                         title,
                         style = MaterialTheme.typography.headlineLarge,
                         color = colors.primary,
-                        modifier = Modifier.padding(
+                        modifier = Modifier.semantics { heading() }.padding(
                             start = PageMargin,
                             end = PageMargin,
                             top = GridUnit * 2,

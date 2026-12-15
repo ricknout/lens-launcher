@@ -1,5 +1,7 @@
 package nickrout.lenslauncher.settings
 
+import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -7,9 +9,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -19,6 +25,13 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import nickrout.lenslauncher.R
+import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.pro.isPro
+import nickrout.lenslauncher.settings.pro.ProFeature
+import nickrout.lenslauncher.settings.pro.ProScreen
+import nickrout.lenslauncher.settings.pro.ProSheet
+import nickrout.lenslauncher.settings.pro.ProViewModel
 
 private const val CROSSFADE_MS = 700
 
@@ -36,14 +49,28 @@ fun SettingsApp(
     onShowApps: () -> Unit,
     onExit: () -> Unit,
     startRoute: NavKey = SettingsHomeRoute,
+    proViewModel: ProViewModel? = null,
 ) {
     val backStack = rememberNavBackStack(startRoute)
+    // Null when Pro isn't offered (release builds before it's on sale), so nothing mentions it.
+    val pro = proViewModel?.takeIf { it.offered }
+    val proState = pro?.uiState?.collectAsStateWithLifecycle()?.value
+    val activity = LocalActivity.current
+    val purchase: () -> Unit = { activity?.let { pro?.purchase(it) } }
+    var proSheet by rememberSaveable { mutableStateOf(false) }
+    // The locked feature that opened the sheet, which leads its list.
+    var proSheetFeature by rememberSaveable { mutableStateOf<ProFeature?>(null) }
+    val showPro: (ProFeature?) -> Unit = { feature ->
+        proSheetFeature = feature
+        proSheet = true
+    }
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val isDefaultHome by settingsViewModel.isDefaultHome.collectAsStateWithLifecycle()
     val iconPacks by settingsViewModel.iconPacks.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         settingsViewModel.refreshDefaultHome()
         settingsViewModel.refreshIconPacks()
+        pro?.refresh()
         onPauseOrDispose {}
     }
     val back: () -> Unit = { if (backStack.size > 1) backStack.removeAt(backStack.lastIndex) else onExit() }
@@ -74,6 +101,9 @@ fun SettingsApp(
                         onSetDefaultHome = onSetDefaultHome,
                         onShowApps = onShowApps,
                         onNavigate = { backStack.add(it as NavKey) },
+                        pro = proState,
+                        onShowPro = { showPro(null) },
+                        onSnoozeProPrompt = { pro?.snoozePrompt() },
                     )
                 }
             }
@@ -88,15 +118,28 @@ fun SettingsApp(
                 Screen(key) {
                     val appsViewModel: AppsViewModel = hiltViewModel()
                     val state by appsViewModel.uiState.collectAsStateWithLifecycle()
+                    val context = LocalContext.current
+                    // An app can go between being listed and being opened; say so rather than doing nothing.
+                    val reported = { opened: Boolean ->
+                        if (!opened) Toast.makeText(context, R.string.error_app_not_found, Toast.LENGTH_SHORT).show()
+                    }
                     AppsScreen(
                         state = state,
                         onQueryChange = appsViewModel::setQuery,
                         onVisibleChange = appsViewModel::setVisible,
                         onShowAll = appsViewModel::showAll,
                         onSortTypeChange = appsViewModel::setSortType,
-                        onAppInfo = { appsViewModel.openAppInfo(it) },
-                        onUninstall = { appsViewModel.uninstall(it) },
+                        onAppInfo = { reported(appsViewModel.openAppInfo(it)) },
+                        onUninstall = { reported(appsViewModel.uninstall(it)) },
                         onBack = back,
+                        onOrderChange = appsViewModel::setOrder,
+                        onLocked = showPro,
+                        loadShortcuts = appsViewModel::shortcuts,
+                        onShortcut = { reported(appsViewModel.startShortcut(it)) },
+                        onCustomize = appsViewModel::customize,
+                        onOpen = { reported(appsViewModel.open(it)) },
+                        previewIcon = appsViewModel::previewIcon,
+                        onLockChange = appsViewModel::setLocked,
                     )
                 }
             }
@@ -113,6 +156,20 @@ fun SettingsApp(
                     }
                 }
             }
+            entry<HomeRoute> { key ->
+                Screen(key) {
+                    settings?.let { s ->
+                        HomeSettingsScreen(
+                            settings = s,
+                            proLocked = proState?.state?.isPro != true,
+                            onUpdate = settingsViewModel::update,
+                            onLocked = showPro,
+                            onBack = back,
+                            onReset = settingsViewModel::resetHome,
+                        )
+                    }
+                }
+            }
             entry<FeedbackRoute> { key ->
                 Screen(key) {
                     settings?.let { s ->
@@ -122,12 +179,34 @@ fun SettingsApp(
             }
             entry<AboutRoute> { key ->
                 Screen(key) {
-                    AboutScreen(onLicenses = { backStack.add(LicensesRoute) }, onBack = back)
+                    AboutScreen(
+                        onLicenses = { backStack.add(LicensesRoute) },
+                        onBack = back,
+                        debugPro = pro?.debug?.let { proState?.state == ProState.PRO },
+                        onDebugProChange = { pro?.debug?.setPro(it) },
+                    )
+                }
+            }
+            entry<ProRoute> { key ->
+                Screen(key) {
+                    if (pro != null && proState != null) {
+                        ProScreen(proState, purchase, pro::restore, back, events = pro.events)
+                    }
                 }
             }
             entry<LicensesRoute> { key -> Screen(key) { LicensesScreen(onBack = back) } }
         },
     )
+    if (proSheet && pro != null && proState != null) {
+        ProSheet(
+            proState,
+            purchase,
+            pro::restore,
+            onDismiss = { proSheet = false },
+            first = proSheetFeature,
+            events = pro.events,
+        )
+    }
 }
 
 /** Shows [content], swallowing every touch on it unless [enabled]. */
