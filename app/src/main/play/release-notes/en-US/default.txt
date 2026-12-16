@@ -1,3 +1,15 @@
-Lens Launcher 4.1.0:
-• Icon packs are back. Choose one in Settings › Appearance › Icon pack
-• Works with packs made for Nova, Lawnchair, ADW and other launchers, on every Android version
+Lens Launcher 5.0.0:
+Introducing Lens Launcher Pro: a one-time purchase that adds more to Lens Launcher and funds its development. Everything free stays free.
+
+Free:
+• App shortcuts and actions on the Apps screen
+• Reset any settings page to its defaults
+• Turn off the wallpaper shading
+
+Pro:
+• Widgets page beside the lens
+• Custom app order
+• Rename apps and give them your own icons
+• App menu on the lens
+• Lock apps with your fingerprint, face or PIN
+• Gestures and search

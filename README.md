@@ -21,14 +21,30 @@ Written by Nick Rout, with major contributions from Rish Bhardwaj.
 
 <a href="https://play.google.com/store/apps/details?id=nickrout.lenslauncher" target="_blank" rel="noopener noreferrer"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80" /></a>
 
+## Lens Launcher Pro
+
+Everything above is free. Lens Launcher Pro is a one-time in-app purchase that adds more and funds Lens Launcher's
+development:
+
+- **Widgets page**: a second home page for widgets, one tap away from the lens
+- **Custom order**: drag apps into exactly the order you want
+- **Names and icons**: rename any app, or give it an icon from your photos
+- **App menu on the lens**: hold on an app in the lens for its shortcuts and actions
+- **Locked apps**: open chosen apps only with your fingerprint, face or PIN
+- **Gestures and search**: two-finger swipes for notifications and search, without touching the lens
+
+Lens Launcher stays open source under the [Apache License 2.0](LICENSE.md), Pro included. The license doesn't grant
+use of the Lens Launcher name or icon (section 6), so a published fork needs its own name and icon.
+
 ## Architecture
 
-Lens Launcher 4 is written in Kotlin with Jetpack Compose and Material 3 Expressive.
+Lens Launcher 5 is written in Kotlin with Jetpack Compose and Material 3 Expressive.
 
 | Module | Contents |
 |---|---|
 | `:core:lens` | Pure Kotlin grid and fisheye maths (`LensCalculator`, `LensLayout`), verified against the original algorithm |
 | `:core:data` | `LauncherApps` app source (all user profiles), Room per-app data, DataStore settings, icon packs, icon shape masking, app launching, home-role helpers |
+| `:core:billing` | Google Play Billing for Lens Launcher Pro (`PlayProRepository`) |
 | `:app` | `HomeActivity` (the lens, drawn on a Compose `Canvas`) and `SettingsActivity` (Navigation 3, M3 Expressive), Hilt wiring |
 | `:baselineprofile` | Baseline Profile generator and Macrobenchmarks |
 
@@ -89,5 +105,5 @@ Commit the generated profile so it ships with release builds.
 
 Release notes come from `app/src/main/play/release-notes/en-US/default.txt`.
 
-To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v4.0.1 && git push origin v4.0.1`.
+To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.0.0 && git push origin v5.0.0`.
 Increase the rollout from Play Console.

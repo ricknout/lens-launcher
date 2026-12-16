@@ -127,6 +127,10 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - Every way Lens Launcher opens an app (the lens, the Apps screen, app shortcuts, and search when it comes) must go
   through `AppGate.mayOpen` (`apps/AppLock.kt`), or a locked app opens without asking. The gate's prompt is a
   `BiometricPrompt`, which is why both activities are `FragmentActivity`. It asks on every open.
+- Pro is sold through Play as the one-time product `pro_lifetime` (`PlayProRepository.PRODUCT_ID`). Never change the
+  ID: Play can't rename or reuse it, and past purchases are under it. `PRO_FOR_SALE` in `app/build.gradle.kts` turns
+  Pro off in release builds (nothing mentions it, and it's never unlocked); debug builds always show it, unlocked
+  from a switch in About.
 - Icon packs are found by the intents in `AndroidIconPackRepository.ICON_PACK_INTENTS`. Each one also needs a
   `<queries>` entry in the manifest, or Android 11+ hides the packs; `IconPackQueriesTest` checks this.
 
