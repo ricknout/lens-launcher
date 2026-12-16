@@ -26,11 +26,11 @@ android {
         targetSdk = libs.versions.targetSdk.get().toInt()
         // CI supplies a monotonically increasing code; legacy releases ended at 48.
         versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 100
-        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "4.1.0"
+        versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "5.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Whether release builds sell Lens Launcher Pro. Until it's on, they don't mention Pro at all; debug builds
-        // always show it, unlocked from a switch in About.
-        buildConfigField("boolean", "PRO_FOR_SALE", "false")
+        // Whether release builds sell Lens Launcher Pro, through Play as the product pro_lifetime. Turned off, they
+        // don't mention Pro at all; debug builds always show it, unlocked from a switch in About.
+        buildConfigField("boolean", "PRO_FOR_SALE", "true")
     }
 
     // Upload key supplied by CI (or a local env) for Play App Signing; release builds stay unsigned without it.
