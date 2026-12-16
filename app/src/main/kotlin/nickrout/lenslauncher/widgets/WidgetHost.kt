@@ -68,11 +68,11 @@ class WidgetHost @Inject constructor(
     fun startListening() {
         // Fails if the widget service is gone, as it can be while the system restarts it; widgets then just don't
         // update until Home starts again.
-        runCatching { host.startListening() }
+        val _ = runCatching { host.startListening() }
     }
 
     fun stopListening() {
-        runCatching { host.stopListening() }
+        val _ = runCatching { host.stopListening() }
     }
 
     fun allocate(): Int = host.allocateAppWidgetId()

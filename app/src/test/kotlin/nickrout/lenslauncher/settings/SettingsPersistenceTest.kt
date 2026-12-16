@@ -72,7 +72,7 @@ class SettingsPersistenceTest {
         }
         for (size in listOf(30f, 42f, 25f, 50f, 12f)) {
             compose.onNodeWithText("Lens").performClick()
-            iconSizeSlider().performSemanticsAction(SemanticsActions.SetProgress) { it(size) }
+            iconSizeSlider().performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(size) }
             compose.waitForIdle()
             assertWithMessage("stored after setting $size").that(repository.settings.value.iconSizeDp).isEqualTo(size)
             compose.onNodeWithContentDescription("Back").performClick()
@@ -154,7 +154,7 @@ class SettingsPersistenceTest {
         }
         compose.onNodeWithText("Lens").performClick()
         compose.waitForIdle()
-        iconSizeSlider().performSemanticsAction(SemanticsActions.SetProgress) { it(30f) }
+        iconSizeSlider().performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(30f) }
         compose.waitForIdle()
         val topRight = compose.onRoot().fetchSemanticsNode().boundsInRoot.let { Offset(it.right - 60f, 70f) }
 

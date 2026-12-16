@@ -43,7 +43,7 @@ class WidgetCleanup @Inject constructor(
             try {
                 widgets.removeApp(packageName, users.getSerialNumberForUser(user)).forEach { id ->
                     // Android has usually deleted the ID already.
-                    runCatching { host.delete(id) }
+                    val _ = runCatching { host.delete(id) }
                 }
             } finally {
                 done()

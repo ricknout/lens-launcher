@@ -29,8 +29,9 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,7 +89,8 @@ val WidgetIconSize = GridUnit * 6
 @Composable
 fun WidgetPickerSheet(choices: List<WidgetChoice>?, onPick: (WidgetChoice) -> Unit, onDismiss: () -> Unit) {
     // Always full height, so it opens ready to scroll and back closes it rather than lowering it.
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState =
+        rememberBottomSheetState(SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
     val scope = rememberCoroutineScope()
     LensBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         // Full height even when a search leaves few widgets, so the sheet doesn't jump as the query changes.
@@ -267,7 +269,8 @@ private fun WidgetViewsPreview(choice: WidgetChoice, views: RemoteViews, size: I
             view.setAppWidget(AppWidgetManager.INVALID_APPWIDGET_ID, choice.info)
             // As on the widgets page, which leaves its own space around widgets.
             view.setPadding(0, 0, 0, 0)
-            runCatching { view.updateAppWidget(views) }
+            // A preview that fails to draw stays blank.
+            val _ = runCatching { view.updateAppWidget(views) }
         },
         modifier = Modifier.layout { measurable, _ ->
             val placeable = measurable.measure(Constraints.fixed(size.width, size.height))

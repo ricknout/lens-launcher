@@ -377,7 +377,12 @@ private class PagerDrag(
         if (from == null) from = pager.settledPage
         // The overscroll takes drags in the fingers' direction; the pager scrolls forward as they move left.
         val scroll = { delta: Offset -> Offset(-pager.dispatchRawDelta(-delta.x), 0f) }
-        if (overscroll == null) scroll(Offset(dx, 0f)) else overscroll.applyToScroll(Offset(dx, 0f), UserInput, scroll)
+        // What's left unconsumed at an end is the overscroll's to show, not anything to act on here.
+        val _ = if (overscroll == null) {
+            scroll(Offset(dx, 0f))
+        } else {
+            overscroll.applyToScroll(Offset(dx, 0f), UserInput, scroll)
+        }
     }
 
     override fun onRelease(velocityX: Float) {
@@ -393,10 +398,8 @@ private class PagerDrag(
                 pager.animateScrollToPage(target)
                 velocity
             }
-            if (overscroll ==
-                null
-            ) {
-                settle(Velocity(velocityX, 0f))
+            if (overscroll == null) {
+                val _ = settle(Velocity(velocityX, 0f))
             } else {
                 overscroll.applyToFling(Velocity(velocityX, 0f), settle)
             }

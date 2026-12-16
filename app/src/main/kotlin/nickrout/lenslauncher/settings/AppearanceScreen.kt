@@ -149,7 +149,8 @@ fun AppearanceScreen(
             packs = iconPacks,
             selected = settings.iconPack,
             onSelect = { pack -> onUpdate { it.copy(iconPack = pack) } },
-            onGetMore = { runCatching { uriHandler.openUri(ICON_PACK_SEARCH_URL) } },
+            // With nothing to open the link, the button just does nothing.
+            onGetMore = { val _ = runCatching { uriHandler.openUri(ICON_PACK_SEARCH_URL) } },
             onDismiss = { choosingIconPack = false },
         )
     }
