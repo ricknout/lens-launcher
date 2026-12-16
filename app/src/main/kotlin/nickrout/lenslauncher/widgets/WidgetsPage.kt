@@ -324,7 +324,7 @@ private fun WidgetGrid(
     val leaving = settled.let { shown.filterKeys { id -> id !in byId } }
     // The first widgets shown are simply there; later ones fade in.
     val first = motions.isEmpty() && shown.isEmpty()
-    order.forEach { id -> motions.getOrPut(id) { WidgetMotion(targets.getValue(id), visible = first) } }
+    order.forEach { id -> if (id !in motions) motions[id] = WidgetMotion(targets.getValue(id), visible = first) }
     SideEffect { shown.putAll(byId) }
 
     // The outline, as it fades in and out and follows the widget being edited.

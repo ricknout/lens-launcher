@@ -141,7 +141,7 @@ class PlayProRepository @Inject constructor(
         when (result.responseCode) {
             BillingResponseCode.OK ->
                 if (purchases.orEmpty().any {
-                        PRODUCT_ID in it.products
+                        it.isPro()
                     }
                 ) {
                     apply(purchases.orEmpty())
@@ -183,7 +183,7 @@ class PlayProRepository @Inject constructor(
     private suspend fun apply(purchases: List<Purchase>) {
         val state = proStateOf(purchases)
         purchases
-            .filter { PRODUCT_ID in it.products && it.purchaseState == Purchase.PurchaseState.PURCHASED }
+            .filter { it.isPro() && it.purchaseState == Purchase.PurchaseState.PURCHASED }
             .filterNot { it.isAcknowledged }
             .forEach { purchase ->
                 val params = AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchase.purchaseToken).build()
@@ -201,7 +201,7 @@ class PlayProRepository @Inject constructor(
 
         /** Pro once bought and paid for; pending while the payment clears; otherwise free (including refunds). */
         internal fun proStateOf(purchases: List<Purchase>): ProState {
-            val pro = purchases.filter { PRODUCT_ID in it.products }
+            val pro = purchases.filter { it.isPro() }
             return when {
                 pro.any { it.purchaseState == Purchase.PurchaseState.PURCHASED } -> ProState.PRO
                 pro.any { it.purchaseState == Purchase.PurchaseState.PENDING } -> ProState.PENDING
@@ -210,3 +210,6 @@ class PlayProRepository @Inject constructor(
         }
     }
 }
+
+/** Whether this purchase is of Lens Launcher Pro. */
+private fun Purchase.isPro(): Boolean = productsList.any { it.productId == PlayProRepository.PRODUCT_ID }
