@@ -105,5 +105,5 @@ Commit the generated profile so it ships with release builds.
 
 Release notes come from `app/src/main/play/release-notes/en-US/default.txt`.
 
-To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.0.0 && git push origin v5.0.0`.
+To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.0.1 && git push origin v5.0.1`.
 Increase the rollout from Play Console.

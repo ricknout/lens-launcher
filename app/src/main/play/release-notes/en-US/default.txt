@@ -1,15 +1,8 @@
-Lens Launcher 5.0.0:
-Introducing Lens Launcher Pro: a one-time purchase that adds more to Lens Launcher and funds its development. Everything free stays free.
+Lens Launcher 5.0.1:
 
 Free:
-• App shortcuts and actions on the Apps screen
-• Reset any settings page to its defaults
-• Turn off the wallpaper shading
+• Fixes a crash during the back gesture
+• Fixes a crash when an app's icon can't be loaded
 
 Pro:
-• Widgets page beside the lens
-• Custom app order
-• Rename apps and give them your own icons
-• App menu on the lens
-• Lock apps with your fingerprint, face or PIN
-• Gestures and search
+• A quieter highlight in the app menu on the lens
