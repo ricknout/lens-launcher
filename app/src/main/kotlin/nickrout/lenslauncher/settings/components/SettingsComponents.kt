@@ -6,7 +6,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.background
@@ -94,6 +93,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -121,6 +121,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.IconRenderer
+import nickrout.lenslauncher.theme.isLensThemeDark
 
 /*
  * The layout grid. Everything sits on multiples of 8dp: a 24dp page margin, 24dp icons with a 16dp gap to their
@@ -157,9 +158,25 @@ val IconSize = 24.dp
 val MenuShape = RoundedCornerShape(GridUnit * 3)
 
 /**
- * Every menu: filled with the page's own background and outlined, so it stands apart from the page beneath, where its
- * shadow barely shows in the dark.
+ * How far menus rise above the page: Material's own elevation for menus. Their shadow is what sets them apart in the
+ * light theme. Besides app icons, menus are the only thing in settings with a shadow.
  */
+val MenuElevation = 3.dp
+
+/** In the dark theme a menu's fill moves this far from the background toward primary, as a shadow doesn't show there. */
+private const val DARK_MENU_TONE = 0.08f
+
+/**
+ * A menu's fill: the page's own background in the light theme, where the menu's shadow sets it apart, and a shade
+ * toward primary in the dark theme, where a shadow can't be seen against the background.
+ */
+@Composable
+fun menuColor(): Color {
+    val colors = MaterialTheme.colorScheme
+    return if (isLensThemeDark) lerp(colors.background, colors.primary, DARK_MENU_TONE) else colors.background
+}
+
+/** Every menu, unoutlined: [menuColor] and [MenuElevation]'s shadow set it apart from the page beneath. */
 @Composable
 fun LensDropdownMenu(
     expanded: Boolean,
@@ -167,14 +184,13 @@ fun LensDropdownMenu(
     offset: DpOffset = DpOffset.Zero,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
         offset = offset,
         shape = MenuShape,
-        containerColor = colors.background,
-        border = BorderStroke(StrokeWidth, colors.secondary),
+        containerColor = menuColor(),
+        shadowElevation = MenuElevation,
         content = content,
     )
 }

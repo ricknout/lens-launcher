@@ -119,6 +119,10 @@ fun InverseLensTheme(content: @Composable () -> Unit) {
     LensTheme(!theme.dark, theme.dynamicColor, content)
 }
 
+/** Whether the current Lens Launcher theme is the dark one. */
+val isLensThemeDark: Boolean
+    @Composable get() = LocalLensTheme.current.dark
+
 /** Whether a color scheme is dark, so [InverseLensTheme] can pick the other one. */
 @Immutable
 private data class LensThemeInfo(val dark: Boolean, val dynamicColor: Boolean)
