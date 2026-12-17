@@ -8,8 +8,8 @@ A unique, efficient way to browse and launch your apps.
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3-settings.png" width="24%" alt="Settings" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/4-settings_lens.png" width="24%" alt="Lens settings with a live preview" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/5-settings_appearance.png" width="24%" alt="Appearance settings" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/6-home_widgets.png" width="24%" alt="The widgets page beside the lens, with a clock, weather, agenda and note" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/7-home_app_menu.png" width="24%" alt="Holding on Recipes in the lens opens its shortcuts and actions" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/6-home_widgets.png" width="24%" alt="The widgets page beside the lens, with Google and YouTube search, the Chrome dino and screen time" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/7-home_app_menu.png" width="24%" alt="Holding on Chrome in the lens opens its shortcuts and actions" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/8-home_search.png" width="24%" alt="Searching apps from home" />
 </p>
 
@@ -73,14 +73,17 @@ Release builds are signed only when `UPLOAD_KEYSTORE_PATH`, `UPLOAD_KEYSTORE_PAS
 ./gradlew :core:lens:test :core:data:testDebugUnitTest :app:testDebugUnitTest
 ./gradlew :app:verifyRoborazziDebug        # screenshot tests (recordRoborazziDebug to update)
 ./gradlew :app:pixel6Api35DebugAndroidTest # instrumented tests on a Gradle Managed Device
+./gradlew :app:recordStoreScreenshots      # the Play and README screenshots, on emulators
 ```
 
 - Unit tests cover the lens maths, repositories, sorting, icon pack parsing, icon shape rendering and ViewModels.
 - Robolectric Compose tests cover lens gestures and the settings screens.
 - Roborazzi screenshots live in `app/src/test/screenshots/`.
-- The Google Play screenshots, also shown above, are Roborazzi screenshots too: `StoreScreenshots` renders them for
-  phone, 7-inch and 10-inch tablet into `app/src/main/play/listings/en-US/graphics/`. Record them with the rest
-  (`./gradlew recordRoborazziDebug`); CI fails a change that alters them without re-recording.
+- The Google Play screenshots, also shown above, are taken of Lens Launcher running as home on emulators, with the
+  apps and widgets those come with: `StoreScreenshots` runs on one Gradle Managed Device each for phone, 7-inch and
+  10-inch tablet, and `./gradlew :app:recordStoreScreenshots` writes them into
+  `app/src/main/play/listings/en-US/graphics/`. They show the time they were taken, so CI doesn't check them: record
+  them again after a change they show, and look at them before committing.
 
 ### Baseline Profile and benchmarks
 
