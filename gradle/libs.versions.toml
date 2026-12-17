@@ -13,6 +13,9 @@ biometric = "1.4.0"
 fragment = "1.9.2"
 lifecycle = "2.11.1"
 navigation3 = "1.2.2"
+# Brought by Activity and Navigation 3 at 1.1.1, which crashes when a back gesture outlives its input. Remove once
+# they bring 1.2.0 or later.
+navigationevent = "1.2.0"
 hilt = "2.61"
 hiltAndroidx = "1.4.0"
 room = "2.8.5"
@@ -46,6 +49,7 @@ androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "frag
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }
+androidx-navigationevent = { module = "androidx.navigationevent:navigationevent", version.ref = "navigationevent" }
 androidx-navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 androidx-navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
