@@ -31,12 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -135,7 +133,8 @@ internal fun LensAppMenu(
         border = BorderStroke(StrokeWidth, colors.secondary),
         modifier = modifier,
     ) {
-        Column(Modifier.width(IntrinsicSize.Max).widthIn(min = MinWidth).padding(GridUnit)) {
+        // Laid out as Material's menus are (the Apps screen's and search's), so the two kinds look the same.
+        Column(Modifier.width(IntrinsicSize.Max).widthIn(min = MinWidth).padding(vertical = GridUnit)) {
             entries.forEachIndexed { index, entry ->
                 if (index > 0 && entries[index - 1].shortcut && !entry.shortcut) {
                     HorizontalDivider(
@@ -144,25 +143,24 @@ internal fun LensAppMenu(
                         modifier = Modifier.padding(horizontal = GridUnit * 2, vertical = GridUnit),
                     )
                 }
-                // Hovered is shown as selected is in settings: a solid primary pill with the background on top. It
-                // fades from the item the finger left to the one it's on, as the home page pills do.
+                // The item under the finger looks pressed, as a tapped item in Material's menus does: a wash of primary
+                // across the item at Material's pressed opacity. It fades from the item the finger left to the one
+                // it's on.
                 val shown by animateFloatAsState(
                     if (index == hovered) 1f else 0f,
                     MaterialTheme.motionScheme.defaultEffectsSpec(),
                     label = "hovered",
                 )
-                val content = lerp(colors.primary, colors.background, shown)
-                val pill = colors.primary
+                val content = colors.primary
+                val pressed = colors.primary.copy(alpha = PRESSED_ALPHA)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(GridUnit * 1.5f),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(GridUnit * 6)
-                        .drawBehind {
-                            drawRoundRect(pill.copy(alpha = shown), cornerRadius = CornerRadius(size.height / 2))
-                        }
-                        .padding(horizontal = GridUnit * 2)
+                        .drawBehind { drawRect(pressed.copy(alpha = pressed.alpha * shown)) }
+                        .padding(horizontal = GridUnit * 1.5f)
                         .onGloballyPositioned { onItemPositioned(index, it) },
                 ) {
                     val icon = entry.icon
@@ -267,3 +265,6 @@ internal fun LensAppMenuDropdown(
         }
     }
 }
+
+/** The opacity of Material's pressed state layer, for the item under the finger. */
+private const val PRESSED_ALPHA = 0.1f
