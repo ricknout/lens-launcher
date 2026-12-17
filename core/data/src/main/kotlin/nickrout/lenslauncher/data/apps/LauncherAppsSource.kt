@@ -8,6 +8,7 @@ import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -138,7 +139,7 @@ class LauncherAppsSource @Inject constructor(
                 }
                 pack.fallbackFor(componentName, density)?.let { f ->
                     return IconRenderer.renderPackFallback(
-                        getIcon(density),
+                        iconOrDefault(density),
                         f.back,
                         f.mask,
                         f.front,
@@ -150,7 +151,17 @@ class LauncherAppsSource @Inject constructor(
             } catch (_: RuntimeException) {
             }
         }
-        return IconRenderer.renderShaped(getIcon(density), sizePx, shape, shadow = true)
+        return IconRenderer.renderShaped(iconOrDefault(density), sizePx, shape, shadow = true)
+    }
+
+    /**
+     * The app's icon, or Android's default app icon when the app's resources can't be read: an app being updated or
+     * removed while apps load can have none, and LauncherActivityInfo.getIcon then throws.
+     */
+    private fun LauncherActivityInfo.iconOrDefault(density: Int): Drawable = try {
+        getIcon(density)
+    } catch (_: RuntimeException) {
+        packageManager.defaultActivityIcon
     }
 
     private fun LauncherActivityInfo.toLauncherApp(
