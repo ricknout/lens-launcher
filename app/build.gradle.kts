@@ -12,6 +12,17 @@ plugins {
     alias(libs.plugins.play.publisher)
 }
 
+/** The emulators StoreScreenshots runs on, one per Play size, by device profile name, with exactly that size's screen. */
+val storeDevices = mapOf(
+    "storePhone" to "Pixel 3", // 1080 × 2160
+    "storeTablet7" to "Nexus 7", // 1200 × 1920
+    "storeTablet10" to "Pixel Tablet", // 1600 × 2560 in portrait
+)
+val storeScreenshotsPackage = "nickrout.lenslauncher.store"
+val recordingStoreScreenshots = gradle.startParameter.taskNames.any {
+    it.contains("StoreScreenshots", ignoreCase = true)
+}
+
 android {
     namespace = "nickrout.lenslauncher"
     compileSdk {
@@ -28,6 +39,14 @@ android {
         versionCode = providers.environmentVariable("VERSION_CODE").orNull?.toInt() ?: 100
         versionName = providers.environmentVariable("VERSION_NAME").orNull ?: "5.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Screenshots are saved through the test storage service, which managed devices copy back to the build.
+        testInstrumentationRunnerArguments["useTestStorageService"] = "true"
+        // The store screenshots run only for recordStoreScreenshots, on their own emulators; other runs leave them out.
+        if (recordingStoreScreenshots) {
+            testInstrumentationRunnerArguments["package"] = storeScreenshotsPackage
+        } else {
+            testInstrumentationRunnerArguments["notPackage"] = storeScreenshotsPackage
+        }
         // Whether release builds sell Lens Launcher Pro, through Play as the product pro_lifetime. Turned off, they
         // don't mention Pro at all; debug builds always show it, unlocked from a switch in About.
         buildConfigField("boolean", "PRO_FOR_SALE", "true")
@@ -80,6 +99,18 @@ android {
                     apiLevel = 35
                     systemImageSource = "aosp-atd"
                 }
+                // One emulator per Play screenshot size, each with exactly that screen, for StoreScreenshots. Play Store
+                // images, so they have the apps and widgets a phone comes with.
+                storeDevices.forEach { (name, profile) ->
+                    create(name) {
+                        device = profile
+                        apiLevel = 35
+                        systemImageSource = "google_apis_playstore"
+                    }
+                }
+            }
+            groups {
+                create("storeScreenshots") { storeDevices.keys.forEach { targetDevices.add(localDevices[it]) } }
             }
         }
     }
@@ -188,4 +219,19 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(libs.truth)
+    androidTestImplementation(libs.androidx.test.services.storage)
+    androidTestUtil(libs.androidx.test.services)
+}
+
+// Renders the Play and README screenshots (StoreScreenshots) on an emulator per size, then copies them into the
+// listing folders Play Publisher uploads from. Look at them before committing: CI doesn't check them.
+tasks.register<Copy>("recordStoreScreenshots") {
+    dependsOn("storeScreenshotsGroupDebugAndroidTest")
+    from(layout.buildDirectory.dir("intermediates/managed_device_android_test_additional_output/debugAndroidTest")) {
+        include("*/**/*.png")
+        // Each device's files sit in a folder named for the device; the size folders inside are what Play wants.
+        eachFile { path = path.substringAfter('/') }
+        includeEmptyDirs = false
+    }
+    into("src/main/play/listings/en-US/graphics")
 }

@@ -14,7 +14,9 @@ build, test and release commands; this file covers what isn't obvious from it.
 - Lint runs with `warningsAsErrors`. A resource used only from generated XML needs `tools:keep` in
   `app/src/main/res/raw/keep.xml`.
 - After a visual change, run `./gradlew recordRoborazziDebug`, then open the changed PNGs in
-  `app/src/test/screenshots/` and `app/src/main/play/listings/en-US/graphics/` and look at them before committing.
+  `app/src/test/screenshots/` and look at them before committing. If the change shows in the Play and README
+  screenshots, also run `./gradlew :app:recordStoreScreenshots` and look at the changed PNGs in
+  `app/src/main/play/listings/en-US/graphics/`. CI checks neither these nor whether they're current.
 - If lint stops with "Unexpected failure during lint analysis", run `./gradlew clean` and check again.
 - `LicensesScreenTest` sometimes hits its 5s timeout under load. Rerun it before treating a failure as real.
 
@@ -115,9 +117,16 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - In the settings back stack, only the top entry accepts touches (`TouchableWhen` in `SettingsApp.kt`), so taps
   can't land on a screen that's fading out.
 - GitHub strips `target="_blank"` from README links.
-- The Play and README screenshots come from `StoreScreenshots` (Robolectric, generic apps, the fallback palette),
-  written to `app/src/main/play/listings/en-US/graphics/`. Play allows up to eight per device; keep the
-  README in the same order.
+- The Play and README screenshots come from `StoreScreenshots`, an instrumented test that `recordStoreScreenshots`
+  runs on three Gradle Managed Devices with Play Store images, one per Play size, whose screens are exactly that size.
+  It sets Lens Launcher up as home through a debug-only Hilt entry point (`StoreScreenshotsEntryPoint`: settings, the
+  debug Pro switch, widgets), then drives the real app with UiAutomator and captures the whole screen: the emulator's
+  own Google apps, wallpaper and widgets, and the status bar in demo mode. Widgets that need an account or a setup
+  screen show nothing useful, so it picks ones that don't. Home's apps aren't in the accessibility tree unless TalkBack
+  is on, so it finds one on the lens with `LensEngine`, as home lays it out. It saves through the test storage service
+  and the task copies the images into `app/src/main/play/listings/en-US/graphics/`, but only if every device passed.
+  Other instrumented runs leave the `store` package out. Play allows up to eight per device; keep the README in the
+  same order.
   promote.yml uploads them with `publishReleaseListing`, which skips unchanged sets and, with no text files there,
   never touches the listing text. Don't add `title.txt` or descriptions there unless the listing should be managed
   from the repo.
