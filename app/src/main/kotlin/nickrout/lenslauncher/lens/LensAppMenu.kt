@@ -6,7 +6,6 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,16 +40,17 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpOffset
-import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.IconSize
 import nickrout.lenslauncher.settings.components.LensDropdownMenu
+import nickrout.lenslauncher.settings.components.MenuElevation
 import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.settings.components.Symbol
+import nickrout.lenslauncher.settings.components.menuColor
 
 /**
  * One item of an app's menu as the lens shows it: a [shortcut] with its own [icon], or an action with a [symbol].
@@ -126,11 +126,9 @@ internal fun LensAppMenu(
     val colors = MaterialTheme.colorScheme
     Surface(
         shape = MenuShape,
-        color = colors.background,
+        color = menuColor(),
         contentColor = colors.primary,
-        shadowElevation = 3.dp,
-        // Outlined like every app menu, though over the wallpaper it would stand out without.
-        border = BorderStroke(StrokeWidth, colors.secondary),
+        shadowElevation = MenuElevation,
         modifier = modifier,
     ) {
         // Laid out as Material's menus are (the Apps screen's and search's), so the two kinds look the same.

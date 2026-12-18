@@ -40,7 +40,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - **Three colors only**, from `LensPalette`: background, primary (very high contrast) and secondary (lower contrast,
   still readable). They come from the system's `system_accent1`/`system_neutral1` tones on Android 12+, with
   Android's default blue (its palette with no wallpaper colors) below that. Every Material color role maps onto
-  these three, so use `MaterialTheme.colorScheme` roles and never hard-code another color.
+  these three, so use `MaterialTheme.colorScheme` roles and never hard-code another color. The one exception is the
+  dark theme's menu shade (see Menus).
 - **Two text styles**: `TitleStyle` (Google Sans Flex semi-bold, 40/48sp, slightly expanded) for page titles,
   and `BodyStyle` (18/24sp) for everything else. Display and headline roles map to Title; every other role maps
   to Body. Roundness (`ROND`) is 0, so strokes end flat.
@@ -51,13 +52,14 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - **Fills and strokes.** Use solid primary for selected and solid secondary for unselected, with the background
   color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`),
   except menus, which use `MenuShape` (24dp corners).
-  A component is filled or stroked, never both. Menus are the exception: they're filled with the background, which
-  is the page's own color, so a 2dp secondary outline sets them apart. Build
-  dropdown menus with `LensDropdownMenu`, which draws both. Color swatches are the other exception: they always show
-  their own color, outlined too when it's close to the background.
+  A component is filled or stroked, never both. Color swatches are the exception: they always show their own color,
+  outlined too when it's close to the background.
+- **Menus** aren't outlined. In the light theme they're filled with the background and set apart by a 3dp shadow
+  (`MenuElevation`). In the dark theme, where a shadow can't be seen, they're filled 8% from the background toward
+  primary: the one shade outside the three colors (`menuColor()`). Build dropdown menus with `LensDropdownMenu`.
 - **App icons** (the home grid, the Apps list, About's Lens Launcher icon) keep Pixel Launcher's soft shadow,
-  from `IconRenderer.renderShaped(..., shadow = true)`. It is the only shadow in settings. Icon pack icons that
-  aren't adaptive keep the pack's own shape, and `renderPackIcon` casts the shadow from their outline.
+  from `IconRenderer.renderShaped(..., shadow = true)`. Besides menus, it is the only shadow in settings. Icon pack
+  icons that aren't adaptive keep the pack's own shape, and `renderPackIcon` casts the shadow from their outline.
 - **Icons** are Material Symbols Outlined (weight 400) vector drawables in `res/drawable/ic_*.xml`, drawn with
   `Symbol(...)`. To add one, download
   `symbols/android/<name>/materialsymbolsoutlined/<name>_24px.xml` from github.com/google/material-design-icons
