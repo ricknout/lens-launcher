@@ -1,8 +1,4 @@
-Lens Launcher 5.0.1:
+Lens Launcher 5.0.2:
 
 Free:
-• Fixes a crash during the back gesture
-• Fixes a crash when an app's icon can't be loaded
-
-Pro:
-• A quieter highlight in the app menu on the lens
+• Menus stand out with a soft shadow in the light theme and a lighter shade in the dark theme, instead of an outline
