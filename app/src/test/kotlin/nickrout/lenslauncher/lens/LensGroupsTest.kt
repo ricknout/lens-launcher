@@ -101,15 +101,11 @@ class LensGroupsTest {
     private fun panel(group: Int = GROUP): GroupPanel {
         val engine = LensEngine()
         engine.compute(items.size, size, LensInsets(), iconPx, null, 0f, style)
-        return groupPanel(group, engine.rect(group), size, LensInsets(), compose.density)
+        return groupPanel(group, items[group].children!!.size, engine.rect(group), size, LensInsets(), compose.density)
     }
 
-    /** Center of app [index] at rest in the open panel of the group at [group]. */
-    private fun insideCenter(index: Int, group: Int = GROUP): Offset {
-        val engine = LensEngine()
-        engine.compute(items[group].children!!.size, size, panel(group).insets(size), iconPx, null, 0f, style)
-        return engine.rect(index).center
-    }
+    /** Center of app [index]'s icon in the open panel of the group at [group]. */
+    private fun insideCenter(index: Int, group: Int = GROUP): Offset = panel(group).icons[index].center
 
     /** Raises the lens over the Travel group and rests there until it opens. */
     private fun holdOpenTheGroup() {
@@ -123,8 +119,8 @@ class LensGroupsTest {
         compose.mainClock.advanceTimeBy(1_000)
     }
 
-    /** A point in the margin round an open panel, halfway down the lens's right edge. */
-    private fun edge() = Offset(size.width - 4f, size.height / 2f)
+    /** A point just below the Travel group's open panel. */
+    private fun edge() = panel().bounds.let { Offset(it.center.x, it.bottom + 60f) }
 
     private fun moveAndRest(to: Offset, restMs: Long = 500) {
         compose.onNodeWithTag("lens").performTouchInput {
@@ -260,6 +256,16 @@ class LensGroupsTest {
     }
 
     @Test
+    fun restingOnAfterAGroupOpens_opensNoAppMenu_untilTheFingerMoves() {
+        setContent(holdDelayMs = 500)
+        holdOpenTheGroup()
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onNodeWithText("App info").assertDoesNotExist()
+        moveAndRest(insideCenter(2), restMs = 1_000)
+        compose.onNodeWithText("App info").assertExists()
+    }
+
+    @Test
     fun withAScreenReader_aGroupOpensOnClick_andItsAppsLaunch() {
         screenReaderOn()
         setContent()
@@ -269,6 +275,19 @@ class LensGroupsTest {
         compose.waitForIdle()
         assertThat(launched).containsExactly("Inside 2")
         compose.onNodeWithContentDescription("App 0").assertExists()
+    }
+
+    @Test
+    fun aBigGroup_fitsOnScreen_inMoreColumnsAndSmallerCells() {
+        val anchor = topCenter(GROUP).let { androidx.compose.ui.geometry.Rect(it, 1f) }
+        val panel = groupPanel(GROUP, 60, anchor, size, LensInsets(), compose.density)
+        val screen = androidx.compose.ui.geometry.Rect(0f, 0f, size.width.toFloat(), size.height.toFloat())
+        assertThat(panel.cells).hasSize(60)
+        assertThat(panel.cells.all { screen.contains(it.topLeft) && screen.contains(it.bottomRight - Offset(1f, 1f)) })
+            .isTrue()
+        // Pixel Launcher's sizes for a small group: four apps in two columns.
+        val small = groupPanel(GROUP, 4, anchor, size, LensInsets(), compose.density)
+        assertThat(small.cells.map { it.left }.distinct()).hasSize(2)
     }
 
     @Test

@@ -35,9 +35,15 @@ data class LensStyle(
 
 /**
  * [themeHighlight] is the highlight when it's set to match the theme. Home passes the color it draws on its background
- * in, as the widget border is, so the highlight reads on the wallpaper.
+ * in, as the widget border is, so the highlight reads on the wallpaper. For the same reason it passes that color as
+ * [groupColor], so a group stands out from what's behind it, and the other theme color as [groupContentColor].
  */
-fun LauncherSettings.toLensStyle(colors: ColorScheme, themeHighlight: Color = colors.primary): LensStyle = LensStyle(
+fun LauncherSettings.toLensStyle(
+    colors: ColorScheme,
+    themeHighlight: Color = colors.primary,
+    groupColor: Color = colors.primary,
+    groupContentColor: Color = colors.background,
+): LensStyle = LensStyle(
     iconSize = iconSizeDp.dp,
     distortionFactor = distortionFactor,
     scaleFactor = scaleFactor,
@@ -54,6 +60,6 @@ fun LauncherSettings.toLensStyle(colors: ColorScheme, themeHighlight: Color = co
     },
     wallpaperScrim = wallpaperScrim,
     iconShape = iconShape,
-    groupColor = colors.background,
-    groupContentColor = colors.primary,
+    groupColor = groupColor,
+    groupContentColor = groupContentColor,
 )
