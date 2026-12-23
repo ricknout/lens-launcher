@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -22,6 +23,7 @@ import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.HomeNode
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.AppShortcut
@@ -77,6 +79,7 @@ class HomeViewModel @Inject constructor(
     private val appShortcuts: AppShortcuts,
     private val customIcons: CustomIcons,
     private val widgetRepository: WidgetRepository,
+    private val groupLabels: GroupLabels,
 ) : ViewModel() {
 
     private val settings = settingsRepository.settings
@@ -88,17 +91,34 @@ class HomeViewModel @Inject constructor(
 
     val uiState: StateFlow<HomeUiState> = combine(
         appRepository.apps,
+        appRepository.homeNodes,
         settings,
         pro.state,
         widgetRepository.widgets,
-    ) { apps, settings, proState, widgets ->
+    ) { apps, nodes, settings, proState, widgets ->
+        // The grouped lens follows the apps; skip the moment one has arrived and not yet the other.
+        if ((apps == null) != (nodes == null)) return@combine null
         val now = clock.millis()
+        fun AppEntry.toItem() = LensItem(app.key, app.label, app.icon, isNew(now))
         HomeUiState(
-            loading = apps == null,
-            items = apps.orEmpty()
-                .filterNot { it.hidden }
-                .map { LensItem(it.app.key, it.app.label, it.app.icon, it.isNew(now)) },
-            searchItems = apps.orEmpty().map { LensItem(it.app.key, it.app.label, it.app.icon, it.isNew(now)) },
+            loading = nodes == null,
+            items = nodes.orEmpty().map { node ->
+                when (node) {
+                    is HomeNode.App -> node.entry.toItem()
+
+                    is HomeNode.Group -> {
+                        val children = node.apps.map { it.toItem() }
+                        LensItem(
+                            key = children.first().key,
+                            label = groupLabels.labelFor(node.key),
+                            icon = children.first().icon,
+                            isNew = children.any { it.isNew },
+                            children = children,
+                        )
+                    }
+                }
+            },
+            searchItems = apps.orEmpty().map { it.toItem() },
             settings = settings,
             entries = apps.orEmpty().associateBy { it.app.key },
             appMenu = settings.lensAppMenu && proState.isPro,
@@ -109,7 +129,7 @@ class HomeViewModel @Inject constructor(
             swipeUpToSearch = settings.swipeUpToSearch && proState.isPro,
             swipeDownForNotifications = settings.swipeDownForNotifications && proState.isPro,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
+    }.filterNotNull().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
     private val _events = Channel<HomeEvent>(Channel.BUFFERED)
     val events: Flow<HomeEvent> = _events.receiveAsFlow()

@@ -7,6 +7,7 @@ import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.accessibility.AccessibilityManager
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -31,15 +33,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPainter
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -49,11 +62,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -63,13 +81,42 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.apps.AppKey
+import nickrout.lenslauncher.data.apps.IconRenderer
+import nickrout.lenslauncher.data.settings.IconShape
+import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.theme.BodyStyle
 import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.WallpaperContent
 
-/** One app as the lens draws it. */
+/**
+ * One app as the lens draws it, or a group of apps when it has [children]: the lens draws a group as a folder of its
+ * first apps, and it opens a lens of its own. A group's [key] is its first app's, and its [icon] isn't drawn.
+ */
 @Stable
-data class LensItem(val key: AppKey, val label: String, val icon: Bitmap, val isNew: Boolean = false)
+data class LensItem(
+    val key: AppKey,
+    val label: String,
+    val icon: Bitmap,
+    val isNew: Boolean = false,
+    val children: List<LensItem>? = null,
+) {
+    val isGroup: Boolean get() = children != null
+}
+
+/**
+ * Where an open group's panel sits, in the lens's coordinates: the whole panel ([bounds]), the group's own lens
+ * inside it ([content]), its back target beside the title ([back]), and the group's icon it opens from ([anchor]).
+ */
+@Immutable
+internal data class GroupPanel(val group: Int, val bounds: Rect, val content: Rect, val back: Rect, val anchor: Rect) {
+    /** The group's lens keeps clear of everything but [content]. */
+    fun insets(size: IntSize) = LensInsets(
+        left = content.left,
+        top = content.top,
+        right = size.width - content.right,
+        bottom = size.height - content.bottom,
+    )
+}
 
 /** Mutable gesture state shared between pointer handling and drawing. */
 @Stable
@@ -92,6 +139,21 @@ internal class LensGestureState {
     /** The menu item under the finger, or -1. */
     var menuHover: Int by mutableIntStateOf(-1)
 
+    /** The group whose panel is open, or -1. The finger then works the group's own lens. */
+    var openGroup: Int by mutableIntStateOf(-1)
+
+    /** The open (or closing) group's panel. */
+    var panel: GroupPanel? by mutableStateOf(null)
+
+    /** The panel was opened by lifting on the group, and stays open for the next touch. */
+    var groupPinned: Boolean = false
+
+    /** The finger has been inside the open panel, so leaving it goes back to the top lens. */
+    var enteredPanel: Boolean = false
+
+    /** Where the top lens was when the panel opened, so it lowers from there behind the panel. */
+    var topTouch: Offset? by mutableStateOf(null)
+
     fun closeMenu() {
         menuIndex = -1
         menuEntries = emptyList()
@@ -110,6 +172,11 @@ internal class LensGestureState {
  * The lens then stays still and the finger moves through the menu instead: releasing on an item runs it, releasing
  * on the held app still launches it, and releasing anywhere else cancels.
  *
+ * A group (an item with children) opens by resting on it in the raised lens for [groupDelayMs]: its panel opens over
+ * the lens, and the finger carries on in the group's own lens inside it, where everything works as on the top lens.
+ * Dragging out of the panel (into the margin round it), or resting on its back target, goes back to the top lens. Lifting on a group opens its
+ * panel and leaves it open; then a touch outside it, its back target or Back closes it.
+ *
  * With [onSwipeUp] or [onSwipeDown], two fingers that touch down together (the second within
  * [TWO_FINGER_WINDOW_MS], before the lens rises) and swipe up or down call it instead: the lens never rises and
  * nothing launches. Moved sideways instead, they drag [pageDrag], home's pages. A second finger at any other time is
@@ -127,6 +194,7 @@ fun LensGrid(
     insets: LensInsets = LensInsets(),
     resetKey: Any? = null,
     holdDelayMs: Int? = null,
+    groupDelayMs: Int = LauncherSettings.DEFAULT_HOLD_DELAY_MS,
     loadMenu: suspend (LensItem) -> List<LensMenuEntry> = { emptyList() },
     /** Whether to draw [style]'s background, or leave it to [lensBackground] behind more than the lens. */
     drawBackground: Boolean = true,
@@ -142,8 +210,13 @@ fun LensGrid(
     // looks the same here. Lower bound 0: the spring overshoots above 1 (the bounce) but must not go below 0, which
     // would invert the lens. Lowering stops as soon as it reaches 0, so the app launches without waiting to settle.
     val multiplier = remember { Animatable(0f).apply { updateBounds(lowerBound = 0f) } }
+    // The open group's lens, and how far its panel is open.
+    val groupMultiplier = remember { Animatable(0f).apply { updateBounds(lowerBound = 0f) } }
+    val panelShown = remember { Animatable(0f).apply { updateBounds(lowerBound = 0f) } }
     val drawEngine = remember { LensEngine() }
     val touchEngine = remember { LensEngine() }
+    val panelEngine = remember { LensEngine() }
+    val folderIcons = remember { FolderIconCache() }
     val textMeasurer = rememberTextMeasurer()
 
     val currentItems by rememberUpdatedState(items)
@@ -151,6 +224,7 @@ fun LensGrid(
     val currentInsets by rememberUpdatedState(insets)
     val currentOnLaunch by rememberUpdatedState(onLaunch)
     val currentHoldDelayMs by rememberUpdatedState(holdDelayMs)
+    val currentGroupDelayMs by rememberUpdatedState(groupDelayMs)
     val currentLoadMenu by rememberUpdatedState(loadMenu)
     val currentOnSwipeUp by rememberUpdatedState(onSwipeUp)
     val currentOnSwipeDown by rememberUpdatedState(onSwipeDown)
@@ -163,49 +237,135 @@ fun LensGrid(
     val touchSelectionPath = rememberShapePath(style.iconShape, touchSelectionSizePx)
     val currentIconSizePx by rememberUpdatedState(iconSizePx)
 
-    fun selectionAt(touch: Offset?, m: Float): Int = touchEngine.compute(
-        currentItems.size,
-        state.size,
-        currentInsets,
-        currentIconSizePx,
-        touch,
-        m,
-        currentStyle,
-    )
+    /** The apps the finger is working: the open group's, or the top lens's. */
+    fun levelItems(): List<LensItem> =
+        if (state.openGroup >= 0) currentItems.getOrNull(state.openGroup)?.children.orEmpty() else currentItems
+
+    fun levelMultiplier() = if (state.openGroup >= 0) groupMultiplier else multiplier
+
+    /** Lays out the level the finger is working with [touch] at [progress]; returns the item under it, or -1. */
+    fun computeLevel(engine: LensEngine, touch: Offset?, progress: Float): Int {
+        val panel = state.panel
+        return if (state.openGroup >= 0 && panel != null) {
+            engine.compute(
+                levelItems().size,
+                state.size,
+                panel.insets(state.size),
+                currentIconSizePx,
+                touch,
+                progress,
+                currentStyle,
+            )
+        } else {
+            engine.compute(
+                currentItems.size,
+                state.size,
+                currentInsets,
+                currentIconSizePx,
+                touch,
+                progress,
+                currentStyle,
+            )
+        }
+    }
+
+    /** The item under [touch] on the level the finger is working, [BACK_TARGET] for the panel's back target, or -1. */
+    fun selectionAt(touch: Offset?): Int {
+        val panel = state.panel
+        if (state.openGroup >= 0 && panel != null && touch != null && panel.back.contains(touch)) return BACK_TARGET
+        return computeLevel(touchEngine, touch, levelMultiplier().value)
+    }
 
     fun launch(index: Int) {
-        val item = currentItems.getOrNull(index) ?: return
-        touchEngine.compute(currentItems.size, state.size, currentInsets, currentIconSizePx, null, 0f, currentStyle)
+        val item = levelItems().getOrNull(index) ?: return
+        computeLevel(touchEngine, null, 0f)
         currentOnLaunch(item, touchEngine.rect(index))
     }
 
     fun openMenu(index: Int) {
         if (index < 0) return
-        touchEngine.compute(
-            currentItems.size,
-            state.size,
-            currentInsets,
-            currentIconSizePx,
-            state.touch,
-            multiplier.value,
-            currentStyle,
-        )
+        computeLevel(touchEngine, state.touch, levelMultiplier().value)
         state.menuAnchor = touchEngine.rect(index)
         state.menuIndex = index
         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
     }
 
+    /**
+     * Opens the group at [index]: its panel opens from its icon and the top lens lowers behind it. Held open (not
+     * [pinned]), the group's own lens rises under the finger straight away.
+     */
+    fun openGroup(index: Int, pinned: Boolean) {
+        if (currentItems.getOrNull(index)?.isGroup != true) return
+        // From where the group rests, so the panel opens in the same place however the lens was.
+        touchEngine.compute(currentItems.size, state.size, currentInsets, currentIconSizePx, null, 0f, currentStyle)
+        state.panel =
+            groupPanel(index, touchEngine.rect(index), state.size, currentInsets, density)
+        state.topTouch = state.touch
+        state.openGroup = index
+        state.groupPinned = pinned
+        state.enteredPanel = false
+        val duration = currentStyle.animationDurationMs
+        scope.launch { panelShown.animateTo(1f, lensSpring(duration, dampingRatio = LENS_GROWTH_DAMPING_RATIO)) }
+        scope.launch { multiplier.animateTo(0f, growthSpring(duration)) }
+        scope.launch {
+            groupMultiplier.snapTo(0f)
+            if (!pinned) groupMultiplier.animateTo(1f, growthSpring(duration))
+        }
+        if (!pinned) view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+    }
+
+    /** Closes the open group's panel; with [resumeTop], the top lens rises under the finger again. */
+    fun closeGroup(resumeTop: Boolean) {
+        if (state.openGroup < 0) return
+        state.openGroup = -1
+        state.groupPinned = false
+        state.topTouch = null
+        val duration = currentStyle.animationDurationMs
+        scope.launch { panelShown.animateTo(0f, lensSpring(duration)) }
+        scope.launch { groupMultiplier.snapTo(0f) }
+        if (resumeTop) scope.launch { multiplier.animateTo(1f, growthSpring(duration)) }
+    }
+
+    /** How long the finger rests on [index] before it opens: a group or the back target, or an app's menu. */
+    fun holdDelayFor(index: Int): Int? = when {
+        index == BACK_TARGET -> currentGroupDelayMs
+        index < 0 -> null
+        state.openGroup < 0 && currentItems.getOrNull(index)?.isGroup == true -> currentGroupDelayMs
+        else -> currentHoldDelayMs
+    }
+
+    /** The finger has rested on [index] long enough: go back, open the group, or open the app's menu. */
+    fun onHeld(index: Int) {
+        when {
+            index == BACK_TARGET -> closeGroup(resumeTop = true)
+            state.openGroup < 0 && currentItems.getOrNull(index)?.isGroup == true -> openGroup(index, pinned = false)
+            else -> openMenu(index)
+        }
+    }
+
     LaunchedEffect(resetKey) {
         multiplier.snapTo(0f)
+        groupMultiplier.snapTo(0f)
+        panelShown.snapTo(0f)
         state.touch = null
         state.moving = false
         state.hiding = false
         state.closeMenu()
+        state.openGroup = -1
+        state.panel = null
+        state.topTouch = null
     }
+
+    // A group that's gone (its apps changed) closes.
+    LaunchedEffect(items) {
+        if (state.openGroup >= 0 && items.getOrNull(state.openGroup)?.isGroup != true) closeGroup(resumeTop = false)
+    }
+
+    BackHandler(enabled = state.openGroup >= 0) { closeGroup(resumeTop = false) }
 
     // Loads the held app's menu as it opens.
     LaunchedEffect(state.menuIndex) {
-        val item = currentItems.getOrNull(state.menuIndex) ?: return@LaunchedEffect
+        val item = levelItems().getOrNull(state.menuIndex) ?: return@LaunchedEffect
         state.menuEntries = currentLoadMenu(item)
     }
 
@@ -216,9 +376,9 @@ fun LensGrid(
 
     // Hover haptics: tick each time the finger enters an icon while the lens is up.
     LaunchedEffect(Unit) {
-        snapshotFlow { if (state.moving) selectionAt(state.touch, multiplier.value) else -1 }
+        snapshotFlow { state.openGroup to if (state.moving) selectionAt(state.touch) else -1 }
             .distinctUntilChanged()
-            .collect { index ->
+            .collect { (_, index) ->
                 if (index >= 0 && !state.hiding && currentStyle.hapticOnHover) view.hoverTick()
             }
     }
@@ -234,6 +394,78 @@ fun LensGrid(
     )
     val iconPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG) }
     val iconRect = remember { RectF() }
+    // In a group's panel, names are in the panel's own color, as its title is.
+    val panelLabelStyle = BodyStyle.copy(color = style.groupContentColor)
+    val backSymbol = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_arrow_back))
+    val titleMeasurer = rememberTextMeasurer()
+
+    /** Draws each of [items] at its rect in [rects], groups as folders, with the new-app tag where it shows. */
+    fun DrawScope.drawIcons(
+        items: List<LensItem>,
+        rects: FloatArray,
+        style: LensStyle,
+        folders: FolderIconCache,
+        alpha: Float = 1f,
+    ) {
+        val canvas = drawContext.canvas.nativeCanvas
+        val tagRadius = 3.dp.toPx()
+        val tagMargin = 6.dp.toPx()
+        iconPaint.alpha = (alpha * 255).roundToInt()
+        for (i in items.indices) {
+            val o = i * 4
+            iconRect.set(rects[o], rects[o + 1], rects[o + 2], rects[o + 3])
+            val icon = if (items[i].isGroup) folders.iconFor(items[i], style) else items[i].icon
+            canvas.drawBitmap(icon, null, iconRect, iconPaint)
+            if (style.showNewAppTag && items[i].isNew) {
+                val center = Offset(iconRect.centerX(), iconRect.bottom + tagMargin)
+                drawCircle(Color(0x80000000), tagRadius, center + Offset(1f, 1f) * density.density, alpha = alpha)
+                drawCircle(style.highlightColor, tagRadius, center, alpha = alpha)
+            }
+        }
+        iconPaint.alpha = 255
+    }
+
+    fun DrawScope.drawTouchSelection(touch: Offset, progress: Float) {
+        val half = touchSelectionSizePx / 2f
+        translate(touch.x - half, touch.y - half) {
+            drawPath(
+                touchSelectionPath,
+                color = style.highlightColor.copy(alpha = progress.coerceIn(0f, 1f)),
+                style = Stroke(width = 3.dp.toPx()),
+            )
+        }
+    }
+
+    /** Draws [label] above the item at [index] in [rects], kept on screen. */
+    fun DrawScope.drawLabel(label: String, rects: FloatArray, index: Int, textStyle: TextStyle, alpha: Float) {
+        val layout = textMeasurer.measure(label, textStyle)
+        val o = index * 4
+        val centerX = (rects[o] + rects[o + 2]) / 2f
+        val x = (centerX - layout.size.width / 2f).coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
+        val y = (rects[o + 1] - 8.dp.toPx() - layout.size.height).coerceAtLeast(0f)
+        drawText(layout, topLeft = Offset(x, y), alpha = alpha.coerceIn(0f, 1f))
+    }
+
+    /** The panel's back symbol and, beside it, the group's name. */
+    fun DrawScope.drawPanelHeader(panel: GroupPanel, title: String, back: VectorPainter, color: Color) {
+        val symbol = 24.dp.toPx()
+        translate(panel.back.center.x - symbol / 2, panel.back.center.y - symbol / 2) {
+            with(back) { draw(Size(symbol, symbol), colorFilter = ColorFilter.tint(color)) }
+        }
+        val layout = titleMeasurer.measure(
+            title,
+            BodyStyle.copy(color = color),
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            constraints = Constraints(
+                maxWidth = (
+                    panel.bounds.right - panel.back.right - panel.back.left +
+                        panel.bounds.left
+                    ).roundToInt().coerceAtLeast(0),
+            ),
+        )
+        drawText(layout, topLeft = Offset(panel.back.right, panel.back.center.y - layout.size.height / 2f))
+    }
 
     Box(modifier.onGloballyPositioned { boxCoordinates = it }) {
         Canvas(
@@ -251,12 +483,26 @@ fun LensGrid(
                             return@awaitEachGesture
                         }
                         val origin = down.position.nonNegative()
+                        val pinnedPanel = state.panel?.takeIf { state.openGroup >= 0 && state.groupPinned }
+                        if (pinnedPanel != null &&
+                            (!pinnedPanel.bounds.contains(origin) || pinnedPanel.back.contains(origin))
+                        ) {
+                            // A touch outside an open panel, or on its back target, closes it as it lifts.
+                            do {
+                                val event = awaitPointerEvent()
+                                event.changes.forEach { it.consume() }
+                            } while (event.changes.any { it.pressed })
+                            closeGroup(resumeTop = false)
+                            return@awaitEachGesture
+                        }
+                        state.enteredPanel = pinnedPanel != null
                         state.touch = origin
                         state.moving = false
                         var released = false
                         var releasedAt = origin
-                        // The app the finger rests on in the raised lens, where, and for how long, to open its menu.
-                        // The time is added up from the checks and events, so it follows the frame clock in tests.
+                        // What the finger rests on in the raised lens, where, and for how long, to open it: a group,
+                        // the panel's back target, or an app's menu. The time is added up from the checks and
+                        // events, so it follows the frame clock in tests.
                         var holdIndex = -1
                         var holdOrigin = origin
                         var held = 0L
@@ -264,8 +510,7 @@ fun LensGrid(
                         var twoFingers: TwoFingerGesture? = null
                         try {
                             while (true) {
-                                val holdDelay = currentHoldDelayMs
-                                val holding = holdDelay != null && state.moving && state.menuIndex < 0
+                                val holding = state.moving && state.menuIndex < 0
                                 // A resting finger sends no events, yet the lens keeps growing under it and the hold
                                 // keeps running, so the wait is timed out to check on both.
                                 val event = if (holding) {
@@ -274,13 +519,18 @@ fun LensGrid(
                                     awaitPointerEvent()
                                 }
                                 if (event == null) {
-                                    val index = selectionAt(state.touch, multiplier.value)
+                                    val index = selectionAt(state.touch)
                                     if (index != holdIndex) {
                                         holdIndex = index
                                         held = 0L
                                     } else {
                                         held += HOLD_CHECK_MS
-                                        if (index >= 0 && held >= holdDelay!!) openMenu(index)
+                                        val delay = holdDelayFor(index)
+                                        if (delay != null && held >= delay) {
+                                            onHeld(index)
+                                            holdIndex = -1
+                                            held = 0L
+                                        }
                                     }
                                     continue
                                 }
@@ -303,6 +553,7 @@ fun LensGrid(
                                             },
                                         )
                                         state.touch = null
+                                        closeGroup(resumeTop = false)
                                     }
                                 }
                                 val gesture = twoFingers
@@ -330,14 +581,23 @@ fun LensGrid(
                                 }
                                 if (!state.moving && (position - origin).getDistance() > viewConfiguration.touchSlop) {
                                     state.moving = true
-                                    scope.launch {
-                                        multiplier.animateTo(1f, growthSpring(currentStyle.animationDurationMs))
-                                    }
+                                    val level = levelMultiplier()
+                                    scope.launch { level.animateTo(1f, growthSpring(currentStyle.animationDurationMs)) }
                                 }
                                 if (state.moving) {
                                     state.touch = position
                                     change.consume()
-                                    val index = selectionAt(position, multiplier.value)
+                                    val panel = state.panel
+                                    if (state.openGroup >= 0 && panel != null) {
+                                        // Out of the panel, once in it, is back to the top lens under the finger:
+                                        // into the margin round it, as it covers the lens.
+                                        if (panel.bounds.contains(position)) {
+                                            state.enteredPanel = true
+                                        } else if (state.enteredPanel) {
+                                            closeGroup(resumeTop = true)
+                                        }
+                                    }
+                                    val index = selectionAt(position)
                                     if (index != holdIndex ||
                                         (position - holdOrigin).getDistance() > viewConfiguration.touchSlop
                                     ) {
@@ -357,80 +617,145 @@ fun LensGrid(
                             val onHeldApp = state.menuAnchor.inflate(viewConfiguration.touchSlop).contains(releasedAt)
                             state.closeMenu()
                             entry?.run?.invoke()
-                            val selected = when {
+                            val inGroup = state.openGroup >= 0
+                            var selected = when {
                                 !released || entry != null -> -1
                                 menuIndex >= 0 -> if (onHeldApp) menuIndex else -1
-                                else -> selectionAt(state.touch, multiplier.value)
+                                else -> selectionAt(state.touch)
                             }
+                            if (selected == BACK_TARGET) {
+                                closeGroup(resumeTop = false)
+                                selected = -1
+                            }
+                            // Lifting on a group opens it, and it stays open for the next touch.
+                            val group = selected.takeIf { !inGroup && currentItems.getOrNull(it)?.isGroup == true }
+                            if (group != null) selected = -1
+                            // Lifting in a panel without launching leaves it open for the next touch.
+                            if (inGroup && selected < 0) state.groupPinned = true
                             if (selected >= 0 && currentStyle.hapticOnLaunch) view.confirmTick()
+                            fun finish() {
+                                if (selected >= 0) launch(selected)
+                                if (selected >= 0 && inGroup) closeGroup(resumeTop = false)
+                                if (group != null) openGroup(group, pinned = true)
+                            }
                             if (state.moving) {
                                 state.hiding = true
+                                val level = levelMultiplier()
                                 scope.launch {
-                                    multiplier.animateTo(0f, growthSpring(currentStyle.animationDurationMs))
+                                    level.animateTo(0f, growthSpring(currentStyle.animationDurationMs))
                                     state.touch = null
                                     state.moving = false
                                     state.hiding = false
-                                    if (selected >= 0) launch(selected)
+                                    finish()
                                 }
                             } else {
                                 state.touch = null
-                                if (selected >= 0) launch(selected)
+                                finish()
                             }
                         }
                     }
                 },
         ) {
             if (drawBackground) drawLensBackground(style, scrim)
-            val touch = state.touch
+            val inGroup = state.openGroup >= 0
+            val touch = if (inGroup) state.topTouch else state.touch
             val m = multiplier.value
             val selected = drawEngine.compute(items.size, state.size, insets, iconSizePx, touch, m, style)
-            val rects = drawEngine.rects
-            val canvas = drawContext.canvas.nativeCanvas
-            val tagRadius = 3.dp.toPx()
-            val tagMargin = 6.dp.toPx()
-            for (i in items.indices) {
-                val o = i * 4
-                iconRect.set(rects[o], rects[o + 1], rects[o + 2], rects[o + 3])
-                canvas.drawBitmap(items[i].icon, null, iconRect, iconPaint)
-                if (style.showNewAppTag && items[i].isNew) {
-                    val center = Offset(iconRect.centerX(), iconRect.bottom + tagMargin)
-                    drawCircle(Color(0x80000000), tagRadius, center + Offset(1f, 1f) * density.density)
-                    drawCircle(style.highlightColor, tagRadius, center)
-                }
+            drawIcons(items, drawEngine.rects, style, folderIcons)
+            if (style.showTouchSelection && touch != null && m > 0f) drawTouchSelection(touch, m)
+            if (style.showNameOnHover && state.moving && !inGroup && selected >= 0 && m > 0f && state.menuIndex < 0) {
+                drawLabel(items[selected].label, drawEngine.rects, selected, labelStyle, m)
             }
-            if (style.showTouchSelection && touch != null && m > 0f) {
-                val half = touchSelectionSizePx / 2f
-                translate(touch.x - half, touch.y - half) {
-                    drawPath(
-                        touchSelectionPath,
-                        color = style.highlightColor.copy(alpha = m),
-                        style = Stroke(width = 3.dp.toPx()),
+            val panel = state.panel
+            val shown = panelShown.value
+            val group = panel?.let { items.getOrNull(it.group) }?.takeIf { it.isGroup }
+            if (panel != null && group != null && shown > 0f) {
+                val open = shown.coerceAtMost(1f)
+                drawRect(Color.Black.copy(alpha = PANEL_SCRIM_ALPHA * open))
+                // The panel grows from the group's icon, as a Pixel Launcher folder opens.
+                val scale = PANEL_START_SCALE + (1f - PANEL_START_SCALE) * shown
+                withTransform({ scale(scale, scale, panel.anchor.center) }) {
+                    val corner = CornerRadius(PANEL_CORNER.toPx())
+                    drawRoundRect(
+                        style.groupColor.copy(alpha = open),
+                        panel.bounds.topLeft,
+                        panel.bounds.size,
+                        corner,
                     )
+                    drawPanelHeader(panel, group.label, backSymbol, style.groupContentColor.copy(alpha = open))
+                    val children = group.children.orEmpty()
+                    val groupTouch = if (inGroup) state.touch else null
+                    val gm = groupMultiplier.value
+                    val hovered = panelEngine.compute(
+                        children.size,
+                        state.size,
+                        panel.insets(state.size),
+                        iconSizePx,
+                        groupTouch,
+                        gm,
+                        style,
+                    )
+                    // The group's lens stays below the header, so the title and back target always show.
+                    val lensArea = Rect(panel.bounds.left, panel.content.top, panel.bounds.right, panel.bounds.bottom)
+                    val clip = Path().apply {
+                        addRoundRect(
+                            RoundRect(
+                                lensArea,
+                                topLeft = CornerRadius.Zero,
+                                topRight = CornerRadius.Zero,
+                                bottomRight = corner,
+                                bottomLeft = corner,
+                            ),
+                        )
+                    }
+                    clipPath(clip) {
+                        drawIcons(children, panelEngine.rects, style, folderIcons, alpha = open)
+                        if (style.showTouchSelection && groupTouch != null &&
+                            gm > 0f
+                        ) {
+                            drawTouchSelection(groupTouch, gm)
+                        }
+                    }
+                    if (style.showNameOnHover && state.moving && inGroup && hovered >= 0 && gm > 0f &&
+                        state.menuIndex < 0
+                    ) {
+                        drawLabel(children[hovered].label, panelEngine.rects, hovered, panelLabelStyle, gm)
+                    }
                 }
-            }
-            if (style.showNameOnHover && state.moving && selected >= 0 && m > 0f && state.menuIndex < 0) {
-                val layout = textMeasurer.measure(items[selected].label, labelStyle)
-                val o = selected * 4
-                val centerX = (rects[o] + rects[o + 2]) / 2f
-                val x = (centerX - layout.size.width / 2f).coerceIn(
-                    0f,
-                    (size.width - layout.size.width).coerceAtLeast(0f),
-                )
-                val y = (rects[o + 1] - 8.dp.toPx() - layout.size.height).coerceAtLeast(0f)
-                drawText(layout, topLeft = Offset(x, y), alpha = m)
             }
         }
 
         if (rememberTouchExplorationEnabled()) {
-            AccessibleAppTargets(
-                items,
-                style,
-                insets,
-                iconSizePx,
-                state.size,
-                onClick = ::launch,
-                loadMenu = if (holdDelayMs != null) loadMenu else null,
-            )
+            val panel = state.panel
+            val group = items.getOrNull(state.openGroup)?.takeIf { it.isGroup }
+            if (group != null && panel != null) {
+                // An open group's apps, and its back target; the lens behind it isn't showing.
+                AccessibleAppTargets(
+                    group.children.orEmpty(),
+                    style,
+                    panel.insets(state.size),
+                    iconSizePx,
+                    state.size,
+                    onClick = { index ->
+                        launch(index)
+                        closeGroup(resumeTop = false)
+                    },
+                    onOpenGroup = {},
+                    loadMenu = if (holdDelayMs != null) loadMenu else null,
+                )
+                PanelBackTarget(panel) { closeGroup(resumeTop = false) }
+            } else {
+                AccessibleAppTargets(
+                    items,
+                    style,
+                    insets,
+                    iconSizePx,
+                    state.size,
+                    onClick = ::launch,
+                    onOpenGroup = { openGroup(it, pinned = true) },
+                    loadMenu = if (holdDelayMs != null) loadMenu else null,
+                )
+            }
         }
 
         AnimatedLensAppMenu(
@@ -458,6 +783,7 @@ private fun AccessibleAppTargets(
     iconSizePx: Float,
     size: IntSize,
     onClick: (Int) -> Unit,
+    onOpenGroup: (Int) -> Unit,
     loadMenu: (suspend (LensItem) -> List<LensMenuEntry>)?,
 ) {
     val engine = remember { LensEngine() }
@@ -468,6 +794,7 @@ private fun AccessibleAppTargets(
     engine.compute(items.size, size, insets, iconSizePx, null, 0f, style)
     val iconSizeDp = with(LocalDensity.current) { iconSizePx.toDp() }
     val menuLabel = stringResource(R.string.more_options)
+    val openGroupLabel = stringResource(R.string.open_group)
     items.forEachIndexed { index, item ->
         val rect = engine.rect(index)
         Box(
@@ -475,19 +802,36 @@ private fun AccessibleAppTargets(
                 .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
                 .size(iconSizeDp)
                 .semantics { contentDescription = item.label }
-                // Holding on the lens opens an app's menu; a screen reader's long-press does here instead.
+                // Holding on the lens opens an app's menu; a screen reader's long-press does here instead. A group
+                // opens with a click.
                 .combinedClickable(
                     role = Role.Button,
-                    onLongClickLabel = if (loadMenu != null) menuLabel else null,
-                    onLongClick = loadMenu?.let { load ->
+                    onClickLabel = if (item.isGroup) openGroupLabel else null,
+                    onLongClickLabel = if (loadMenu != null && !item.isGroup) menuLabel else null,
+                    onLongClick = loadMenu?.takeIf { !item.isGroup }?.let { load ->
                         { scope.launch { menu = item.key to load(item) } }
                     },
-                ) { onClick(index) },
+                ) { if (item.isGroup) onOpenGroup(index) else onClick(index) },
         ) {
             val open = menu?.takeIf { it.first == item.key }
             LensAppMenuDropdown(open?.second.orEmpty(), expanded = open != null, onDismiss = { menu = null })
         }
     }
+}
+
+/** The open panel's back target, for a screen reader, over where it's drawn. */
+@Composable
+private fun PanelBackTarget(panel: GroupPanel, onClick: () -> Unit) {
+    val density = LocalDensity.current
+    val back = panel.back
+    val label = stringResource(R.string.close_group)
+    Box(
+        Modifier
+            .offset { IntOffset(back.left.roundToInt(), back.top.roundToInt()) }
+            .size(with(density) { back.width.toDp() }, with(density) { back.height.toDp() })
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClick = onClick),
+    )
 }
 
 @Composable
@@ -542,6 +886,75 @@ private fun View.confirmTick() {
     }
     performHapticFeedback(constant)
 }
+
+/**
+ * Where a group's panel opens: over the whole lens, inside its [insets] and the same margin on every side, so the
+ * group's own lens has as much room to magnify as it can. It grows from the group's icon, [anchor].
+ */
+internal fun groupPanel(group: Int, anchor: Rect, size: IntSize, insets: LensInsets, density: Density): GroupPanel =
+    with(density) {
+        val margin = PANEL_MARGIN.toPx()
+        val padding = PANEL_PADDING.toPx()
+        val header = PANEL_HEADER.toPx()
+        val bounds = Rect(
+            insets.left + margin,
+            insets.top + margin,
+            size.width - insets.right - margin,
+            size.height - insets.bottom - margin,
+        )
+        val target = PANEL_BACK_TARGET.toPx()
+        val backInset = (header - target) / 2
+        GroupPanel(
+            group = group,
+            bounds = bounds,
+            content = Rect(bounds.left + padding, bounds.top + header, bounds.right - padding, bounds.bottom - padding),
+            back = Rect(
+                bounds.left + backInset,
+                bounds.top + backInset,
+                bounds.left + backInset + target,
+                bounds.top + backInset + target,
+            ),
+            anchor = anchor,
+        )
+    }
+
+/**
+ * Group icons, rendered as folders of their first apps' icons and kept while the apps, color and shape they show are
+ * the same.
+ */
+internal class FolderIconCache {
+    private data class Key(val previews: List<Bitmap>, val color: Int, val shape: IconShape)
+
+    private val icons = LinkedHashMap<Key, Bitmap>()
+
+    fun iconFor(group: LensItem, style: LensStyle): Bitmap {
+        val previews = group.children.orEmpty().take(FOLDER_PREVIEWS).map { it.icon }
+        val key = Key(previews, style.groupColor.toArgb(), style.iconShape)
+        return icons.getOrPut(key) {
+            if (icons.size >= MAX_FOLDER_ICONS) icons.remove(icons.keys.first())
+            val size = previews.firstOrNull()?.width ?: group.icon.width
+            IconRenderer.renderFolder(previews, size, style.iconShape, key.color)
+        }
+    }
+
+    private companion object {
+        const val FOLDER_PREVIEWS = 4
+        const val MAX_FOLDER_ICONS = 200
+    }
+}
+
+/** [LensGrid]'s selection for the open panel's back target. */
+private const val BACK_TARGET = -2
+
+private const val PANEL_SCRIM_ALPHA = 0.32f
+
+/** How big a panel starts as it grows from its group's icon. */
+private const val PANEL_START_SCALE = 0.4f
+private val PANEL_CORNER = 28.dp
+private val PANEL_MARGIN = 16.dp
+private val PANEL_PADDING = 16.dp
+private val PANEL_HEADER = 64.dp
+private val PANEL_BACK_TARGET = 48.dp
 
 /** How often a resting finger's hold is checked, as the lens grows beneath it. */
 private const val HOLD_CHECK_MS = 50L

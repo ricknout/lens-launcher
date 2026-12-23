@@ -233,6 +233,7 @@ fun HomeScreen(
                         insets = insets,
                         resetKey = resetKey,
                         holdDelayMs = if (state.appMenu) state.settings.holdDelayMs else null,
+                        groupDelayMs = state.settings.holdDelayMs,
                         loadMenu = loadMenu,
                         drawBackground = false,
                         onSwipeUp = swipeUp,

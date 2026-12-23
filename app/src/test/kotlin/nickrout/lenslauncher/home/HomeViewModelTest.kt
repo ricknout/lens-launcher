@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.home
 
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
@@ -45,8 +46,17 @@ class HomeViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() =
-        HomeViewModel(repository, settings, launcher, clock, pro, FakeAppShortcuts(), FakeCustomIcons(), widgets)
+    private fun viewModel() = HomeViewModel(
+        repository,
+        settings,
+        launcher,
+        clock,
+        pro,
+        FakeAppShortcuts(),
+        FakeCustomIcons(),
+        widgets,
+        GroupLabels(ApplicationProvider.getApplicationContext()),
+    )
 
     @Test
     fun loading_untilAppsArrive() = runTest {

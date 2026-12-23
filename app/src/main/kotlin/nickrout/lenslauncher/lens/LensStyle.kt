@@ -27,6 +27,10 @@ data class LensStyle(
     /** Over the wallpaper, a soft shade at the top and bottom. */
     val wallpaperScrim: Boolean = true,
     val iconShape: IconShape = IconShape.CIRCLE,
+    /** A group's icon and its open panel are filled with this, as Pixel Launcher's folders are. */
+    val groupColor: Color = Color.White,
+    /** The open panel's title and back symbol. */
+    val groupContentColor: Color = Color.Black,
 )
 
 /**
@@ -50,4 +54,6 @@ fun LauncherSettings.toLensStyle(colors: ColorScheme, themeHighlight: Color = co
     },
     wallpaperScrim = wallpaperScrim,
     iconShape = iconShape,
+    groupColor = colors.background,
+    groupContentColor = colors.primary,
 )
