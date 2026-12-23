@@ -4,6 +4,7 @@ package nickrout.lenslauncher.settings
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -66,6 +66,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,6 +81,7 @@ import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppShortcut
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.settings.components.AppCustomizeSheet
@@ -115,6 +117,18 @@ val SortType.labelRes: Int
         SortType.CUSTOM -> R.string.sort_custom
     }
 
+val GroupingType.labelRes: Int
+    get() = when (this) {
+        GroupingType.NONE -> R.string.grouping_none
+        GroupingType.FIRST_LETTER -> R.string.grouping_first_letter
+        GroupingType.CATEGORY -> R.string.grouping_category
+        GroupingType.WORK_PROFILE -> R.string.grouping_work_profile
+        GroupingType.FOLDERS -> R.string.grouping_folders
+    }
+
+/** The groupings the group chip offers. Folders come with a way to make them. */
+private val OFFERED_GROUPINGS = GroupingType.entries - GroupingType.FOLDERS
+
 @Composable
 fun AppsScreen(
     state: AppsUiState,
@@ -122,6 +136,7 @@ fun AppsScreen(
     onVisibleChange: (AppKey, Boolean) -> Unit,
     onShowAll: () -> Unit,
     onSortTypeChange: (SortType) -> Unit,
+    onGroupingChange: (GroupingType) -> Unit = {},
     onAppInfo: (AppKey) -> Unit,
     onUninstall: (AppKey) -> Unit,
     onBack: () -> Unit,
@@ -190,9 +205,19 @@ fun AppsScreen(
     val colors = MaterialTheme.colorScheme
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
+    // Grouped, the list runs group by group, and each app's section is the run it's in.
+    val listed = remember(state.apps, state.sections) {
+        if (state.sections.isEmpty()) state.apps else state.sections.flatMap { it.apps }
+    }
+    val sectionOf = remember(state.sections) {
+        state.sections.flatMapIndexed { index, section -> section.apps.map { it.app.key.id to index } }.toMap()
+    }
     // While an app is dragged, the order on screen leads; it's saved when the app is dropped.
-    var order by remember(state.apps) { mutableStateOf(state.apps) }
+    var order by remember(listed) { mutableStateOf(listed) }
+
+    // An app moves only within its group: the group an app is in doesn't come from where it's put.
     fun move(fromKey: Any?, toKey: Any?) {
+        if (sectionOf[fromKey] != sectionOf[toKey]) return
         val from = order.indexOfFirst { it.app.key.id == fromKey }
         val to = order.indexOfFirst { it.app.key.id == toKey }
         if (from >= 0 && to >= 0) order = order.toMutableList().apply { add(to, removeAt(from)) }
@@ -210,10 +235,13 @@ fun AppsScreen(
         actions = {
             ResetDefaultsButton(
                 stringResource(R.string.reset_apps_message),
-                enabled = state.hiddenCount > 0 || state.sortType != LauncherSettings().sortType,
+                enabled = state.hiddenCount > 0 ||
+                    state.sortType != LauncherSettings().sortType ||
+                    state.grouping != LauncherSettings().grouping,
             ) {
                 onShowAll()
                 onSortTypeChange(LauncherSettings().sortType)
+                onGroupingChange(LauncherSettings().grouping)
             }
         },
     ) {
@@ -240,12 +268,27 @@ fun AppsScreen(
             ) {
                 // As tall as the Show all button, so it appearing beside the chip doesn't shift the chip.
                 Box(Modifier.heightIn(min = GridUnit * 6), contentAlignment = Alignment.CenterStart) {
-                    SortChip(
-                        sortType = state.sortType,
+                    ChoiceChip(
+                        symbol = R.drawable.ic_sort,
+                        description = stringResource(R.string.sort_by),
+                        selected = state.sortType,
+                        choices = SortType.entries.filter { it != SortType.CUSTOM || state.proOffered },
+                        label = { it.labelRes },
+                        isLocked = { it == SortType.CUSTOM && state.proLocked },
                         onChange = onSortTypeChange,
-                        customOffered = state.proOffered,
-                        customLocked = state.proLocked,
                         onLocked = { onLocked(ProFeature.CUSTOM_ORDER) },
+                    )
+                }
+                Box(Modifier.heightIn(min = GridUnit * 6), contentAlignment = Alignment.CenterStart) {
+                    ChoiceChip(
+                        symbol = R.drawable.ic_folder,
+                        description = stringResource(R.string.group_by),
+                        selected = state.grouping,
+                        choices = OFFERED_GROUPINGS.filter { !it.isPro || state.proOffered },
+                        label = { it.labelRes },
+                        isLocked = { it.isPro && state.proLocked },
+                        onChange = onGroupingChange,
+                        onLocked = { onLocked(ProFeature.FOLDERS) },
                     )
                 }
                 if (state.hiddenCount > 0) {
@@ -289,44 +332,61 @@ fun AppsScreen(
                 )
             }
         }
-        itemsIndexed(order, key = { _, entry -> entry.app.key.id }) { index, entry ->
-            ReorderableItem(reorder, key = entry.app.key.id, enabled = state.reorderable) { dragging ->
-                val handle: (@Composable () -> Unit)? = if (state.reorderable) {
-                    {
-                        DragHandle(
-                            label = entry.app.label,
-                            onMoveUp = if (index > 0) {
-                                { move(entry.app.key.id, order[index - 1].app.key.id).also { save() } }
-                            } else {
-                                null
-                            },
-                            onMoveDown = if (index < order.lastIndex) {
-                                { move(entry.app.key.id, order[index + 1].app.key.id).also { save() } }
-                            } else {
-                                null
-                            },
-                            modifier = Modifier.draggableHandle(
-                                onDragStarted = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                },
-                                onDragStopped = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
-                                    save()
-                                },
-                            ),
-                        )
+        order.forEachIndexed { index, entry ->
+            val section = sectionOf[entry.app.key.id]
+            val previous = order.getOrNull(index - 1)?.let { sectionOf[it.app.key.id] }
+            if (section != null && section != previous) {
+                val title = state.sections[section].title
+                if (title != null) {
+                    item(key = "section-${entry.app.key.id}") {
+                        SectionHeader(title, state.sections[section].apps.size)
                     }
-                } else {
-                    null
+                } else if (index > 0) {
+                    // Apps outside a group, set apart from the group above them as groups are.
+                    item(key = "section-${entry.app.key.id}") { Spacer(Modifier.height(GridUnit * 5)) }
                 }
-                AppRow(
-                    entry = entry,
-                    onVisibleChange = { onVisibleChange(entry.app.key, it) },
-                    onOpen = { gated(entry.app.key) { open(entry.app.key) } },
-                    menuActions = menuActions,
-                    handle = handle,
-                    dragging = dragging,
-                )
+            }
+            item(key = entry.app.key.id) {
+                ReorderableItem(reorder, key = entry.app.key.id, enabled = state.reorderable) { dragging ->
+                    val handle: (@Composable () -> Unit)? = if (state.reorderable) {
+                        {
+                            DragHandle(
+                                label = entry.app.label,
+                                onMoveUp = if (index > 0 && sectionOf[order[index - 1].app.key.id] == section) {
+                                    { move(entry.app.key.id, order[index - 1].app.key.id).also { save() } }
+                                } else {
+                                    null
+                                },
+                                onMoveDown = if (index < order.lastIndex &&
+                                    sectionOf[order[index + 1].app.key.id] == section
+                                ) {
+                                    { move(entry.app.key.id, order[index + 1].app.key.id).also { save() } }
+                                } else {
+                                    null
+                                },
+                                modifier = Modifier.draggableHandle(
+                                    onDragStarted = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                    },
+                                    onDragStopped = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
+                                        save()
+                                    },
+                                ),
+                            )
+                        }
+                    } else {
+                        null
+                    }
+                    AppRow(
+                        entry = entry,
+                        onVisibleChange = { onVisibleChange(entry.app.key, it) },
+                        onOpen = { gated(entry.app.key) { open(entry.app.key) } },
+                        menuActions = menuActions,
+                        handle = handle,
+                        dragging = dragging,
+                    )
+                }
             }
         }
     }
@@ -341,13 +401,42 @@ private val TrailingButtonInset = PageMargin - 12.dp
  */
 private val LabelEndPadding = 12.dp + 10.dp - 4.dp
 
-/** The sort order as an outlined pill chip, opening a menu of orders. */
+/** A group's title and how many apps it holds, as a heading. */
 @Composable
-private fun SortChip(
-    sortType: SortType,
-    onChange: (SortType) -> Unit,
-    customOffered: Boolean,
-    customLocked: Boolean,
+private fun SectionHeader(title: String, count: Int) {
+    val colors = MaterialTheme.colorScheme
+    val description = pluralStringResource(R.plurals.group_header, count, title, count)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+        modifier = Modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                heading()
+                contentDescription = description
+            }
+            .padding(start = PageMargin, end = PageMargin, top = GridUnit * 5, bottom = GridUnit),
+    ) {
+        Text(
+            title,
+            color = colors.secondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Text(count.toString(), color = colors.secondary)
+    }
+}
+
+/** A choice of [choices], such as the sort order, as an outlined pill chip opening a menu of them. */
+@Composable
+private fun <T> ChoiceChip(
+    @DrawableRes symbol: Int,
+    description: String,
+    selected: T,
+    choices: List<T>,
+    label: (T) -> Int,
+    isLocked: (T) -> Boolean,
+    onChange: (T) -> Unit,
     onLocked: () -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -366,27 +455,30 @@ private fun SortChip(
                 horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
                 modifier = Modifier.height(GridUnit * 5).padding(start = GridUnit * 2, end = GridUnit * 3),
             ) {
-                Symbol(R.drawable.ic_sort, contentDescription = stringResource(R.string.sort_by))
-                Text(stringResource(sortType.labelRes))
+                Symbol(symbol, contentDescription = description)
+                Text(stringResource(label(selected)))
             }
         }
         LensDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
         ) {
-            SortType.entries.filter { it != SortType.CUSTOM || customOffered }.forEach { type ->
-                val selected = type == sortType
-                val locked = type == SortType.CUSTOM && customLocked
+            choices.forEach { choice ->
+                val isSelected = choice == selected
+                val locked = isLocked(choice)
                 DropdownMenuItem(
                     text = {
-                        Text(stringResource(type.labelRes), color = if (selected) colors.primary else colors.secondary)
+                        Text(
+                            stringResource(label(choice)),
+                            color = if (isSelected) colors.primary else colors.secondary,
+                        )
                     },
                     trailingIcon = when {
                         locked -> {
                             { ProChip() }
                         }
 
-                        selected -> {
+                        isSelected -> {
                             { Symbol(R.drawable.ic_check, contentDescription = null, tint = colors.primary) }
                         }
 
@@ -394,9 +486,9 @@ private fun SortChip(
                     },
                     onClick = {
                         expanded = false
-                        if (locked) onLocked() else onChange(type)
+                        if (locked) onLocked() else onChange(choice)
                     },
-                    modifier = Modifier.semantics { this.selected = selected },
+                    modifier = Modifier.semantics { this.selected = isSelected },
                 )
             }
         }

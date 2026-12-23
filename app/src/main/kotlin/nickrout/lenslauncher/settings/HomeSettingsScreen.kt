@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import kotlin.math.roundToInt
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.BackgroundMode
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.home.NotificationShade
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
@@ -68,7 +69,9 @@ fun HomeSettingsScreen(
                 onLocked = { onLocked(ProFeature.LENS_APP_MENU) },
             )
         }
-        if (!proLocked && settings.lensAppMenu) {
+        // How long a rest opens a group, and the app menu where it's on.
+        val grouped = settings.grouping != GroupingType.NONE && !(settings.grouping.isPro && proLocked)
+        if (grouped || (!proLocked && settings.lensAppMenu)) {
             item(key = "hold-delay") {
                 val range = LauncherSettings.HOLD_DELAY_RANGE
                 SliderItem(

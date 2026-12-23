@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.settings
 
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
@@ -22,12 +23,14 @@ import nickrout.lenslauncher.FakeProRepository
 import nickrout.lenslauncher.FakeSettingsRepository
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.fakeIconPack
+import nickrout.lenslauncher.home.GroupLabels
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -43,6 +46,55 @@ class SettingsViewModelsTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun groupLabels() = GroupLabels(ApplicationProvider.getApplicationContext())
+
+    private fun appsViewModel(repo: FakeAppRepository, pro: ProState = ProState.FREE) = AppsViewModel(
+        repo,
+        settings,
+        FakeAppLauncher(),
+        FakeProRepository(pro),
+        FakeAppShortcuts(),
+        FakeCustomIcons(),
+        groupLabels(),
+    )
+
+    @Test
+    fun apps_groupedByFirstLetter_inSectionsWithLooseAppsApart() = runTest {
+        val repo = FakeAppRepository(
+            listOf("Calendar", "Camera", "Maps", "Mail", "Notes").mapIndexed { i, label ->
+                AppEntry(fakeApp(i, label))
+            },
+        )
+        settings.settings.value = LauncherSettings(grouping = GroupingType.FIRST_LETTER)
+        val vm = appsViewModel(repo)
+        vm.uiState.test {
+            val state = expectMostRecentItem()
+            assertThat(state.grouping).isEqualTo(GroupingType.FIRST_LETTER)
+            assertThat(state.sections.map { it.title to it.apps.map { e -> e.app.label } }).containsExactly(
+                "C" to listOf("Calendar", "Camera"),
+                "M" to listOf("Maps", "Mail"),
+                null to listOf("Notes"),
+            ).inOrder()
+            // A search shows a flat list.
+            vm.setQuery("ma")
+            assertThat(awaitItem().sections).isEmpty()
+        }
+    }
+
+    @Test
+    fun apps_proGroupingWithoutPro_isntApplied() = runTest {
+        val repo = FakeAppRepository(listOf(AppEntry(fakeApp(1, "Maps")), AppEntry(fakeApp(2, "Mail"))))
+        settings.settings.value = LauncherSettings(grouping = GroupingType.CATEGORY)
+        val vm = appsViewModel(repo)
+        vm.uiState.test {
+            val state = expectMostRecentItem()
+            assertThat(state.grouping).isEqualTo(GroupingType.NONE)
+            assertThat(state.sections).isEmpty()
+        }
+        vm.setGrouping(GroupingType.FIRST_LETTER)
+        assertThat(settings.settings.value.grouping).isEqualTo(GroupingType.FIRST_LETTER)
+    }
 
     private fun settingsViewModel() = SettingsViewModel(settings, homeRole, FakeIconPackRepository())
 
@@ -107,7 +159,15 @@ class SettingsViewModelsTest {
             ),
         )
         val vm =
-            AppsViewModel(repo, settings, FakeAppLauncher(), FakeProRepository(), FakeAppShortcuts(), FakeCustomIcons())
+            AppsViewModel(
+                repo,
+                settings,
+                FakeAppLauncher(),
+                FakeProRepository(),
+                FakeAppShortcuts(),
+                FakeCustomIcons(),
+                groupLabels(),
+            )
         vm.uiState.test {
             assertThat(expectMostRecentItem().apps).hasSize(3)
             vm.setQuery("ma")
@@ -122,7 +182,16 @@ class SettingsViewModelsTest {
         val maps = fakeApp(1, "Maps")
         val repo = FakeAppRepository(listOf(AppEntry(maps)))
         val launcher = FakeAppLauncher()
-        val vm = AppsViewModel(repo, settings, launcher, FakeProRepository(), FakeAppShortcuts(), FakeCustomIcons())
+        val vm =
+            AppsViewModel(
+                repo,
+                settings,
+                launcher,
+                FakeProRepository(),
+                FakeAppShortcuts(),
+                FakeCustomIcons(),
+                groupLabels(),
+            )
 
         vm.setVisible(maps.key, false)
         assertThat(repo.apps.value!!.single().hidden).isTrue()
@@ -150,6 +219,7 @@ class SettingsViewModelsTest {
                 FakeProRepository(ProState.PRO),
                 FakeAppShortcuts(),
                 FakeCustomIcons(),
+                groupLabels(),
             )
 
         vm.setSortType(SortType.CUSTOM)
@@ -172,6 +242,7 @@ class SettingsViewModelsTest {
                 pro,
                 FakeAppShortcuts(),
                 FakeCustomIcons(),
+                groupLabels(),
             )
         vm.uiState.test {
             val owned = expectMostRecentItem()

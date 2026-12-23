@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nickrout.lenslauncher.data.settings.BackgroundMode
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.settings.pro.ProFeature
@@ -163,6 +164,18 @@ class HomeSettingsScreenTest {
         screen(proLocked = false)
         compose.onNodeWithText("Widgets page").performClick()
         assertThat(settings.widgetsPage).isTrue()
+    }
+
+    @Test
+    fun withoutPro_groupsByLetter_showTheHoldDelay() {
+        screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
+        compose.onNodeWithText("Hold delay").assertExists()
+    }
+
+    @Test
+    fun withoutPro_proGroups_dontShowTheHoldDelay() {
+        screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.CATEGORY))
+        compose.onNodeWithText("Hold delay").assertDoesNotExist()
     }
 
     @Test

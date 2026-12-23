@@ -129,6 +129,7 @@ fun SettingsApp(
                         onVisibleChange = appsViewModel::setVisible,
                         onShowAll = appsViewModel::showAll,
                         onSortTypeChange = appsViewModel::setSortType,
+                        onGroupingChange = appsViewModel::setGrouping,
                         onAppInfo = { reported(appsViewModel.openAppInfo(it)) },
                         onUninstall = { reported(appsViewModel.uninstall(it)) },
                         onBack = back,
