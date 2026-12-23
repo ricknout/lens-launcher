@@ -20,6 +20,28 @@ enum class SortType {
     CUSTOM,
 }
 
+/** How home gathers apps into groups on the lens, each opening a lens of its own. */
+enum class GroupingType {
+    /** Every app on the one lens. */
+    NONE,
+
+    /** By the first letter of each app's name. */
+    FIRST_LETTER,
+
+    /** By the category each app declares to Android (games, social, maps...). A Pro feature. */
+    CATEGORY,
+
+    /** Work apps together, personal apps loose. A Pro feature. */
+    WORK_PROFILE,
+
+    /** The user's own folders, with apps not in one loose beside them. A Pro feature. */
+    FOLDERS,
+    ;
+
+    /** Whether this grouping needs Pro. */
+    val isPro: Boolean get() = this == CATEGORY || this == WORK_PROFILE || this == FOLDERS
+}
+
 /**
  * Every user-facing setting. Colors set to null follow the current Material theme
  * (dynamic color where available).
@@ -41,10 +63,12 @@ data class LauncherSettings(
     /** The icon pack's package name, or null for the system icons. */
     val iconPack: String? = null,
     val sortType: SortType = SortType.LABEL_ASCENDING,
+    /** How apps are gathered into groups on the lens. */
+    val grouping: GroupingType = GroupingType.NONE,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Holding on an app in the raised lens opens its app menu. A Pro feature. */
     val lensAppMenu: Boolean = true,
-    /** How long a finger rests on an app in the lens before its menu opens. */
+    /** How long a finger rests on an app in the lens before its menu opens, or on a group before it opens. */
     val holdDelayMs: Int = DEFAULT_HOLD_DELAY_MS,
     /** A soft shade at the top and bottom of the wallpaper, behind the status bar and home's buttons. */
     val wallpaperScrim: Boolean = true,

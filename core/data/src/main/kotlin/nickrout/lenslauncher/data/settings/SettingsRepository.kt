@@ -54,6 +54,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             iconShape = enumOrDefault(this[Keys.ICON_SHAPE], defaults.iconShape),
             iconPack = this[Keys.ICON_PACK],
             sortType = enumOrDefault(this[Keys.SORT], defaults.sortType),
+            grouping = enumOrDefault(this[Keys.GROUPING], defaults.grouping),
             themeMode = enumOrDefault(this[Keys.THEME], defaults.themeMode),
             lensAppMenu = this[Keys.LENS_APP_MENU] ?: defaults.lensAppMenu,
             holdDelayMs = this[Keys.HOLD_DELAY] ?: defaults.holdDelayMs,
@@ -82,6 +83,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         this[Keys.ICON_SHAPE] = s.iconShape.name
         setOrRemove(Keys.ICON_PACK, s.iconPack)
         this[Keys.SORT] = s.sortType.name
+        this[Keys.GROUPING] = s.grouping.name
         this[Keys.THEME] = s.themeMode.name
         this[Keys.LENS_APP_MENU] = s.lensAppMenu
         this[Keys.HOLD_DELAY] = s.holdDelayMs
@@ -116,6 +118,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
         val ICON_PACK = stringPreferencesKey("icon_pack")
         val SORT = stringPreferencesKey("sort_type")
+        val GROUPING = stringPreferencesKey("grouping")
         val THEME = stringPreferencesKey("theme_mode")
         val LENS_APP_MENU = booleanPreferencesKey("lens_app_menu")
         val HOLD_DELAY = intPreferencesKey("hold_delay_ms")

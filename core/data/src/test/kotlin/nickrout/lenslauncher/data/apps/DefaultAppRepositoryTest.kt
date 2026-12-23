@@ -10,6 +10,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import nickrout.lenslauncher.data.FakeAppSource
@@ -18,6 +19,7 @@ import nickrout.lenslauncher.data.FakeProRepository
 import nickrout.lenslauncher.data.FakeSettingsRepository
 import nickrout.lenslauncher.data.db.LensDatabase
 import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.testApp
@@ -40,7 +42,7 @@ class DefaultAppRepositoryTest {
     @After fun tearDown() = db.close()
 
     private fun kotlinx.coroutines.test.TestScope.repository() =
-        DefaultAppRepository(source, db.appPrefsDao(), settings, pro, icons, clock, backgroundScope)
+        DefaultAppRepository(source, db.appPrefsDao(), db.folderDao(), settings, pro, icons, clock, backgroundScope)
 
     private suspend fun AppRepository.labels() = apps.filterNotNull().first().map { it.app.label }
 
@@ -249,5 +251,59 @@ class DefaultAppRepositoryTest {
         val loads = source.loads
         source.notifyDateChanged()
         assertThat(source.loadCount.first { it > loads }).isEqualTo(loads + 1)
+    }
+
+    private suspend fun AppRepository.home(predicate: (List<String>) -> Boolean = { true }) =
+        homeNodes.filterNotNull().map { nodes ->
+            nodes.map { node ->
+                when (node) {
+                    is HomeNode.App -> node.entry.app.label
+
+                    is HomeNode.Group -> "${(node.key as? GroupKey.InFolder)?.folder?.name ?: node.key}" +
+                        node.apps.map { it.app.label }
+                }
+            }
+        }.first(predicate)
+
+    @Test
+    fun homeNodes_groupPerTheSetting_andLeaveHiddenAppsOut() = runTest {
+        source.apps = listOf(testApp("Maps"), testApp("Mail"), testApp("Browser"), testApp("Music"))
+        val repo = repository()
+        repo.labels()
+        repo.setHidden(source.apps.first { it.label == "Music" }.key, true)
+        settings.update { it.copy(grouping = GroupingType.FIRST_LETTER) }
+        assertThat(
+            repo.home { nodes ->
+                nodes.none { "Music" in it }
+            },
+        ).containsExactly("Browser", "Letter(letter=M)[Mail, Maps]").inOrder()
+    }
+
+    @Test
+    fun folders_holdTheirApps_andDeletingOneLeavesThemLoose() = runTest {
+        val repo = repository()
+        repo.labels()
+        val travel = repo.createFolder("  Travel  ")
+        assertThat(repo.folders.first { it.isNotEmpty() }.single().name).isEqualTo("Travel")
+        repo.moveToFolder(source.apps.first { it.label == "Maps" }.key, travel)
+        settings.update { it.copy(grouping = GroupingType.FOLDERS) }
+        assertThat(repo.home { "Travel[Maps]" in it }).containsExactly("Browser", "Camera", "Travel[Maps]").inOrder()
+
+        repo.deleteFolder(travel)
+        assertThat(repo.home { "Maps" in it }).containsExactly("Browser", "Camera", "Maps").inOrder()
+    }
+
+    @Test
+    fun proGroupings_withoutPro_groupNothing_andComeBackWithPro() = runTest {
+        val repo = repository()
+        repo.labels()
+        repo.moveToFolder(source.apps.first { it.label == "Maps" }.key, repo.createFolder("Travel"))
+        settings.update { it.copy(grouping = GroupingType.FOLDERS) }
+        repo.home { "Travel[Maps]" in it }
+
+        pro.state.value = ProState.FREE
+        assertThat(repo.home { "Maps" in it }).containsExactly("Browser", "Camera", "Maps").inOrder()
+        pro.state.value = ProState.PRO
+        assertThat(repo.home { "Travel[Maps]" in it }).contains("Travel[Maps]")
     }
 }

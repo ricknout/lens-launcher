@@ -9,13 +9,22 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.stateIn
 import nickrout.lenslauncher.data.apps.AppEntry
+import nickrout.lenslauncher.data.apps.AppGrouper
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.Folder
+import nickrout.lenslauncher.data.apps.HomeNode
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.apps.LauncherApp
@@ -29,6 +38,7 @@ import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.pro.ProEvent
 import nickrout.lenslauncher.data.pro.ProRepository
 import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
@@ -65,6 +75,35 @@ fun fakeApp(index: Int, label: String = "App $index", installTime: Long = 0): La
 class FakeAppRepository(entries: List<AppEntry>? = null) : AppRepository {
     override val apps = MutableStateFlow(entries)
     val launches = mutableListOf<AppKey>()
+    override val folders = MutableStateFlow<List<Folder>>(emptyList())
+
+    /** How [homeNodes] groups, as the grouping setting would (with Pro). */
+    val grouping = MutableStateFlow(GroupingType.NONE)
+
+    private val scope = CoroutineScope(Dispatchers.Unconfined)
+
+    override val homeNodes: StateFlow<List<HomeNode>?> = combine(apps, folders, grouping) { apps, folders, grouping ->
+        apps?.let { all -> AppGrouper.group(all.filterNot { it.hidden }, grouping, folders) }
+    }.stateIn(scope, SharingStarted.Eagerly, null)
+
+    override suspend fun createFolder(name: String): Long {
+        val id = (folders.value.maxOfOrNull { it.id } ?: 0) + 1
+        folders.value += Folder(id, name.trim(), folders.value.size)
+        return id
+    }
+
+    override suspend fun renameFolder(id: Long, name: String) {
+        folders.value = folders.value.map { if (it.id == id) it.copy(name = name.trim()) else it }
+    }
+
+    override suspend fun deleteFolder(id: Long) {
+        folders.value = folders.value.filterNot { it.id == id }
+        apps.value = apps.value?.map { if (it.folderId == id) it.copy(folderId = null) else it }
+    }
+
+    override suspend fun moveToFolder(key: AppKey, folderId: Long?) {
+        apps.value = apps.value?.map { if (it.app.key == key) it.copy(folderId = folderId) else it }
+    }
 
     override suspend fun setHidden(key: AppKey, hidden: Boolean) {
         apps.value = apps.value?.map { if (it.app.key == key) it.copy(hidden = hidden) else it }
