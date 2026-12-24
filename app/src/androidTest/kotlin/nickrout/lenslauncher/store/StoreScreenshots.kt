@@ -18,6 +18,7 @@ import android.view.InputDevice
 import android.view.MotionEvent
 import android.widget.EditText
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -35,13 +36,16 @@ import java.time.LocalTime
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import nickrout.lenslauncher.data.apps.HomeNode
 import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.widgets.HomeWidget
 import nickrout.lenslauncher.data.widgets.WidgetRepository
 import nickrout.lenslauncher.home.HomeIndicatorHeight
 import nickrout.lenslauncher.lens.LensEngine
 import nickrout.lenslauncher.lens.LensInsets
+import nickrout.lenslauncher.lens.groupPanel
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.ui.SettingsActivity
 import nickrout.lenslauncher.widgets.WidgetHost
@@ -105,9 +109,16 @@ class StoreScreenshots {
     }
 
     @Test
-    fun settings_3() {
-        settings()
-        capture("3-settings")
+    fun homeGroup_3() {
+        home(pro = false, grouping = GroupingType.FIRST_LETTER)
+        // Past the hold delay, so the group opens under the finger, which then moves onto an app inside it.
+        restOn(GROUP_TARGET, restMs = 2_000)
+        val (x, y) = restingCenter(GROUP_TARGET, inGroup = true)
+        moveTo(x, y)
+        // Long enough for the app under the finger to grow.
+        SystemClock.sleep(SETTLE_MS)
+        capture("3-home_group")
+        release()
     }
 
     @Test
@@ -158,11 +169,12 @@ class StoreScreenshots {
      * Goes home on its lens page, as a free user has it, or with Pro's widgets page, bottom menu and app menu, which
      * are all on for [pro].
      */
-    private fun home(pro: Boolean) {
+    private fun home(pro: Boolean, grouping: GroupingType = GroupingType.NONE) {
         runBlocking {
             app.settings().update {
                 LauncherSettings(
                     iconSizeDp = size.homeIconSizeDp,
+                    grouping = grouping,
                     showNewAppTag = false,
                     lensAppMenu = pro,
                     widgetsPage = pro,
@@ -174,7 +186,7 @@ class StoreScreenshots {
         device.pressHome()
         device.wait(Until.hasObject(By.pkg(context.packageName)), WAIT_MS)
         // Home draws its apps once they've loaded, which takes a moment on a freshly started emulator.
-        runBlocking { app.apps().apps.filterNotNull().first() }
+        runBlocking { app.apps().homeNodes.filterNotNull().first() }
         if (pro) homePage("Lens")
         settle()
         SystemClock.sleep(APPS_SHOWN_MS)
@@ -212,6 +224,19 @@ class StoreScreenshots {
         SystemClock.sleep(restMs)
     }
 
+    /** Moves the touch [restOn] made to [x], [y], in steps as a finger would. */
+    private fun moveTo(x: Float, y: Float) {
+        val (fromX, fromY) = touchAt
+        for (step in 1..TOUCH_STEPS) {
+            touch(
+                MotionEvent.ACTION_MOVE,
+                fromX + (x - fromX) * step / TOUCH_STEPS,
+                fromY + (y - fromY) * step / TOUCH_STEPS,
+            )
+            SystemClock.sleep(TOUCH_STEP_MS)
+        }
+    }
+
     /** Lets go of the touch [restOn] made, cancelling it, then goes home again for the next screenshot. */
     private fun release() {
         touch(MotionEvent.ACTION_CANCEL, touchAt.first, touchAt.second)
@@ -219,14 +244,21 @@ class StoreScreenshots {
     }
 
     /**
-     * Where the app [label] sits on the home grid before the lens rises, worked out as home does: from its place in
-     * the lens's order and the lens engine, with home's insets. (The grid's apps are only in the accessibility tree
-     * while TalkBack is on, so they can't be found by name.)
+     * Where the app [label] sits on the home grid before the lens rises, or the group it's in, worked out as home does:
+     * from its place in the lens's order and the lens engine, with home's insets. With [inGroup], it's where the app
+     * sits in its group's open panel instead. (The grid's apps are only in the accessibility tree while TalkBack is
+     * on, so they can't be found by name.)
      */
-    private fun restingCenter(label: String): Pair<Float, Float> {
-        val apps = runBlocking { app.apps().apps.filterNotNull().first() }.filterNot { it.hidden }
-        val index = apps.indexOfFirst { it.app.label == label }
+    private fun restingCenter(label: String, inGroup: Boolean = false): Pair<Float, Float> {
+        val nodes = runBlocking { app.apps().homeNodes.filterNotNull().first() }
+        fun HomeNode.apps() = when (this) {
+            is HomeNode.App -> listOf(entry)
+            is HomeNode.Group -> apps
+        }
+        val index = nodes.indexOfFirst { node -> node.apps().any { it.app.label == label } }
         check(index >= 0) { "No app called $label on this emulator" }
+        val group = nodes[index] as? HomeNode.Group
+        check(!inGroup || group != null) { "$label isn't in a group" }
         val settings = runBlocking { app.settings().settings.first() }
         var center = 0f to 0f
         instrumentation.runOnMainSync {
@@ -238,22 +270,29 @@ class StoreScreenshots {
             // Home's bottom menu shows with any of Pro's pages or buttons, and raises the grid's bottom edge.
             val menu = if (settings.widgetsPage || settings.searchButton) HomeIndicatorHeight.value * density else 0f
             val engine = LensEngine()
+            val screen = IntSize(root.width, root.height)
+            val lensInsets = LensInsets(
+                left = insets.left.toFloat(),
+                top = insets.top.toFloat(),
+                right = insets.right.toFloat(),
+                bottom = insets.bottom + menu,
+            )
             engine.compute(
-                apps.size,
-                IntSize(root.width, root.height),
-                LensInsets(
-                    left = insets.left.toFloat(),
-                    top = insets.top.toFloat(),
-                    right = insets.right.toFloat(),
-                    bottom = insets.bottom + menu,
-                ),
+                nodes.size,
+                screen,
+                lensInsets,
                 settings.iconSizeDp * density,
                 null,
                 0f,
                 // Colors don't move icons, so any scheme gives the same layout.
                 settings.toLensStyle(darkColorScheme()),
             )
-            val rect = engine.rect(index)
+            val rect = if (inGroup && group != null) {
+                val panel = groupPanel(index, group.apps.size, engine.rect(index), screen, lensInsets, Density(density))
+                panel.icons[group.apps.indexOfFirst { it.app.label == label }]
+            } else {
+                engine.rect(index)
+            }
             center = rect.center.x to rect.center.y
         }
         return center
@@ -354,6 +393,10 @@ class StoreScreenshots {
 
         /** An app with shortcuts of its own, so its menu shows them above its actions. */
         const val MENU_TARGET = "Chrome"
+
+        /** In the C group with Calendar, Camera, Clock and Contacts, as Play's emulator images have them. */
+        const val GROUP_TARGET = "Chrome"
+        const val TOUCH_STEPS = 6
         const val SEARCH_QUERY = "Ca"
 
         /** How far up and left of the app a touch starts, so the lens rises as it moves onto the app. */
