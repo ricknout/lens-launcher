@@ -12,7 +12,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -21,7 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -89,7 +87,6 @@ import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.settings.components.MenuShape
-import nickrout.lenslauncher.settings.components.StrokeWidth
 import nickrout.lenslauncher.theme.BodyStyle
 import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.WallpaperContent
@@ -731,14 +728,12 @@ fun LensGrid(
             }
         }
 
-        // An open group is filled with Lens Launcher's own background and outlined, so it stands apart from the app
-        // menu (shaded, with a shadow) that can open over it. It grows from the group's icon, as a Pixel Launcher
-        // folder opens.
+        // An open group is filled with the same color as its icon on the lens, and grows from that icon, as a Pixel
+        // Launcher folder opens.
         val openPanel = state.panel
         val panelGroup = openPanel?.let { items.getOrNull(it.group) }?.takeIf { it.isGroup }
         if (openPanel != null && panelGroup != null && panelShown.value > 0f) {
-            val panelColors = MaterialTheme.colorScheme
-            val panelContent = panelColors.primary
+            val panelContent = style.groupContentColor
             Box(
                 Modifier
                     .offset { IntOffset(openPanel.bounds.left.roundToInt(), openPanel.bounds.top.roundToInt()) }
@@ -761,8 +756,7 @@ fun LensGrid(
                         shape = MenuShape
                         clip = true
                     }
-                    .background(panelColors.background)
-                    .border(StrokeWidth, panelColors.secondary, MenuShape)
+                    .background(style.groupColor)
                     .drawBehind {
                         translate(-openPanel.bounds.left, -openPanel.bounds.top) {
                             drawPanelHeader(openPanel, panelGroup.label, backSymbol, panelContent)
