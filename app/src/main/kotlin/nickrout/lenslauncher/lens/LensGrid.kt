@@ -11,6 +11,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
@@ -35,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -43,10 +44,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -85,6 +87,9 @@ import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.settings.components.MenuElevation
+import nickrout.lenslauncher.settings.components.MenuShape
+import nickrout.lenslauncher.settings.components.menuColor
 import nickrout.lenslauncher.theme.BodyStyle
 import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.WallpaperContent
@@ -407,9 +412,8 @@ fun LensGrid(
     )
     val iconPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG) }
     val iconRect = remember { RectF() }
-    // In a group's panel, every app's name shows beneath it, smaller to fit, in the panel's own color as its title is.
+    // In a group's panel, every app's name shows beneath it, smaller to fit, in the menu's text color as its title is.
     val panelLabelStyle = BodyStyle.copy(
-        color = style.groupContentColor,
         fontSize = PANEL_LABEL_SIZE,
         lineHeight = PANEL_LABEL_LINE_HEIGHT,
         textAlign = TextAlign.Center,
@@ -465,10 +469,9 @@ fun LensGrid(
     }
 
     /** An open group's apps in its grid, each with its name beneath it, the one under the finger grown a little. */
-    fun DrawScope.drawGroupApps(apps: List<LensItem>, panel: GroupPanel, style: LensStyle, alpha: Float) {
+    fun DrawScope.drawGroupApps(apps: List<LensItem>, panel: GroupPanel, style: LensStyle, labelColor: Color) {
         val canvas = drawContext.canvas.nativeCanvas
         val labelGap = PANEL_LABEL_GAP.toPx()
-        iconPaint.alpha = (alpha * 255).roundToInt()
         apps.forEachIndexed { i, app ->
             val icon = panel.icons.getOrNull(i) ?: return@forEachIndexed
             val cell = panel.cells[i]
@@ -478,14 +481,13 @@ fun LensGrid(
             canvas.drawBitmap(if (app.isGroup) folderIcons.iconFor(app, style) else app.icon, null, iconRect, iconPaint)
             val layout = textMeasurer.measure(
                 app.label,
-                panelLabelStyle,
+                panelLabelStyle.copy(color = labelColor),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
                 constraints = Constraints.fixedWidth(cell.width.roundToInt().coerceAtLeast(0)),
             )
-            drawText(layout, topLeft = Offset(cell.left, icon.bottom + labelGap), alpha = alpha)
+            drawText(layout, topLeft = Offset(cell.left, icon.bottom + labelGap))
         }
-        iconPaint.alpha = 255
     }
 
     /** The panel's back symbol and, beside it, the group's name. */
@@ -725,22 +727,47 @@ fun LensGrid(
             val shown = panelShown.value
             val group = panel?.let { items.getOrNull(it.group) }?.takeIf { it.isGroup }
             if (panel != null && group != null && shown > 0f) {
-                val open = shown.coerceAtMost(1f)
-                drawRect(Color.Black.copy(alpha = PANEL_SCRIM_ALPHA * open))
-                // The panel grows from the group's icon, as a Pixel Launcher folder opens.
-                val scale = PANEL_START_SCALE + (1f - PANEL_START_SCALE) * shown
-                withTransform({ scale(scale, scale, panel.anchor.center) }) {
-                    val corner = CornerRadius(PANEL_CORNER.toPx())
-                    drawRoundRect(
-                        style.groupColor.copy(alpha = open),
-                        panel.bounds.topLeft,
-                        panel.bounds.size,
-                        corner,
-                    )
-                    drawPanelHeader(panel, group.label, backSymbol, style.groupContentColor.copy(alpha = open))
-                    drawGroupApps(group.children.orEmpty(), panel, style, open)
-                }
+                drawRect(Color.Black.copy(alpha = PANEL_SCRIM_ALPHA * shown.coerceAtMost(1f)))
             }
+        }
+
+        // An open group looks like the app menu (its fill, shadow and corners), as both open by holding on the lens.
+        // It grows from the group's icon, as a Pixel Launcher folder opens.
+        val openPanel = state.panel
+        val panelGroup = openPanel?.let { items.getOrNull(it.group) }?.takeIf { it.isGroup }
+        if (openPanel != null && panelGroup != null && panelShown.value > 0f) {
+            val panelContent = MaterialTheme.colorScheme.primary
+            Box(
+                Modifier
+                    .offset { IntOffset(openPanel.bounds.left.roundToInt(), openPanel.bounds.top.roundToInt()) }
+                    .size(
+                        with(density) {
+                            openPanel.bounds.width.toDp()
+                        },
+                        with(density) { openPanel.bounds.height.toDp() },
+                    )
+                    .graphicsLayer {
+                        val shown = panelShown.value
+                        val scale = PANEL_START_SCALE + (1f - PANEL_START_SCALE) * shown
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = shown.coerceIn(0f, 1f)
+                        transformOrigin = TransformOrigin(
+                            (openPanel.anchor.center.x - openPanel.bounds.left) / openPanel.bounds.width,
+                            (openPanel.anchor.center.y - openPanel.bounds.top) / openPanel.bounds.height,
+                        )
+                        shadowElevation = MenuElevation.toPx()
+                        shape = MenuShape
+                        clip = true
+                    }
+                    .background(menuColor())
+                    .drawBehind {
+                        translate(-openPanel.bounds.left, -openPanel.bounds.top) {
+                            drawPanelHeader(openPanel, panelGroup.label, backSymbol, panelContent)
+                            drawGroupApps(panelGroup.children.orEmpty(), openPanel, style, panelContent)
+                        }
+                    },
+            )
         }
 
         if (rememberTouchExplorationEnabled()) {
@@ -1013,7 +1040,6 @@ private const val PANEL_SCRIM_ALPHA = 0.32f
 
 /** How big a panel starts as it grows from its group's icon. */
 private const val PANEL_START_SCALE = 0.4f
-private val PANEL_CORNER = 28.dp
 
 /** How much bigger the app under the finger grows in an open group. */
 private const val PANEL_HOVER_GROWTH = 0.12f

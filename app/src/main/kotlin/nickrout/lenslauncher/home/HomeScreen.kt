@@ -75,7 +75,6 @@ import nickrout.lenslauncher.settings.components.AppCustomizeSheet
 import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.MAX_ROWS
 import nickrout.lenslauncher.widgets.OnWallpaper
-import nickrout.lenslauncher.widgets.OnWallpaperFill
 import nickrout.lenslauncher.widgets.SpanLimits
 import nickrout.lenslauncher.widgets.WallpaperContent
 import nickrout.lenslauncher.widgets.WidgetChoice
@@ -192,7 +191,6 @@ fun HomeScreen(
         MaterialTheme.colorScheme,
         themeHighlight = OnWallpaper,
         groupColor = OnWallpaper,
-        groupContentColor = OnWallpaperFill,
     )
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current

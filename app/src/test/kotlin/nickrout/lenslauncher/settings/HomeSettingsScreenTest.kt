@@ -167,9 +167,30 @@ class HomeSettingsScreenTest {
     }
 
     @Test
-    fun withoutPro_groupsByLetter_showTheHoldDelay() {
+    fun withoutPro_groupsByLetter_showTheHoldDelay_forGroupsAlone() {
         screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
         compose.onNodeWithText("Hold delay").assertExists()
+        compose.onNodeWithText("How long to hold on a group to open it").assertExists()
+    }
+
+    @Test
+    fun withPro_groupsAndTheMenu_shareTheHoldDelay() {
+        screen(proLocked = false, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
+        compose.onNodeWithText("How long to hold on an app for its menu, or on a group to open it").assertExists()
+    }
+
+    @Test
+    fun groups_offerGroupingSingleApps_offByDefault() {
+        screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
+        compose.onNodeWithText("Group single apps").performClick()
+        assertThat(settings.groupSingleApps).isTrue()
+    }
+
+    @Test
+    fun noGroups_noGroupingSingleApps() {
+        screen(proLocked = false)
+        compose.onNodeWithText("Group single apps").assertDoesNotExist()
+        compose.onNodeWithText("How long to hold on an app for its menu").assertExists()
     }
 
     @Test

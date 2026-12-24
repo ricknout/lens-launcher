@@ -93,7 +93,7 @@ class AppsViewModel @Inject constructor(
             sections = if (query.isBlank() &&
                 grouping != GroupingType.NONE
             ) {
-                sections(all, grouping, folders)
+                sections(all, grouping, folders, settings.groupSingleApps)
             } else {
                 emptyList()
             },
@@ -103,9 +103,14 @@ class AppsViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppsUiState())
 
     /** [apps] grouped as on the lens, hidden ones too: each group in a section, and each run of loose apps in one. */
-    private fun sections(apps: List<AppEntry>, grouping: GroupingType, folders: List<Folder>): List<AppSection> {
+    private fun sections(
+        apps: List<AppEntry>,
+        grouping: GroupingType,
+        folders: List<Folder>,
+        singleApps: Boolean,
+    ): List<AppSection> {
         val sections = mutableListOf<AppSection>()
-        for (node in AppGrouper.group(apps, grouping, folders)) {
+        for (node in AppGrouper.group(apps, grouping, folders, singleApps)) {
             when (node) {
                 is HomeNode.Group -> sections += AppSection(groupLabels.labelFor(node.key), node.apps)
 

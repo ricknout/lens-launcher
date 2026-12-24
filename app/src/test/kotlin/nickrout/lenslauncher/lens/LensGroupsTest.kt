@@ -60,7 +60,6 @@ class LensGroupsTest {
         scaleFactor = 2.5f,
         backgroundColor = Color(0xFF263238),
         groupColor = Color(0xFFF8F9FF),
-        groupContentColor = Color(0xFF001A41),
     )
     private val launched = mutableListOf<String>()
     private val ran = mutableListOf<String>()

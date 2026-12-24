@@ -80,11 +80,15 @@ class FakeAppRepository(entries: List<AppEntry>? = null) : AppRepository {
     /** How [homeNodes] groups, as the grouping setting would (with Pro). */
     val grouping = MutableStateFlow(GroupingType.NONE)
 
+    /** Whether [homeNodes] makes a group of a single app, as the setting would. */
+    val groupSingleApps = MutableStateFlow(false)
+
     private val scope = CoroutineScope(Dispatchers.Unconfined)
 
-    override val homeNodes: StateFlow<List<HomeNode>?> = combine(apps, folders, grouping) { apps, folders, grouping ->
-        apps?.let { all -> AppGrouper.group(all.filterNot { it.hidden }, grouping, folders) }
-    }.stateIn(scope, SharingStarted.Eagerly, null)
+    override val homeNodes: StateFlow<List<HomeNode>?> =
+        combine(apps, folders, grouping, groupSingleApps) { apps, folders, grouping, singleApps ->
+            apps?.let { all -> AppGrouper.group(all.filterNot { it.hidden }, grouping, folders, singleApps) }
+        }.stateIn(scope, SharingStarted.Eagerly, null)
 
     override suspend fun createFolder(name: String): Long {
         val id = (folders.value.maxOfOrNull { it.id } ?: 0) + 1

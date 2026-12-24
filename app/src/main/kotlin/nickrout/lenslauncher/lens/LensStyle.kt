@@ -27,22 +27,19 @@ data class LensStyle(
     /** Over the wallpaper, a soft shade at the top and bottom. */
     val wallpaperScrim: Boolean = true,
     val iconShape: IconShape = IconShape.CIRCLE,
-    /** A group's icon and its open panel are filled with this, as Pixel Launcher's folders are. */
+    /** A group's icon is filled with this, as Pixel Launcher's folders are. */
     val groupColor: Color = Color.White,
-    /** The open panel's title and back symbol. */
-    val groupContentColor: Color = Color.Black,
 )
 
 /**
  * [themeHighlight] is the highlight when it's set to match the theme. Home passes the color it draws on its background
  * in, as the widget border is, so the highlight reads on the wallpaper. For the same reason it passes that color as
- * [groupColor], so a group stands out from what's behind it, and the other theme color as [groupContentColor].
+ * [groupColor], so a group stands out from what's behind it.
  */
 fun LauncherSettings.toLensStyle(
     colors: ColorScheme,
     themeHighlight: Color = colors.primary,
     groupColor: Color = colors.primary,
-    groupContentColor: Color = colors.background,
 ): LensStyle = LensStyle(
     iconSize = iconSizeDp.dp,
     distortionFactor = distortionFactor,
@@ -61,5 +58,4 @@ fun LauncherSettings.toLensStyle(
     wallpaperScrim = wallpaperScrim,
     iconShape = iconShape,
     groupColor = groupColor,
-    groupContentColor = groupContentColor,
 )

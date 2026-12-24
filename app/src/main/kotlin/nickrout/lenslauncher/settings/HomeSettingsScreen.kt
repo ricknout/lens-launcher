@@ -71,16 +71,34 @@ fun HomeSettingsScreen(
         }
         // How long a rest opens a group, and the app menu where it's on.
         val grouped = settings.grouping != GroupingType.NONE && !(settings.grouping.isPro && proLocked)
-        if (grouped || (!proLocked && settings.lensAppMenu)) {
+        val menu = !proLocked && settings.lensAppMenu
+        if (grouped || menu) {
             item(key = "hold-delay") {
                 val range = LauncherSettings.HOLD_DELAY_RANGE
                 SliderItem(
                     title = stringResource(R.string.setting_hold_delay),
+                    summary = stringResource(
+                        when {
+                            grouped && menu -> R.string.setting_hold_delay_summary
+                            grouped -> R.string.setting_hold_delay_summary_groups
+                            else -> R.string.setting_hold_delay_summary_menu
+                        },
+                    ),
                     value = settings.holdDelayMs.toFloat(),
                     range = range.first.toFloat()..range.last.toFloat(),
                     step = HOLD_DELAY_STEP_MS,
                     valueLabel = { stringResource(R.string.value_ms, it.roundToInt()) },
                     onValueChangeFinished = { v -> onUpdate { it.copy(holdDelayMs = v.roundToInt()) } },
+                )
+            }
+        }
+        if (grouped) {
+            item(key = "group-single-apps") {
+                SwitchItem(
+                    title = stringResource(R.string.setting_group_single_apps),
+                    summary = stringResource(R.string.setting_group_single_apps_summary),
+                    checked = settings.groupSingleApps,
+                    onCheckedChange = { v -> onUpdate { it.copy(groupSingleApps = v) } },
                 )
             }
         }

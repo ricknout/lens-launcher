@@ -280,6 +280,16 @@ class DefaultAppRepositoryTest {
     }
 
     @Test
+    fun homeNodes_groupSingleApps_whenSetTo() = runTest {
+        source.apps = listOf(testApp("Maps"), testApp("Mail"), testApp("Browser"))
+        val repo = repository()
+        repo.labels()
+        settings.update { it.copy(grouping = GroupingType.FIRST_LETTER, groupSingleApps = true) }
+        assertThat(repo.home { nodes -> nodes.none { it == "Browser" } })
+            .containsExactly("Letter(letter=B)[Browser]", "Letter(letter=M)[Mail, Maps]").inOrder()
+    }
+
+    @Test
     fun folders_holdTheirApps_andDeletingOneLeavesThemLoose() = runTest {
         val repo = repository()
         repo.labels()

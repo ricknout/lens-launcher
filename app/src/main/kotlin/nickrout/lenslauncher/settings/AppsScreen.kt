@@ -7,9 +7,12 @@ import android.net.Uri
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +24,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListLayoutInfo
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -39,6 +45,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,6 +66,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -103,6 +111,7 @@ import nickrout.lenslauncher.settings.pro.ProChip
 import nickrout.lenslauncher.settings.pro.ProFeature
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import sh.calvin.reorderable.rememberScroller
 
 val SortType.labelRes: Int
     get() = when (this) {
@@ -215,6 +224,10 @@ fun AppsScreen(
     // While an app is dragged, the order on screen leads; it's saved when the app is dropped.
     var order by remember(listed) { mutableStateOf(listed) }
 
+    // The section of the app being dragged. Only its own section's rows make way for it: the list would otherwise
+    // expect a row from another section to swap with it, and jump when that move is refused.
+    var draggingSection by remember { mutableStateOf<Int?>(null) }
+
     // An app moves only within its group: the group an app is in doesn't come from where it's put.
     fun move(fromKey: Any?, toKey: Any?) {
         if (sectionOf[fromKey] != sectionOf[toKey]) return
@@ -223,7 +236,23 @@ fun AppsScreen(
         if (from >= 0 && to >= 0) order = order.toMutableList().apply { add(to, removeAt(from)) }
     }
     val save = { onOrderChange(order.map { it.app.key }) }
-    val reorder = rememberReorderableLazyListState(listState) { from, to ->
+
+    // Dragged toward the screen's edge, an app scrolls the list only as far as its own section's end, as it stops at
+    // the top of the list, so its place in the list never scrolls out of sight while no row can make way for it.
+    val currentOrder by rememberUpdatedState(order)
+    val currentSectionOf by rememberUpdatedState(sectionOf)
+    val sectionScroll = remember(listState) {
+        SectionScrollState(listState) { delta ->
+            val section = draggingSection
+            val keys = currentOrder.map { it.app.key.id }.filter { currentSectionOf[it] == section }
+            if (section == null || keys.isEmpty()) delta else scrollRoom(listState.layoutInfo, keys, delta)
+        }
+    }
+    val scroller = rememberScroller(
+        sectionScroll,
+        pixelAmountProvider = { listState.layoutInfo.viewportSize.height * DRAG_SCROLL_AMOUNT },
+    )
+    val reorder = rememberReorderableLazyListState(listState, scroller = scroller) { from, to ->
         move(from.key, to.key)
         haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
     }
@@ -246,13 +275,13 @@ fun AppsScreen(
         },
     ) {
         // The search stays at the top as the apps scroll beneath it, as search on home does.
-        stickyHeader(key = "search") {
+        stickyHeader(key = SEARCH_KEY) {
             SearchField(
                 state.query,
                 onQueryChange,
                 stringResource(R.string.search_apps),
                 Modifier
-                    .pinnedBelowPadding(listState, key = "search", background = MaterialTheme.colorScheme.background)
+                    .pinnedBelowPadding(listState, key = SEARCH_KEY, background = MaterialTheme.colorScheme.background)
                     .padding(start = PageMargin, end = PageMargin, top = GridUnit, bottom = SearchFieldBottomPadding),
             )
         }
@@ -339,7 +368,7 @@ fun AppsScreen(
                 val title = state.sections[section].title
                 if (title != null) {
                     item(key = "section-${entry.app.key.id}") {
-                        SectionHeader(title, state.sections[section].apps.size)
+                        SectionHeader(title, state.sections[section].apps.size, state.reorderable)
                     }
                 } else if (index > 0) {
                     // Apps outside a group, set apart from the group above them as groups are.
@@ -347,7 +376,11 @@ fun AppsScreen(
                 }
             }
             item(key = entry.app.key.id) {
-                ReorderableItem(reorder, key = entry.app.key.id, enabled = state.reorderable) { dragging ->
+                ReorderableItem(
+                    reorder,
+                    key = entry.app.key.id,
+                    enabled = state.reorderable && (draggingSection == null || draggingSection == section),
+                ) { dragging ->
                     val handle: (@Composable () -> Unit)? = if (state.reorderable) {
                         {
                             DragHandle(
@@ -366,9 +399,11 @@ fun AppsScreen(
                                 },
                                 modifier = Modifier.draggableHandle(
                                     onDragStarted = {
+                                        draggingSection = section
                                         haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                                     },
                                     onDragStopped = {
+                                        draggingSection = null
                                         haptics.performHapticFeedback(HapticFeedbackType.GestureEnd)
                                         save()
                                     },
@@ -392,8 +427,57 @@ fun AppsScreen(
     }
 }
 
+private const val SEARCH_KEY = "search"
+
+/** How far a drag at the list's edge scrolls it each step, of its height: the reorder library's own amount. */
+private const val DRAG_SCROLL_AMOUNT = 0.05f
+
+/**
+ * How much of [delta] the list may scroll while an app in the section of [keys] (its apps, in order) is dragged: up
+ * to the section's last app reaching the bottom, or its heading (or first app) reaching the pinned search field.
+ */
+private fun scrollRoom(info: LazyListLayoutInfo, keys: List<Any>, delta: Float): Float {
+    val visible = info.visibleItemsInfo
+    return if (delta > 0f) {
+        // A last app that isn't showing is further down, as the dragged app is always showing.
+        val last = visible.firstOrNull { it.key == keys.last() } ?: return delta
+        val end = info.viewportEndOffset - info.afterContentPadding
+        delta.coerceAtMost((last.offset + last.size - end).coerceAtLeast(0).toFloat())
+    } else {
+        val first = visible.firstOrNull { it.key == "section-${keys.first()}" }
+            ?: visible.firstOrNull { it.key == keys.first() }
+            ?: return delta
+        val top = visible.firstOrNull { it.key == SEARCH_KEY }?.let { it.offset + it.size }
+            ?: (info.viewportStartOffset + info.beforeContentPadding)
+        delta.coerceAtLeast((first.offset - top).coerceAtMost(0).toFloat())
+    }
+}
+
+/** [list], scrolling only as far as [room] allows each delta, for the reorder library's scrolling at the edges. */
+private class SectionScrollState(private val list: LazyListState, private val room: (Float) -> Float) :
+    ScrollableState by list {
+    override suspend fun scroll(scrollPriority: MutatePriority, block: suspend ScrollScope.() -> Unit) =
+        list.scroll(scrollPriority) {
+            val scope = this
+            object : ScrollScope {
+                override fun scrollBy(pixels: Float): Float = scope.scrollBy(room(pixels))
+            }.block()
+        }
+
+    override fun dispatchRawDelta(delta: Float): Float = list.dispatchRawDelta(room(delta))
+
+    override val canScrollForward: Boolean get() = list.canScrollForward && room(1f) > 0f
+    override val canScrollBackward: Boolean get() = list.canScrollBackward && room(-1f) < 0f
+}
+
 /** Puts a trailing button's text or icon on the page margin: 12dp plus the button's own 12dp padding. */
 private val TrailingButtonInset = PageMargin - 12.dp
+
+/** An app's icon in its row. */
+private val AppIconSize = GridUnit * 5
+
+/** An app's drag handle, as wide as an icon button, as its menu button is. */
+private val DragHandleSize = GridUnit * 6
 
 /**
  * Space after an app's label (and lock), so the lock's glyph is as far from the switch as the switch is from the
@@ -401,29 +485,42 @@ private val TrailingButtonInset = PageMargin - 12.dp
  */
 private val LabelEndPadding = 12.dp + 10.dp - 4.dp
 
-/** A group's title and how many apps it holds, as a heading. */
+/**
+ * A group's title and how many apps it holds, as a heading, lined up with the rows beneath: the title's first letter
+ * centered over the apps' icons (past their drag handles when [reorderable]), and the count over their menus' dots.
+ */
 @Composable
-private fun SectionHeader(title: String, count: Int) {
+private fun SectionHeader(title: String, count: Int, reorderable: Boolean) {
     val colors = MaterialTheme.colorScheme
     val description = pluralStringResource(R.plurals.group_header, count, title, count)
+    val iconStart = if (reorderable) TrailingButtonInset + DragHandleSize + GridUnit * 2 else PageMargin
+    var firstLetterWidth by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
     Row(
-        horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {
                 heading()
                 contentDescription = description
             }
-            .padding(start = PageMargin, end = PageMargin, top = GridUnit * 5, bottom = GridUnit),
+            .padding(end = TrailingButtonInset, top = GridUnit * 5, bottom = GridUnit),
     ) {
         Text(
             title,
-            color = colors.secondary,
+            color = colors.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
+            onTextLayout = { layout ->
+                if (layout.layoutInput.text.isNotEmpty()) firstLetterWidth = layout.getBoundingBox(0).width
+            },
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = iconStart + AppIconSize / 2 - with(density) { firstLetterWidth.toDp() } / 2),
         )
-        Text(count.toString(), color = colors.secondary)
+        Box(Modifier.width(DragHandleSize), contentAlignment = Alignment.Center) {
+            Text(count.toString(), color = colors.secondary, maxLines = 1)
+        }
     }
 }
 
@@ -544,7 +641,7 @@ private fun AppRow(
             ),
     ) {
         handle?.invoke()
-        AppIcon(remember(entry.app.icon) { entry.app.icon.asImageBitmap() }, GridUnit * 5)
+        AppIcon(remember(entry.app.icon) { entry.app.icon.asImageBitmap() }, AppIconSize)
         // The label stops short of the switch by as much as the switch is from the menu's dots, as seen, and a long
         // one is cut short before the lock.
         Column(Modifier.weight(1f).padding(end = LabelEndPadding)) {
@@ -635,7 +732,7 @@ private fun DragHandle(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(GridUnit * 6)
+            .size(DragHandleSize)
             .semantics {
                 contentDescription = description
                 customActions = listOfNotNull(
