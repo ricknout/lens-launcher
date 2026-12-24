@@ -58,10 +58,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - **Fills and strokes.** Use solid primary for selected and solid secondary for unselected, with the background
   color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`),
   except menus and an open group on home, which use `MenuShape` (24dp corners).
+  An open group's panel is filled with its icon's color (`OnWallpaper`), its text in `OnWallpaperFill`.
   A component is filled or stroked, never both. Color swatches are the exception: they always show their own color,
   outlined too when it's close to the background.
-  An open group on home is the other: filled with the background and outlined in secondary, so it stands apart from
-  the shaded app menu that can open over it.
 - **Menus** aren't outlined. In the light theme they're filled with the background and set apart by a 3dp shadow
   (`MenuElevation`). In the dark theme, where a shadow can't be seen, they're filled 8% from the background toward
   primary: the one shade outside the three colors (`menuColor()`). Build dropdown menus with `LensDropdownMenu`.
