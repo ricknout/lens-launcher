@@ -210,6 +210,8 @@ fun LensGrid(
     onSwipeUp: (() -> Unit)? = null,
     onSwipeDown: (() -> Unit)? = null,
     pageDrag: PageDrag? = null,
+    /** An app's icon at a size in pixels, for icons the lens magnifies past their own; null draws them stretched. */
+    renderIcon: (suspend (AppKey, Int) -> Bitmap?)? = null,
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
@@ -225,6 +227,17 @@ fun LensGrid(
     val drawEngine = remember { LensEngine() }
     val touchEngine = remember { LensEngine() }
     val folderIcons = remember { FolderIconCache() }
+    val currentRenderIcon by rememberUpdatedState(renderIcon)
+    val sharpIcons = remember(renderIcon != null) {
+        if (renderIcon !=
+            null
+        ) {
+            SharpIcons(scope, render = { key, sizePx -> currentRenderIcon?.invoke(key, sizePx) })
+        } else {
+            null
+        }
+    }
+    DisposableEffect(sharpIcons) { onDispose { sharpIcons?.clear() } }
     val textMeasurer = rememberTextMeasurer()
 
     val currentItems by rememberUpdatedState(items)
@@ -418,6 +431,12 @@ fun LensGrid(
     val backSymbol = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_arrow_back))
     val titleMeasurer = rememberTextMeasurer()
 
+    /** What to draw for [item], drawn [drawnPx] across: its icon, or its folder icon, sharpened where it's magnified. */
+    fun iconFor(item: LensItem, drawnPx: Float, style: LensStyle, folders: FolderIconCache): Bitmap {
+        val base = if (item.isGroup) folders.iconFor(item, style) else item.icon
+        return sharpIcons?.iconFor(item, base, drawnPx, style) ?: base
+    }
+
     /** Draws each of [items] at its rect in [rects], groups as folders, with the new-app tag where it shows. */
     fun DrawScope.drawIcons(
         items: List<LensItem>,
@@ -433,8 +452,7 @@ fun LensGrid(
         for (i in items.indices) {
             val o = i * 4
             iconRect.set(rects[o], rects[o + 1], rects[o + 2], rects[o + 3])
-            val icon = if (items[i].isGroup) folders.iconFor(items[i], style) else items[i].icon
-            canvas.drawBitmap(icon, null, iconRect, iconPaint)
+            canvas.drawBitmap(iconFor(items[i], iconRect.width(), style, folders), null, iconRect, iconPaint)
             if (style.showNewAppTag && items[i].isNew) {
                 val center = Offset(iconRect.centerX(), iconRect.bottom + tagMargin)
                 drawCircle(Color(0x80000000), tagRadius, center + Offset(1f, 1f) * density.density, alpha = alpha)
@@ -475,7 +493,7 @@ fun LensGrid(
             val scale = 1f + PANEL_HOVER_GROWTH * (growth[i]?.value ?: 0f)
             val half = icon.width * scale / 2
             iconRect.set(icon.center.x - half, icon.center.y - half, icon.center.x + half, icon.center.y + half)
-            canvas.drawBitmap(if (app.isGroup) folderIcons.iconFor(app, style) else app.icon, null, iconRect, iconPaint)
+            canvas.drawBitmap(iconFor(app, iconRect.width(), style, folderIcons), null, iconRect, iconPaint)
             val layout = textMeasurer.measure(
                 app.label,
                 panelLabelStyle.copy(color = labelColor),

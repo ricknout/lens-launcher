@@ -134,6 +134,8 @@ fun HomeScreen(
     onSearchOpen: suspend (LensItem) -> Boolean = { true },
     onNotifications: () -> Unit = {},
     onSettings: () -> Unit = {},
+    /** An app's icon at a size in pixels, so the lens can draw the icons it magnifies sharp. */
+    renderIcon: (suspend (AppKey, Int) -> Bitmap?)? = null,
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
     var moving by rememberSaveable { mutableStateOf<String?>(null) }
@@ -257,6 +259,7 @@ fun HomeScreen(
                         onSwipeUp = swipeUp,
                         onSwipeDown = swipeDown,
                         pageDrag = pageDrag,
+                        renderIcon = renderIcon,
                         modifier = Modifier.fillMaxSize(),
                     )
 

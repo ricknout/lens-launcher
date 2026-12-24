@@ -3,6 +3,7 @@ Lens Launcher 5.1.0:
 Free:
 • Group apps by first letter: each group sits on the lens as a folder, and holding on it opens its apps, all in one gesture
 • Settings → Apps shows each group under its own heading
+• Icons stay sharp however large the lens makes them
 
 Pro:
 • Group apps by category or work profile

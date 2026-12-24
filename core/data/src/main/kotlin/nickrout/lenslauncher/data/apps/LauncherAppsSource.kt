@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import android.util.DisplayMetrics
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toDrawable
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -120,6 +121,25 @@ class LauncherAppsSource @Inject constructor(
                 }
         }
 
+    override suspend fun renderIcon(key: AppKey, sizePx: Int, iconShape: IconShape, iconPack: String?): Bitmap? =
+        withContext(dispatcher) {
+            val user = userManager.getUserForSerialNumber(key.userSerial) ?: return@withContext null
+            val info = try {
+                launcherApps.getActivityList(key.packageName, user).firstOrNull { it.componentName == key.component }
+            } catch (_: RuntimeException) {
+                null
+            } ?: return@withContext null
+            val pack = iconPack?.let { iconPacks.load(it) }
+            // An app's icon can be bitmaps, made for each density: the largest of them stay sharp the furthest.
+            val density = maxOf(context.resources.displayMetrics.densityDpi, DisplayMetrics.DENSITY_XXXHIGH)
+            val shaped = info.renderIcon(density, sizePx, iconShape, pack, LocalDate.now().dayOfMonth)
+            if (user == Process.myUserHandle()) shaped else badged(shaped, user, sizePx)
+        }
+
+    /** [shaped] with Android's work badge, as work apps show it. */
+    private fun badged(shaped: Bitmap, user: UserHandle, sizePx: Int): Bitmap =
+        IconRenderer.render(packageManager.getUserBadgedIcon(shaped.toDrawable(context.resources), user), sizePx)
+
     /**
      * The app's icon from [pack] if it has one, else drawn on the pack's fallback back and mask if it has those,
      * else the app's own icon in [shape].
@@ -171,12 +191,7 @@ class LauncherAppsSource @Inject constructor(
         iconSizePx: Int,
         shaped: Bitmap,
     ): LauncherApp {
-        val icon = if (isWorkProfile) {
-            val badged = packageManager.getUserBadgedIcon(shaped.toDrawable(context.resources), user)
-            IconRenderer.render(badged, iconSizePx)
-        } else {
-            shaped
-        }
+        val icon = if (isWorkProfile) badged(shaped, user, iconSizePx) else shaped
         return LauncherApp(
             key = AppKey(componentName.packageName, componentName.className, serial),
             label = label.toString(),

@@ -182,6 +182,9 @@ class HomeViewModel @Inject constructor(
     suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean =
         appRepository.customize(key, label, icon)
 
+    /** App [key]'s icon at [sizePx], for the lens to draw it magnified. */
+    suspend fun renderIcon(key: AppKey, sizePx: Int): Bitmap? = appRepository.renderIcon(key, sizePx)
+
     suspend fun previewIcon(source: Uri, sizePx: Int): Bitmap? =
         customIcons.preview(source, settings.first().iconShape, sizePx)
 

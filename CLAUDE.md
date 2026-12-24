@@ -123,6 +123,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   - In Settings → Apps, groups show as headings. In the custom order an app moves only within its group, and the
     drag stops at the group's edge: rows elsewhere are disabled for the reorder library, which otherwise expects every
     move it asks for to happen. In Folders mode an app crosses headings, into or out of a folder.
+- Icons load once at 72dp (`LauncherAppsSource.ICON_SIZE_DP`), but the lens can draw them several times that. Past
+  that size, `SharpIcons` draws them from copies rendered again at the size shown (`AppRepository.renderIcon`), in the
+  background and kept in a cache of limited memory, with the loaded icon standing in until each is ready.
 - The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 

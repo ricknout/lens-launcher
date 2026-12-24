@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.data.apps
 
+import android.graphics.Bitmap
 import kotlinx.coroutines.flow.Flow
 import nickrout.lenslauncher.data.settings.IconShape
 
@@ -14,4 +15,10 @@ interface AppSource {
 
     /** Loads every app with its icon in [iconShape], drawn from the icon pack in [iconPack] if there is one. */
     suspend fun loadApps(iconShape: IconShape, iconPack: String?): List<LauncherApp>
+
+    /**
+     * App [key]'s icon as [loadApps] draws it, but at [sizePx], or null if the app isn't there. For the lens, which
+     * magnifies icons past the size they're loaded at.
+     */
+    suspend fun renderIcon(key: AppKey, sizePx: Int, iconShape: IconShape, iconPack: String?): Bitmap? = null
 }
