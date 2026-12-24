@@ -22,6 +22,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
+import nickrout.lenslauncher.CrossPlatformOptions
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
@@ -292,7 +293,7 @@ class LensGroupsTest {
     @Test
     fun screenshot_groupsAtRest() {
         setContent()
-        compose.onRoot().captureRoboImage("src/test/screenshots/lens_groups.png")
+        compose.onRoot().captureRoboImage("src/test/screenshots/lens_groups.png", CrossPlatformOptions)
     }
 
     @Test
@@ -300,7 +301,7 @@ class LensGroupsTest {
         setContent()
         holdOpenTheGroup()
         moveAndRest(insideCenter(4), restMs = 1_500)
-        compose.onRoot().captureRoboImage("src/test/screenshots/lens_group_open.png")
+        compose.onRoot().captureRoboImage("src/test/screenshots/lens_group_open.png", CrossPlatformOptions)
     }
 
     @Test
@@ -308,7 +309,7 @@ class LensGroupsTest {
         setContent()
         compose.onNodeWithTag("lens").performTouchInput { click(topCenter(GROUP)) }
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/lens_group_tapped.png")
+        compose.onRoot().captureRoboImage("src/test/screenshots/lens_group_tapped.png", CrossPlatformOptions)
     }
 
     /** Turns on touch exploration, as a screen reader such as TalkBack does. */
