@@ -120,6 +120,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
     opens its menu, but not until the finger has moved after the panel opened. Dragging out of the panel, or resting
     on its back target, returns to the lens; lifting on a group, or tapping it, keeps the panel open.
   - The hold delay times both groups and the app menu, so its slider shows whenever either is on.
+  - The app menu closes the same way: moving away from both the held app and its menu (and the gap between them)
+    closes it, and the lens follows the finger again.
   - In Settings → Apps, groups show as headings. In the custom order an app moves only within its group, and the
     drag stops at the group's edge: rows elsewhere are disabled for the reorder library, which otherwise expects every
     move it asks for to happen. In Folders mode an app crosses headings, into or out of a folder.

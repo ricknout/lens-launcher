@@ -636,12 +636,31 @@ fun LensGrid(
                                 }
                                 if (state.menuIndex >= 0) {
                                     val box = boxCoordinates
-                                    state.menuHover = state.menuItems.entries.firstOrNull { (_, item) ->
-                                        box != null && item.isAttached &&
-                                            box.localBoundingBoxOf(item).contains(position)
-                                    }?.key ?: -1
-                                    change.consume()
-                                    continue
+                                    val items = state.menuItems.mapValues { (_, item) ->
+                                        if (box != null && item.isAttached) box.localBoundingBoxOf(item) else null
+                                    }
+                                    val menu = items.values.filterNotNull()
+                                    // Moving away from both the held app and its menu (and the gap between them)
+                                    // closes the menu, and the lens follows the finger again, as it does out of a
+                                    // group's panel. Until the menu is laid out, there's nothing to move away from.
+                                    val around = menu.fold(state.menuAnchor) { area, item ->
+                                        Rect(
+                                            minOf(area.left, item.left),
+                                            minOf(area.top, item.top),
+                                            maxOf(area.right, item.right),
+                                            maxOf(area.bottom, item.bottom),
+                                        )
+                                    }.inflate(MENU_EDGE.toPx() + viewConfiguration.touchSlop)
+                                    if (menu.isEmpty() || around.contains(position)) {
+                                        state.menuHover = items.entries.firstOrNull { (_, bounds) ->
+                                            bounds?.contains(position) == true
+                                        }?.key ?: -1
+                                        change.consume()
+                                        continue
+                                    }
+                                    state.closeMenu()
+                                    holdIndex = -1
+                                    held = 0L
                                 }
                                 if (!state.moving && (position - origin).getDistance() > viewConfiguration.touchSlop) {
                                     state.moving = true
@@ -1065,6 +1084,9 @@ private val PANEL_CELL_HEIGHT = 96.dp
 private val PANEL_ICON = 52.dp
 private val PANEL_ICON_TOP = 8.dp
 private val PANEL_LABEL_GAP = 6.dp
+
+/** The app menu's own padding beyond its items, which counts as the menu when the finger moves away from it. */
+private val MENU_EDGE = 8.dp
 private val PANEL_LABEL_SIZE = 14.sp
 private val PANEL_LABEL_LINE_HEIGHT = 20.sp
 private val PANEL_MIN_WIDTH = 216.dp

@@ -210,19 +210,33 @@ class LensGridTest {
     }
 
     @Test
-    fun hold_thenMovingOffTheAppAndMenu_cancels() {
+    fun hold_thenMovingAwayFromTheAppAndMenu_closesIt_andTheLensGoesOn() {
         setContent(holdDelayMs = 500)
         holdOn(22, restMs = 1_000)
         compose.onNodeWithText("App info").assertExists()
-        val away = restingCenter(22) + Offset(0f, 300f)
+        compose.onNodeWithTag("lens").performTouchInput { moveTo(restingCenter(22) + Offset(0f, 300f)) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("App info").assertDoesNotExist()
+        // The lens follows the finger again, and lifting launches the app beneath it.
         compose.onNodeWithTag("lens").performTouchInput {
-            moveTo(away)
+            moveTo(restingCenter(27))
             up()
         }
         compose.mainClock.advanceTimeBy(1_000)
         assertThat(ran).isEmpty()
-        assertThat(launched).isEmpty()
-        compose.onNodeWithText("App info").assertDoesNotExist()
+        assertThat(launched.map { it.first.label }).containsExactly("App 27")
+    }
+
+    @Test
+    fun hold_thenMovingWithinTheMenu_keepsItOpen() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_000)
+        val item = centerOf("App info")
+        compose.onNodeWithTag("lens").performTouchInput { moveTo(item) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("lens").performTouchInput { moveTo(centerOf("Hide from home")) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("App info").assertExists()
     }
 
     @Test
