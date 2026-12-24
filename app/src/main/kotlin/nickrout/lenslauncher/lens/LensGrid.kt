@@ -10,6 +10,8 @@ import android.view.accessibility.AccessibilityManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,6 +41,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -79,6 +82,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
@@ -162,6 +167,10 @@ internal class LensGestureState {
 
     /** Where the top lens was when the panel opened, so it lowers from there behind the panel. */
     var topTouch: Offset? by mutableStateOf(null)
+
+    /** Where the finger is while the lens glides after it, once the app menu has closed by moving away; else null. */
+    var finger: Offset? = null
+    var glide: Job? = null
 
     fun closeMenu() {
         menuIndex = -1
@@ -293,6 +302,25 @@ fun LensGrid(
             touchEngine.rect(index)
         }
         currentOnLaunch(item, rect)
+    }
+
+    /**
+     * The app menu closed as the finger moved away to [finger]. As the menu grew out of the held app while the lens
+     * stayed still, it shrinks back into it before the lens moves, then the lens glides on to the finger.
+     */
+    fun glideAfterMenu(finger: Offset) {
+        val from = state.touch ?: finger
+        state.finger = finger
+        state.glide?.cancel()
+        state.glide = scope.launch {
+            delay(MENU_CLOSE_MS)
+            val glide = Animatable(0f)
+            glide.animateTo(1f, tween(currentStyle.animationDurationMs, easing = FastOutSlowInEasing)) {
+                state.finger?.let { state.touch = lerp(from, it, value) }
+            }
+            state.finger?.let { state.touch = it }
+            state.finger = null
+        }
     }
 
     fun openMenu(index: Int) {
@@ -661,6 +689,9 @@ fun LensGrid(
                                     state.closeMenu()
                                     holdIndex = -1
                                     held = 0L
+                                    glideAfterMenu(position)
+                                    change.consume()
+                                    continue
                                 }
                                 if (!state.moving && (position - origin).getDistance() > viewConfiguration.touchSlop) {
                                     state.moving = true
@@ -672,7 +703,8 @@ fun LensGrid(
                                     }
                                 }
                                 if (state.moving) {
-                                    state.touch = position
+                                    // While the lens glides after the finger, it's the lens's place that counts.
+                                    if (state.finger != null) state.finger = position else state.touch = position
                                     change.consume()
                                     val openedAt = state.openedAt
                                     if (openedAt != null &&
@@ -702,6 +734,8 @@ fun LensGrid(
                                 }
                             }
                         } finally {
+                            state.glide?.cancel()
+                            state.finger = null
                             val menuIndex = state.menuIndex
                             val entry = if (released) state.menuEntries.getOrNull(state.menuHover) else null
                             // With the menu open, the app opens only if the finger lifts where it held it: moving
@@ -1084,6 +1118,9 @@ private val PANEL_CELL_HEIGHT = 96.dp
 private val PANEL_ICON = 52.dp
 private val PANEL_ICON_TOP = 8.dp
 private val PANEL_LABEL_GAP = 6.dp
+
+/** How long the lens stays still as the app menu closes, so it shrinks back into the held app: its fade's length. */
+private const val MENU_CLOSE_MS = 100L
 
 /** The app menu's own padding beyond its items, which counts as the menu when the finger moves away from it. */
 private val MENU_EDGE = 8.dp

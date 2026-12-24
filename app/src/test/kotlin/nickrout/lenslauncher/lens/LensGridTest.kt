@@ -215,9 +215,10 @@ class LensGridTest {
         holdOn(22, restMs = 1_000)
         compose.onNodeWithText("App info").assertExists()
         compose.onNodeWithTag("lens").performTouchInput { moveTo(restingCenter(22) + Offset(0f, 300f)) }
-        compose.mainClock.advanceTimeBy(300)
+        // Shorter than the hold delay, which would open the menu of the app the finger now rests on.
+        compose.mainClock.advanceTimeBy(400)
         compose.onNodeWithText("App info").assertDoesNotExist()
-        // The lens follows the finger again, and lifting launches the app beneath it.
+        // The lens has caught up with the finger and follows it again, and lifting launches the app beneath it.
         compose.onNodeWithTag("lens").performTouchInput {
             moveTo(restingCenter(27))
             up()
