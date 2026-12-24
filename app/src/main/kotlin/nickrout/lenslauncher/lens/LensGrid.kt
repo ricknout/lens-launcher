@@ -668,18 +668,17 @@ fun LensGrid(
                                         if (box != null && item.isAttached) box.localBoundingBoxOf(item) else null
                                     }
                                     val menu = items.values.filterNotNull()
-                                    // Moving away from both the held app and its menu (and the gap between them)
-                                    // closes the menu, and the lens follows the finger again, as it does out of a
-                                    // group's panel. Until the menu is laid out, there's nothing to move away from.
-                                    val around = menu.fold(state.menuAnchor) { area, item ->
-                                        Rect(
-                                            minOf(area.left, item.left),
-                                            minOf(area.top, item.top),
-                                            maxOf(area.right, item.right),
-                                            maxOf(area.bottom, item.bottom),
-                                        )
-                                    }.inflate(MENU_EDGE.toPx() + viewConfiguration.touchSlop)
-                                    if (menu.isEmpty() || around.contains(position)) {
+                                    // Moving out of both the held app and its menu closes the menu, and the lens
+                                    // follows the finger again, as it does out of a group's panel. Until the menu is
+                                    // laid out, there's nothing to move out of.
+                                    val within = menu.isEmpty() || withinMenu(
+                                        position,
+                                        state.menuAnchor,
+                                        menu,
+                                        MENU_EDGE.toPx(),
+                                        viewConfiguration.touchSlop,
+                                    )
+                                    if (within) {
                                         state.menuHover = items.entries.firstOrNull { (_, bounds) ->
                                             bounds?.contains(position) == true
                                         }?.key ?: -1
@@ -1118,6 +1117,29 @@ private val PANEL_CELL_HEIGHT = 96.dp
 private val PANEL_ICON = 52.dp
 private val PANEL_ICON_TOP = 8.dp
 private val PANEL_LABEL_GAP = 6.dp
+
+/**
+ * Whether [position] is on the held app ([anchor]) or its menu (its [items], within the menu's [edge] of padding), to
+ * within [slop] as an open group's panel is, or in the gap straight between the two, which the finger crosses.
+ */
+internal fun withinMenu(position: Offset, anchor: Rect, items: List<Rect>, edge: Float, slop: Float): Boolean {
+    val menu = Rect(
+        items.minOf { it.left },
+        items.minOf { it.top } - edge,
+        items.maxOf { it.right },
+        items.maxOf { it.bottom } + edge,
+    )
+    val above = if (menu.bottom <= anchor.top) menu else anchor
+    val below = if (above === menu) anchor else menu
+    val gap = Rect(
+        maxOf(menu.left, anchor.left),
+        above.bottom,
+        minOf(menu.right, anchor.right),
+        below.top,
+    )
+    return menu.inflate(slop).contains(position) || anchor.inflate(slop).contains(position) ||
+        (gap.width > 0f && gap.height > 0f && gap.inflate(slop).contains(position))
+}
 
 /** How long the lens stays still as the app menu closes, so it shrinks back into the held app: its fade's length. */
 private const val MENU_CLOSE_MS = 100L
