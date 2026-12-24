@@ -23,6 +23,7 @@ import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.Folder
 import nickrout.lenslauncher.data.apps.HomeNode
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppLauncher
@@ -30,6 +31,7 @@ import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.launcher.AppShortcuts
 import nickrout.lenslauncher.data.pro.ProRepository
 import nickrout.lenslauncher.data.pro.isPro
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.data.widgets.HomeWidget
@@ -57,6 +59,8 @@ data class HomeUiState(
     val swipeUpToSearch: Boolean = false,
     /** Swiping down with two fingers on home opens the notifications: it's on, and Pro is owned. */
     val swipeDownForNotifications: Boolean = false,
+    /** The user's folders while apps are grouped by them (which needs Pro), for Move to folder; otherwise null. */
+    val folders: List<Folder>? = null,
 ) {
     /** Search can be opened at all, and so typing on a keyboard opens it too. */
     val search: Boolean get() = searchButton || swipeUpToSearch
@@ -94,8 +98,8 @@ class HomeViewModel @Inject constructor(
         appRepository.homeNodes,
         settings,
         pro.state,
-        widgetRepository.widgets,
-    ) { apps, nodes, settings, proState, widgets ->
+        combine(widgetRepository.widgets, appRepository.folders, ::Pair),
+    ) { apps, nodes, settings, proState, (widgets, folders) ->
         // The grouped lens follows the apps; skip the moment one has arrived and not yet the other.
         if ((apps == null) != (nodes == null)) return@combine null
         val now = clock.millis()
@@ -128,6 +132,7 @@ class HomeViewModel @Inject constructor(
             settingsButton = settings.settingsButton && proState.isPro,
             swipeUpToSearch = settings.swipeUpToSearch && proState.isPro,
             swipeDownForNotifications = settings.swipeDownForNotifications && proState.isPro,
+            folders = folders.takeIf { settings.grouping == GroupingType.FOLDERS && proState.isPro },
         )
     }.filterNotNull().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())
 
@@ -160,6 +165,15 @@ class HomeViewModel @Inject constructor(
     }
 
     fun uninstall(key: AppKey) = appLauncher.uninstall(key)
+
+    fun moveToFolder(key: AppKey, folderId: Long?) {
+        viewModelScope.launch { appRepository.moveToFolder(key, folderId) }
+    }
+
+    /** Adds a folder called [name] and moves [key] into it. */
+    fun moveToNewFolder(key: AppKey, name: String) {
+        viewModelScope.launch { appRepository.moveToFolder(key, appRepository.createFolder(name)) }
+    }
 
     fun setLocked(key: AppKey, locked: Boolean) {
         viewModelScope.launch { appRepository.setLocked(key, locked) }

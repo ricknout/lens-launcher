@@ -163,12 +163,19 @@ fun AppCustomizeContent(
     }
 }
 
-/** The name as a 2dp secondary pill outline, like the Apps search field, showing the app's own name when blank. */
+/**
+ * A name as a 2dp secondary pill outline, like the Apps search field, showing [placeholder] when blank: an app's own
+ * name, or what to type. A screen reader calls it [label].
+ */
 @Composable
-private fun NameField(state: TextFieldState, placeholder: String, modifier: Modifier = Modifier) {
+fun NameField(
+    state: TextFieldState,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    label: String = stringResource(R.string.customize_name),
+) {
     val colors = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyLarge.copy(color = colors.primary)
-    val label = stringResource(R.string.customize_name)
     BasicTextField(
         state = state,
         // Cuts what's typed or pasted at the limit, where maxLength would refuse a long paste outright.
