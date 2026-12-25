@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.dp
 import nickrout.lenslauncher.data.settings.BackgroundMode
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.data.settings.LensNames
 
 /** Everything the lens needs to draw, resolved from [LauncherSettings] and the current theme. */
 @Immutable
@@ -17,6 +18,8 @@ data class LensStyle(
     val scaleFactor: Float = LauncherSettings.DEFAULT_SCALE_FACTOR,
     val animationDurationMs: Int = LauncherSettings.DEFAULT_ANIMATION_DURATION_MS,
     val showNameOnHover: Boolean = true,
+    /** Which items always show their names beneath them. */
+    val lensNames: LensNames = LensNames.NONE,
     val showNewAppTag: Boolean = true,
     val showTouchSelection: Boolean = false,
     val hapticOnHover: Boolean = false,
@@ -35,20 +38,22 @@ data class LensStyle(
 
 /**
  * [themeHighlight] is the highlight when it's set to match the theme. Home passes the color it draws on its background
- * in, as the widget border is, so the highlight reads on the wallpaper. For the same reason it passes that color as
- * [groupColor], so a group stands out from what's behind it, and the other theme color as [groupContentColor].
+ * in, as the widget border is, so the highlight reads on the wallpaper. Groups are Lens Launcher's own background
+ * ([groupColor]) with its primary on them ([groupContentColor]), so they're dark in the dark theme and light in the
+ * light one, whatever the wallpaper.
  */
 fun LauncherSettings.toLensStyle(
     colors: ColorScheme,
     themeHighlight: Color = colors.primary,
-    groupColor: Color = colors.primary,
-    groupContentColor: Color = colors.background,
+    groupColor: Color = colors.background,
+    groupContentColor: Color = colors.primary,
 ): LensStyle = LensStyle(
     iconSize = iconSizeDp.dp,
     distortionFactor = distortionFactor,
     scaleFactor = scaleFactor,
     animationDurationMs = animationDurationMs,
     showNameOnHover = showNameOnHover,
+    lensNames = lensNames,
     showNewAppTag = showNewAppTag,
     showTouchSelection = showTouchSelection,
     hapticOnHover = hapticOnHover,

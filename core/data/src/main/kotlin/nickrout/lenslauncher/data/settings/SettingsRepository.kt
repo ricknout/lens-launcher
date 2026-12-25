@@ -46,6 +46,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             hapticOnHover = this[Keys.HAPTIC_HOVER] ?: defaults.hapticOnHover,
             hapticOnLaunch = this[Keys.HAPTIC_LAUNCH] ?: defaults.hapticOnLaunch,
             showNameOnHover = this[Keys.SHOW_NAME] ?: defaults.showNameOnHover,
+            lensNames = enumOrDefault(this[Keys.LENS_NAMES], defaults.lensNames),
             showNewAppTag = this[Keys.SHOW_NEW_TAG] ?: defaults.showNewAppTag,
             showTouchSelection = this[Keys.SHOW_TOUCH] ?: defaults.showTouchSelection,
             background = enumOrDefault(this[Keys.BACKGROUND], defaults.background),
@@ -76,6 +77,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         this[Keys.HAPTIC_HOVER] = s.hapticOnHover
         this[Keys.HAPTIC_LAUNCH] = s.hapticOnLaunch
         this[Keys.SHOW_NAME] = s.showNameOnHover
+        this[Keys.LENS_NAMES] = s.lensNames.name
         this[Keys.SHOW_NEW_TAG] = s.showNewAppTag
         this[Keys.SHOW_TOUCH] = s.showTouchSelection
         this[Keys.BACKGROUND] = s.background.name
@@ -112,6 +114,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val HAPTIC_HOVER = booleanPreferencesKey("haptic_on_hover")
         val HAPTIC_LAUNCH = booleanPreferencesKey("haptic_on_launch")
         val SHOW_NAME = booleanPreferencesKey("show_name_on_hover")
+        val LENS_NAMES = stringPreferencesKey("lens_names")
         val SHOW_NEW_TAG = booleanPreferencesKey("show_new_app_tag")
         val SHOW_TOUCH = booleanPreferencesKey("show_touch_selection")
         val BACKGROUND = stringPreferencesKey("background")

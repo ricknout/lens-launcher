@@ -20,6 +20,9 @@ enum class SortType {
     CUSTOM,
 }
 
+/** Which items on the lens always show their names beneath them, not only while the finger is on them. */
+enum class LensNames { NONE, GROUPS, ALL }
+
 /** How home gathers apps into groups on the lens, each opening a lens of its own. */
 enum class GroupingType {
     /** Every app on the one lens. */
@@ -54,6 +57,7 @@ data class LauncherSettings(
     val hapticOnHover: Boolean = false,
     val hapticOnLaunch: Boolean = true,
     val showNameOnHover: Boolean = true,
+    val lensNames: LensNames = LensNames.NONE,
     val showNewAppTag: Boolean = true,
     val showTouchSelection: Boolean = false,
     val background: BackgroundMode = BackgroundMode.WALLPAPER,
@@ -139,6 +143,7 @@ data class LauncherSettings(
             hapticOnHover = d.hapticOnHover,
             hapticOnLaunch = d.hapticOnLaunch,
             showNameOnHover = d.showNameOnHover,
+            lensNames = d.lensNames,
             showNewAppTag = d.showNewAppTag,
             showTouchSelection = d.showTouchSelection,
         )

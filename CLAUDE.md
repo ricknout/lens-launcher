@@ -58,7 +58,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - **Fills and strokes.** Use solid primary for selected and solid secondary for unselected, with the background
   color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`),
   except menus and an open group on home, which use `MenuShape` (24dp corners).
-  An open group's panel is filled with its icon's color (`OnWallpaper`), its text in `OnWallpaperFill`.
+  Groups on home, their icons and open panels, are filled with the background, their text in primary, whatever
+  the wallpaper.
   A component is filled or stroked, never both. Color swatches are the exception: they always show their own color,
   outlined too when it's close to the background.
 - **Menus** aren't outlined. In the light theme they're filled with the background and set apart by a 3dp shadow
@@ -114,14 +115,20 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   first letter is free; category, work profile and folders need Pro, and without it the setting groups nothing while
   it and the folders stay stored. A group sits where its first app would. An automatic group of one app shows the app
   loose unless "Group single apps" is on; a folder is always a folder. On the lens a group is a `LensItem` with
-  `children`, drawn as a Pixel Launcher style folder (`IconRenderer.renderFolder`, filled with `OnWallpaper`).
+  `children`, drawn as a Pixel Launcher style folder (`IconRenderer.renderFolder`, filled with the background).
   - Resting on a group for the hold delay opens its panel (`groupPanel`): a Pixel Launcher style grid with every
-    app's name (body style at 14sp, so four fit across), under the same finger. The app under the finger grows slightly, lifting launches it, and holding
-    opens its menu, but not until the finger has moved after the panel opened. Dragging out of the panel, or resting
-    on its back target, returns to the lens; lifting on a group, or tapping it, keeps the panel open.
-  - The hold delay times both groups and the app menu, so its slider shows whenever either is on.
+    app's name (body style at 14sp, so four fit across), under the same finger. A group too big for that fills the
+    lens, in the columns that keep its icons largest. The app under the finger grows slightly, lifting launches it,
+    and holding opens its menu, but not until the finger has moved after the panel opened. Dragging out of the panel,
+    or resting on its back target, returns to the lens; lifting on a group, or tapping it, keeps the panel open.
+  - The hold delay times both groups and the app menu. Its slider always shows, with the same summary.
   - The app menu closes the same way (`withinMenu`): moving out of both the held app and its menu, past the touch
-    slop as out of a panel, closes it. The menu shrinks back into the still app, then the lens glides to the finger.
+    slop as out of a panel, closes it. The lens doesn't jump to the finger, past the apps between: it keeps its
+    distance and closes it as the finger moves, and slowly over time (`catchUpAfterMenu`).
+  - Compose pauses animations while home is stopped, so they're ended on `ON_STOP`: otherwise a panel closing as an
+    app opens from it plays out when home shows again.
+  - "Names on the lens" (Feedback & display) shows groups' names, or every name, beneath the icons, measured once
+    at rest and scaled with each icon.
   - In Settings → Apps, groups show as headings. In the custom order an app moves only within its group, and the
     drag stops at the group's edge: rows elsewhere are disabled for the reorder library, which otherwise expects every
     move it asks for to happen. In Folders mode an app crosses headings, into or out of a folder.
