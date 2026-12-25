@@ -184,6 +184,7 @@ class LauncherAppsSource @Inject constructor(
             icon = icon,
             dominantColor = IconRenderer.dominantColor(shaped),
             isWorkProfile = isWorkProfile,
+            category = applicationInfo.category,
         )
     }
 

@@ -27,6 +27,8 @@ data class AppPrefsEntity(
     @ColumnInfo(name = "custom_icon_at") val customIconAt: Long? = null,
     /** Whether opening the app from Lens Launcher asks for the user's fingerprint, face or screen lock first. */
     @ColumnInfo(defaultValue = "0") val locked: Boolean = false,
+    /** The user's folder ([FolderEntity.id]) the app is in, or null. */
+    @ColumnInfo(name = "folder_id") val folderId: Long? = null,
 )
 
 @Dao
@@ -86,6 +88,15 @@ interface AppPrefsDao {
         }
     }
 
+    @Query("UPDATE app_prefs SET folder_id = :folderId WHERE id = :id")
+    suspend fun updateFolder(id: String, folderId: Long?)
+
+    @Transaction
+    suspend fun setFolder(id: String, folderId: Long?) {
+        ensure(id)
+        updateFolder(id, folderId)
+    }
+
     @Transaction
     suspend fun setHidden(id: String, hidden: Boolean) {
         ensure(id)
@@ -96,6 +107,48 @@ interface AppPrefsDao {
     suspend fun recordOpened(id: String, now: Long) {
         ensure(id)
         updateOpened(id, now)
+    }
+}
+
+/** One of the user's folders: a group of their own choosing on the lens. Apps join it by [AppPrefsEntity.folderId]. */
+@Entity(tableName = "folders")
+data class FolderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    /** Its place among the folders where they're listed, such as the Apps screen's folder picker. */
+    val position: Int,
+)
+
+@Dao
+interface FolderDao {
+
+    @Query("SELECT * FROM folders ORDER BY position, id")
+    fun observeAll(): Flow<List<FolderEntity>>
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM folders")
+    suspend fun nextPosition(): Int
+
+    @Insert
+    suspend fun insert(folder: FolderEntity): Long
+
+    /** Adds a folder called [name] after the others. @return its ID */
+    @Transaction
+    suspend fun create(name: String): Long = insert(FolderEntity(name = name, position = nextPosition()))
+
+    @Query("UPDATE folders SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    @Query("DELETE FROM folders WHERE id = :id")
+    suspend fun deleteFolder(id: Long)
+
+    @Query("UPDATE app_prefs SET folder_id = NULL WHERE folder_id = :id")
+    suspend fun emptyFolder(id: Long)
+
+    /** Deletes the folder [id], leaving its apps loose. */
+    @Transaction
+    suspend fun delete(id: Long) {
+        emptyFolder(id)
+        deleteFolder(id)
     }
 }
 
@@ -193,20 +246,23 @@ interface WidgetDao {
 }
 
 @Database(
-    entities = [AppPrefsEntity::class, WidgetEntity::class],
-    version = 5,
+    entities = [AppPrefsEntity::class, WidgetEntity::class, FolderEntity::class],
+    version = 6,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 abstract class LensDatabase : RoomDatabase() {
     abstract fun appPrefsDao(): AppPrefsDao
 
     abstract fun widgetDao(): WidgetDao
+
+    abstract fun folderDao(): FolderDao
 
     companion object {
         const val NAME = "lens.db"

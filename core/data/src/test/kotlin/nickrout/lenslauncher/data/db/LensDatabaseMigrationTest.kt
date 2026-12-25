@@ -78,6 +78,24 @@ class LensDatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun v5ToV6_keepsPrefs_withNoAppInAFolder_andAddsAnEmptyFoldersTable() {
+        helper.createDatabase(DB, 5).use { db ->
+            db.execSQL("INSERT INTO app_prefs (id, hidden, open_count, custom_label) VALUES ('a', 0, 2, 'Mine')")
+        }
+        helper.runMigrationsAndValidate(DB, 6, true).use { db ->
+            db.query("SELECT custom_label, folder_id FROM app_prefs WHERE id = 'a'").use {
+                assertThat(it.moveToFirst()).isTrue()
+                assertThat(it.getString(0)).isEqualTo("Mine")
+                assertThat(it.isNull(1)).isTrue()
+            }
+            db.query("SELECT COUNT(*) FROM folders").use {
+                assertThat(it.moveToFirst()).isTrue()
+                assertThat(it.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

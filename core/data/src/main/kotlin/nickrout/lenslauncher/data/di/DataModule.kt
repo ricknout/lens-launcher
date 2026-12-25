@@ -29,6 +29,7 @@ import nickrout.lenslauncher.data.apps.DefaultAppRepository
 import nickrout.lenslauncher.data.apps.FileCustomIcons
 import nickrout.lenslauncher.data.apps.LauncherAppsSource
 import nickrout.lenslauncher.data.db.AppPrefsDao
+import nickrout.lenslauncher.data.db.FolderDao
 import nickrout.lenslauncher.data.db.LensDatabase
 import nickrout.lenslauncher.data.db.WidgetDao
 import nickrout.lenslauncher.data.iconpack.AndroidIconPackRepository
@@ -113,6 +114,9 @@ object DataModule {
 
     @Provides
     fun widgetDao(db: LensDatabase): WidgetDao = db.widgetDao()
+
+    @Provides
+    fun folderDao(db: LensDatabase): FolderDao = db.folderDao()
 
     @Provides
     fun launcherApps(@ApplicationContext context: Context): LauncherApps =

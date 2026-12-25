@@ -21,7 +21,14 @@ data class LauncherApp(
     val icon: Bitmap,
     @param:ColorInt val dominantColor: Int,
     val isWorkProfile: Boolean = false,
-)
+    /** The category the app declares to Android (`ApplicationInfo.category`), or [NO_CATEGORY]. */
+    val category: Int = NO_CATEGORY,
+) {
+    companion object {
+        /** `ApplicationInfo.CATEGORY_UNDEFINED`: the app declares no category. */
+        const val NO_CATEGORY = -1
+    }
+}
 
 /** A [LauncherApp] together with what the user has done with it. */
 data class AppEntry(
@@ -44,6 +51,8 @@ data class AppEntry(
      * Without Pro the lock is kept but doesn't apply.
      */
     val locked: Boolean = false,
+    /** The user's folder the app is in, or null. Kept even while folders aren't shown (without Pro). */
+    val folderId: Long? = null,
 ) {
     fun isNew(nowMs: Long): Boolean = openCount == 0L && app.installTime >= nowMs - LauncherSettings.NEW_APP_DURATION_MS
 }

@@ -17,10 +17,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import nickrout.lenslauncher.data.db.AppPrefsDao
+import nickrout.lenslauncher.data.db.FolderDao
 import nickrout.lenslauncher.data.di.ApplicationScope
 import nickrout.lenslauncher.data.pro.ProRepository
 import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.pro.isPro
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.data.settings.SortType
@@ -41,6 +43,27 @@ interface AppRepository {
 
     /** Every launchable app, sorted per settings, including hidden ones. Null until the first load. */
     val apps: StateFlow<List<AppEntry>?>
+
+    /** The user's folders, in their order. */
+    val folders: StateFlow<List<Folder>>
+
+    /**
+     * Home's lens: the visible apps, gathered into groups per the grouping setting (none without Pro, if it's a Pro
+     * one). Null until the first load.
+     */
+    val homeNodes: StateFlow<List<HomeNode>?>
+
+    /** Adds a folder called [name] (trimmed and cut to [MAX_LABEL_LENGTH]). @return its ID */
+    suspend fun createFolder(name: String): Long
+
+    /** Renames the folder [id] to [name] (trimmed and cut to [MAX_LABEL_LENGTH]). */
+    suspend fun renameFolder(id: Long, name: String)
+
+    /** Deletes the folder [id], leaving its apps loose. */
+    suspend fun deleteFolder(id: Long)
+
+    /** Moves [key] into the folder [folderId], or out of any folder for null. */
+    suspend fun moveToFolder(key: AppKey, folderId: Long?)
 
     suspend fun setHidden(key: AppKey, hidden: Boolean)
 
@@ -70,6 +93,7 @@ interface AppRepository {
 class DefaultAppRepository @Inject constructor(
     private val source: AppSource,
     private val dao: AppPrefsDao,
+    private val folderDao: FolderDao,
     settings: SettingsRepository,
     pro: ProRepository,
     private val customIcons: CustomIcons,
@@ -106,10 +130,33 @@ class DefaultAppRepository @Inject constructor(
                 originalLabel = app.label,
                 originalIcon = app.icon,
                 locked = isPro && pref?.locked == true,
+                folderId = pref?.folderId,
             )
         }
         AppSorter.sort(entries, sortType)
     }.stateIn(scope, SharingStarted.WhileSubscribed(KEEP_ALIVE_MS), null)
+
+    override val folders: StateFlow<List<Folder>> = folderDao.observeAll()
+        .map { all -> all.map { Folder(it.id, it.name, it.position) } }
+        .stateIn(scope, SharingStarted.WhileSubscribed(KEEP_ALIVE_MS), emptyList())
+
+    override val homeNodes: StateFlow<List<HomeNode>?> = combine(
+        apps,
+        folders,
+        effectiveGrouping(settings, pro),
+    ) { apps, folders, grouping ->
+        apps?.let { all -> AppGrouper.group(all.filterNot { it.hidden }, grouping, folders) }
+    }.stateIn(scope, SharingStarted.WhileSubscribed(KEEP_ALIVE_MS), null)
+
+    override suspend fun createFolder(name: String): Long = folderDao.create(name.asName())
+
+    override suspend fun renameFolder(id: Long, name: String) = folderDao.rename(id, name.asName())
+
+    override suspend fun deleteFolder(id: Long) = folderDao.delete(id)
+
+    override suspend fun moveToFolder(key: AppKey, folderId: Long?) = dao.setFolder(key.id, folderId)
+
+    private fun String.asName() = trim().take(AppRepository.MAX_LABEL_LENGTH)
 
     override suspend fun setHidden(key: AppKey, hidden: Boolean) = dao.setHidden(key.id, hidden)
 
@@ -164,6 +211,16 @@ class DefaultAppRepository @Inject constructor(
             settings.settings.map { it.sortType },
             isPro(pro),
         ) { sortType, isPro -> if (sortType == SortType.CUSTOM && !isPro) SortType.LABEL_ASCENDING else sortType }
+            .distinctUntilChanged()
+
+        /**
+         * The stored grouping, unless it's a Pro one without Pro. Then apps aren't grouped, while the setting and the
+         * folders stay stored for if Pro comes back.
+         */
+        fun effectiveGrouping(settings: SettingsRepository, pro: ProRepository) = combine(
+            settings.settings.map { it.grouping },
+            isPro(pro),
+        ) { grouping, isPro -> if (grouping.isPro && !isPro) GroupingType.NONE else grouping }
             .distinctUntilChanged()
 
         /** Keep the loaded list while Home briefly stops, e.g. when launching an app. */
