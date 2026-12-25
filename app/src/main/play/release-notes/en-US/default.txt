@@ -1,4 +1,11 @@
-Lens Launcher 5.0.2:
+Lens Launcher 5.1.0:
 
 Free:
-• Menus stand out with a soft shadow in the light theme and a lighter shade in the dark theme, instead of an outline
+• Group apps by first letter: each group sits on the lens as a folder, and holding on it opens its apps, all in one gesture
+• Settings → Apps shows each group under its own heading
+• Icons stay sharp however large the lens makes them
+• Show names beneath icons on the lens, for groups or every app
+
+Pro:
+• Group apps by category or work profile
+• Make folders of your own, and fill them from the Apps screen or any app's menu

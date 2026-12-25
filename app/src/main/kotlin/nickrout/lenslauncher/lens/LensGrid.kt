@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -42,10 +43,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
@@ -60,12 +65,14 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -77,8 +84,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlin.math.ceil
+import kotlin.math.exp
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
@@ -86,6 +97,7 @@ import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconRenderer
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.data.settings.LensNames
 import nickrout.lenslauncher.settings.components.MenuShape
 import nickrout.lenslauncher.theme.BodyStyle
 import nickrout.lenslauncher.widgets.LocalWallpaperContent
@@ -163,6 +175,14 @@ internal class LensGestureState {
     /** Where the top lens was when the panel opened, so it lowers from there behind the panel. */
     var topTouch: Offset? by mutableStateOf(null)
 
+    /**
+     * Once the app menu has closed by moving away, where the finger is, and how far from it the lens still is, while
+     * the lens catches up with it; else null.
+     */
+    var finger: Offset? = null
+    var lensOffset: Offset? = null
+    var catchUp: Job? = null
+
     fun closeMenu() {
         menuIndex = -1
         menuEntries = emptyList()
@@ -210,6 +230,8 @@ fun LensGrid(
     onSwipeUp: (() -> Unit)? = null,
     onSwipeDown: (() -> Unit)? = null,
     pageDrag: PageDrag? = null,
+    /** An app's icon at a size in pixels, for icons the lens magnifies past their own; null draws them stretched. */
+    renderIcon: (suspend (AppKey, Int) -> Bitmap?)? = null,
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
@@ -223,9 +245,43 @@ fun LensGrid(
     val panelShown = remember { Animatable(0f).apply { updateBounds(lowerBound = 0f) } }
     val growth = remember { mutableStateMapOf<Int, Animatable<Float, AnimationVector1D>>() }
     val drawEngine = remember { LensEngine() }
+    val restEngine = remember { LensEngine() }
     val touchEngine = remember { LensEngine() }
     val folderIcons = remember { FolderIconCache() }
+    val currentRenderIcon by rememberUpdatedState(renderIcon)
+    val sharpIcons = remember(renderIcon != null) {
+        if (renderIcon !=
+            null
+        ) {
+            SharpIcons(scope, render = { key, sizePx -> currentRenderIcon?.invoke(key, sizePx) })
+        } else {
+            null
+        }
+    }
+    DisposableEffect(sharpIcons) { onDispose { sharpIcons?.clear() } }
     val textMeasurer = rememberTextMeasurer()
+    // The settings body style (Google Sans Flex, 18sp), white with a soft shadow to read over any wallpaper.
+    val labelStyle = BodyStyle.copy(
+        color = Color.White,
+        shadow = Shadow(
+            color = Color(0x80000000),
+            offset = Offset(1f, 1f) * density.density,
+            blurRadius = density.density,
+        ),
+    )
+    // Names always on the lens: the hover label's style, at the size of the names in an open group, centered.
+    val nameStyle = labelStyle.copy(
+        fontSize = PANEL_LABEL_SIZE,
+        lineHeight = PANEL_LABEL_LINE_HEIGHT,
+        textAlign = TextAlign.Center,
+    )
+    // Names on the lens, measured once each (by name and width) rather than on every frame.
+    val nameImages = remember(nameStyle, density) { HashMap<Pair<String, Int>, NameImage>() }
+    var namePitch: Pair<NamePitchKey, Float>? = null
+    var lastNameImage: NameImage? = null
+    val nameRect = remember { RectF() }
+    val nameHit = remember { RectF() }
+    val layoutDirection = LocalLayoutDirection.current
 
     val currentItems by rememberUpdatedState(items)
     val currentStyle by rememberUpdatedState(style)
@@ -252,6 +308,84 @@ fun LensGrid(
     /** The open group's panel, or null on the top lens. */
     fun openPanel(): GroupPanel? = state.panel?.takeIf { state.openGroup >= 0 }
 
+    /**
+     * [label] as a name on the lens, [width] wide, drawn once into a bitmap at its largest size, shadow and all, and
+     * cropped to its text, so the lens draws names as it draws icons rather than laying out text every frame.
+     */
+    fun nameImage(label: String, width: Int): NameImage = nameImages.getOrPut(label to width) {
+        if (nameImages.size >= MAX_NAME_IMAGES) nameImages.clear()
+        val layout = textMeasurer.measure(
+            label,
+            nameStyle,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            constraints = Constraints.fixedWidth(width),
+        )
+        val pad = with(density) { NAME_SHADOW_ROOM.toPx() }
+        val left = (layout.getLineLeft(0) - pad).coerceAtLeast(0f)
+        val right = (layout.getLineRight(0) + pad).coerceAtMost(width.toFloat())
+        val textWidth = (right - left).coerceAtLeast(1f)
+        val height = layout.size.height.toFloat()
+        val image = ImageBitmap(ceil(textWidth * NAME_MAX_GROWTH).toInt(), ceil(height * NAME_MAX_GROWTH).toInt())
+        CanvasDrawScope().draw(
+            density,
+            layoutDirection,
+            androidx.compose.ui.graphics.Canvas(image),
+            Size(image.width.toFloat(), image.height.toFloat()),
+        ) {
+            scale(NAME_MAX_GROWTH, pivot = Offset.Zero) { drawText(layout, topLeft = Offset(-left, 0f)) }
+        }
+        val bitmap = image.asAndroidBitmap().apply {
+            setHasMipMap(true)
+            prepareToDraw()
+        }
+        NameImage(bitmap, left, textWidth, height)
+    }
+
+    /**
+     * Where [item]'s name goes beneath its icon (item [index] of [rects]), if it always shows ([LensStyle.lensNames]):
+     * as wide as the grid's columns are at rest ([pitch]), and growing with its icon as the lens magnifies it, up to
+     * [LENS_NAME_MAX_SIZE].
+     */
+    fun placeName(
+        item: LensItem,
+        index: Int,
+        rects: FloatArray,
+        style: LensStyle,
+        pitch: Float,
+        into: RectF,
+    ): Boolean {
+        if (style.lensNames == LensNames.NONE || (style.lensNames == LensNames.GROUPS && !item.isGroup)) return false
+        val width = with(density) { (pitch - 2 * PANEL_LABEL_INSET.toPx()) }.roundToInt().coerceAtLeast(1)
+        val image = nameImage(item.label, width)
+        val o = index * 4
+        val grown = ((rects[o + 2] - rects[o]) / currentIconSizePx).coerceIn(1f, NAME_MAX_GROWTH)
+        val center = (rects[o] + rects[o + 2]) / 2
+        val top = rects[o + 3] + with(density) { LENS_NAME_GAP.toPx() } * grown
+        // As the name would be drawn across the column and grown about its top middle, cropped to its own text.
+        val left = center + (image.left - width / 2f) * grown
+        into.set(left, top, left + image.width * grown, top + image.height * grown)
+        lastNameImage = image
+        return true
+    }
+
+    /**
+     * How far apart the grid's columns are at rest, which is as wide as a name on the lens can be: worked out again
+     * only when the grid changes.
+     */
+    fun namePitch(): Float {
+        val key = NamePitchKey(currentItems.size, state.size, currentInsets, currentIconSizePx)
+        namePitch?.takeIf { it.first == key }?.let { return it.second }
+        restEngine.compute(currentItems.size, state.size, currentInsets, currentIconSizePx, null, 0f, currentStyle)
+        val pitch = if (currentItems.size > 1 && restEngine.rect(1).top == restEngine.rect(0).top) {
+            restEngine.rect(1).center.x - restEngine.rect(0).center.x
+        } else {
+            state.size.width.toFloat()
+        }
+        namePitch = key to pitch
+        return pitch
+    }
+
     /** The item under [touch] on the level the finger is working, [BACK_TARGET] for the panel's back target, or -1. */
     fun selectionAt(touch: Offset?): Int {
         val panel = openPanel()
@@ -262,7 +396,7 @@ fun LensGrid(
                 else -> panel.cellAt(touch)
             }
         }
-        return touchEngine.compute(
+        val onIcon = touchEngine.compute(
             currentItems.size,
             state.size,
             currentInsets,
@@ -271,6 +405,14 @@ fun LensGrid(
             multiplier.value,
             currentStyle,
         )
+        if (onIcon >= 0 || touch == null || currentStyle.lensNames == LensNames.NONE) return onIcon
+        // A name that shows beneath its icon counts as the icon, where the touch is on no icon at all: so it's more to
+        // touch, but never takes a touch from a neighbor's icon in a dense grid.
+        val pitch = namePitch()
+        val rects = touchEngine.rects
+        return currentItems.indices.firstOrNull { i ->
+            placeName(currentItems[i], i, rects, currentStyle, pitch, nameHit) && nameHit.contains(touch.x, touch.y)
+        } ?: -1
     }
 
     fun launch(index: Int) {
@@ -280,6 +422,43 @@ fun LensGrid(
             touchEngine.rect(index)
         }
         currentOnLaunch(item, rect)
+    }
+
+    /**
+     * The app menu closed as the finger moved away to [finger]. Rather than jump there from the held app, the lens
+     * moves with the finger at once ([followFinger]) and closes the distance left to it quickly, in about the time
+     * the menu takes to shrink away, so it lands on the next app rather than skipping past it.
+     */
+    fun catchUpAfterMenu(finger: Offset) {
+        state.finger = finger
+        state.lensOffset = (state.touch ?: finger) - finger
+        state.catchUp?.cancel()
+        state.catchUp = scope.launch {
+            var last = withFrameNanos { it }
+            while (true) {
+                val now = withFrameNanos { it }
+                val offset = state.lensOffset ?: break
+                val left = offset * exp(-(now - last) / NANOS_PER_MS / CATCH_UP_TIME_MS)
+                last = now
+                if (left.getDistance() < 1f) break
+                state.lensOffset = left
+                state.finger?.let { state.touch = it + left }
+            }
+            state.finger?.let { state.touch = it }
+            state.finger = null
+            state.lensOffset = null
+        }
+    }
+
+    /** The finger moved to [position]: the lens goes with it, still the distance it has left to catch up. */
+    fun followFinger(position: Offset) {
+        val offset = state.lensOffset
+        if (state.finger == null || offset == null) {
+            state.touch = position
+            return
+        }
+        state.finger = position
+        state.touch = position + offset
     }
 
     fun openMenu(index: Int) {
@@ -342,6 +521,15 @@ fun LensGrid(
         }
     }
 
+    // Compose pauses animations while home is hidden, so one still running as an app opens (a group's panel closing
+    // behind it, its app shrinking back) would play out as home shows again, a flash of the group. It ends now.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        scope.launch {
+            panelShown.snapTo(if (state.openGroup >= 0) 1f else 0f)
+            growth.values.forEach { it.snapTo(it.targetValue) }
+        }
+    }
+
     LaunchedEffect(resetKey) {
         multiplier.snapTo(0f)
         panelShown.snapTo(0f)
@@ -398,15 +586,6 @@ fun LensGrid(
             }
     }
 
-    // The settings body style (Google Sans Flex, 18sp), white with a soft shadow to read over any wallpaper.
-    val labelStyle = BodyStyle.copy(
-        color = Color.White,
-        shadow = Shadow(
-            color = Color(0x80000000),
-            offset = Offset(1f, 1f) * density.density,
-            blurRadius = density.density,
-        ),
-    )
     val iconPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG) }
     val iconRect = remember { RectF() }
     // In a group's panel, every app's name shows beneath it, smaller to fit, in the menu's text color as its title is.
@@ -417,6 +596,12 @@ fun LensGrid(
     )
     val backSymbol = rememberVectorPainter(ImageVector.vectorResource(R.drawable.ic_arrow_back))
     val titleMeasurer = rememberTextMeasurer()
+
+    /** What to draw for [item], drawn [drawnPx] across: its icon, or its folder icon, sharpened where it's magnified. */
+    fun iconFor(item: LensItem, drawnPx: Float, style: LensStyle, folders: FolderIconCache): Bitmap {
+        val base = if (item.isGroup) folders.iconFor(item, style) else item.icon
+        return sharpIcons?.iconFor(item, base, drawnPx, style) ?: base
+    }
 
     /** Draws each of [items] at its rect in [rects], groups as folders, with the new-app tag where it shows. */
     fun DrawScope.drawIcons(
@@ -433,13 +618,23 @@ fun LensGrid(
         for (i in items.indices) {
             val o = i * 4
             iconRect.set(rects[o], rects[o + 1], rects[o + 2], rects[o + 3])
-            val icon = if (items[i].isGroup) folders.iconFor(items[i], style) else items[i].icon
-            canvas.drawBitmap(icon, null, iconRect, iconPaint)
+            canvas.drawBitmap(iconFor(items[i], iconRect.width(), style, folders), null, iconRect, iconPaint)
             if (style.showNewAppTag && items[i].isNew) {
                 val center = Offset(iconRect.centerX(), iconRect.bottom + tagMargin)
                 drawCircle(Color(0x80000000), tagRadius, center + Offset(1f, 1f) * density.density, alpha = alpha)
                 drawCircle(style.highlightColor, tagRadius, center, alpha = alpha)
             }
+        }
+        iconPaint.alpha = 255
+    }
+
+    /** Draws the names of those of [items] that always show them, beneath their icons at [rects] ([placeName]). */
+    fun DrawScope.drawNames(items: List<LensItem>, rects: FloatArray, style: LensStyle, pitch: Float, alpha: Float) {
+        val canvas = drawContext.canvas.nativeCanvas
+        iconPaint.alpha = (alpha * 255).roundToInt()
+        for (i in items.indices) {
+            if (!placeName(items[i], i, rects, style, pitch, nameRect)) continue
+            canvas.drawBitmap(lastNameImage!!.bitmap, null, nameRect, iconPaint)
         }
         iconPaint.alpha = 255
     }
@@ -469,21 +664,22 @@ fun LensGrid(
     fun DrawScope.drawGroupApps(apps: List<LensItem>, panel: GroupPanel, style: LensStyle, labelColor: Color) {
         val canvas = drawContext.canvas.nativeCanvas
         val labelGap = PANEL_LABEL_GAP.toPx()
+        val labelInset = PANEL_LABEL_INSET.toPx()
         apps.forEachIndexed { i, app ->
             val icon = panel.icons.getOrNull(i) ?: return@forEachIndexed
             val cell = panel.cells[i]
             val scale = 1f + PANEL_HOVER_GROWTH * (growth[i]?.value ?: 0f)
             val half = icon.width * scale / 2
             iconRect.set(icon.center.x - half, icon.center.y - half, icon.center.x + half, icon.center.y + half)
-            canvas.drawBitmap(if (app.isGroup) folderIcons.iconFor(app, style) else app.icon, null, iconRect, iconPaint)
+            canvas.drawBitmap(iconFor(app, iconRect.width(), style, folderIcons), null, iconRect, iconPaint)
             val layout = textMeasurer.measure(
                 app.label,
                 panelLabelStyle.copy(color = labelColor),
                 overflow = TextOverflow.Ellipsis,
                 maxLines = 1,
-                constraints = Constraints.fixedWidth(cell.width.roundToInt().coerceAtLeast(0)),
+                constraints = Constraints.fixedWidth((cell.width - 2 * labelInset).roundToInt().coerceAtLeast(0)),
             )
-            drawText(layout, topLeft = Offset(cell.left, icon.bottom + labelGap))
+            drawText(layout, topLeft = Offset(cell.left + labelInset, icon.bottom + labelGap))
         }
     }
 
@@ -618,10 +814,31 @@ fun LensGrid(
                                 }
                                 if (state.menuIndex >= 0) {
                                     val box = boxCoordinates
-                                    state.menuHover = state.menuItems.entries.firstOrNull { (_, item) ->
-                                        box != null && item.isAttached &&
-                                            box.localBoundingBoxOf(item).contains(position)
-                                    }?.key ?: -1
+                                    val items = state.menuItems.mapValues { (_, item) ->
+                                        if (box != null && item.isAttached) box.localBoundingBoxOf(item) else null
+                                    }
+                                    val menu = items.values.filterNotNull()
+                                    // Moving out of both the held app and its menu closes the menu, and the lens
+                                    // follows the finger again, as it does out of a group's panel. Until the menu is
+                                    // laid out, there's nothing to move out of.
+                                    val within = menu.isEmpty() || withinMenu(
+                                        position,
+                                        state.menuAnchor,
+                                        menu,
+                                        MENU_EDGE.toPx(),
+                                        viewConfiguration.touchSlop,
+                                    )
+                                    if (within) {
+                                        state.menuHover = items.entries.firstOrNull { (_, bounds) ->
+                                            bounds?.contains(position) == true
+                                        }?.key ?: -1
+                                        change.consume()
+                                        continue
+                                    }
+                                    state.closeMenu()
+                                    holdIndex = -1
+                                    held = 0L
+                                    catchUpAfterMenu(position)
                                     change.consume()
                                     continue
                                 }
@@ -635,7 +852,7 @@ fun LensGrid(
                                     }
                                 }
                                 if (state.moving) {
-                                    state.touch = position
+                                    followFinger(position)
                                     change.consume()
                                     val openedAt = state.openedAt
                                     if (openedAt != null &&
@@ -652,7 +869,8 @@ fun LensGrid(
                                             closeGroup(resumeTop = true)
                                         }
                                     }
-                                    val index = selectionAt(position)
+                                    // While the lens catches up with the finger, it's the lens's place that counts.
+                                    val index = selectionAt(state.touch)
                                     if (index != holdIndex ||
                                         (position - holdOrigin).getDistance() > viewConfiguration.touchSlop
                                     ) {
@@ -665,6 +883,9 @@ fun LensGrid(
                                 }
                             }
                         } finally {
+                            state.catchUp?.cancel()
+                            state.finger = null
+                            state.lensOffset = null
                             val menuIndex = state.menuIndex
                             val entry = if (released) state.menuEntries.getOrNull(state.menuHover) else null
                             // With the menu open, the app opens only if the finger lifts where it held it: moving
@@ -716,6 +937,7 @@ fun LensGrid(
             val m = multiplier.value
             val selected = drawEngine.compute(items.size, state.size, insets, iconSizePx, touch, m, style)
             drawIcons(items, drawEngine.rects, style, folderIcons)
+            if (style.lensNames != LensNames.NONE) drawNames(items, drawEngine.rects, style, namePitch(), alpha = 1f)
             if (style.showTouchSelection && touch != null && m > 0f) drawTouchSelection(touch, m)
             if (style.showNameOnHover && state.moving && !inGroup && selected >= 0 && m > 0f && state.menuIndex < 0) {
                 drawLabel(items[selected].label, drawEngine.rects, selected, labelStyle, m)
@@ -764,6 +986,12 @@ fun LensGrid(
                         }
                     },
             )
+        }
+
+        // In an open group, the touch indicator follows the finger over the panel, as it does over the lens.
+        val groupTouch = state.touch.takeIf { style.showTouchSelection && state.openGroup >= 0 && state.moving }
+        if (groupTouch != null) {
+            Canvas(Modifier.fillMaxSize()) { drawTouchSelection(groupTouch, panelShown.value) }
         }
 
         if (rememberTouchExplorationEnabled()) {
@@ -932,7 +1160,8 @@ private fun View.confirmTick() {
 
 /**
  * Where a group's panel opens: just big enough for its [count] apps in a grid, as a Pixel Launcher folder is, centered
- * on the group's icon ([anchor]) and kept within the lens's [insets] and a margin. A big group's cells shrink to fit.
+ * on the group's icon ([anchor]) and kept within the lens's [insets] and a margin. A group too big for that fills the
+ * lens, in as many columns as keep its icons largest.
  */
 internal fun groupPanel(
     group: Int,
@@ -951,43 +1180,51 @@ internal fun groupPanel(
         size.width - insets.right - margin,
         size.height - insets.bottom - margin,
     )
-    // As Pixel Launcher lays folders out: two columns up to four apps, three up to nine, then four.
-    var columns = when {
-        count <= 1 -> 1
-        count <= 4 -> 2
-        count <= 9 -> 3
-        else -> PANEL_COLUMNS
-    }
     val fullCellWidth = PANEL_CELL_WIDTH.toPx()
     val fullCellHeight = PANEL_CELL_HEIGHT.toPx()
-    val maxColumns = ((area.width - 2 * padding) / fullCellWidth).toInt().coerceAtLeast(1)
-    // Too many rows to fit take more columns, as far as the width allows, before the cells shrink.
-    while (columns < maxColumns && header + ceil(count / columns.toDouble()) * fullCellHeight + padding > area.height) {
-        columns++
-    }
-    columns = columns.coerceAtMost(maxOf(1, count))
-    val rows = ceil(count / columns.toDouble()).toInt().coerceAtLeast(1)
-    val fit = minOf(
+    val gridWidth = area.width - 2 * padding
+    val gridHeight = area.height - header - padding
+    val apps = maxOf(1, count)
+
+    /** How much a grid of [columns] has to shrink its cells to fit, if at all. */
+    fun fitFor(columns: Int): Float = minOf(
         1f,
-        (area.width - 2 * padding) / (columns * fullCellWidth),
-        (area.height - header - padding) / (rows * fullCellHeight),
+        gridWidth / (columns * fullCellWidth),
+        gridHeight / (ceil(apps / columns.toDouble()).toFloat() * fullCellHeight),
     ).coerceAtLeast(0f)
-    val cellWidth = fullCellWidth * fit
-    val cellHeight = fullCellHeight * fit
-    val iconSize = PANEL_ICON.toPx() * fit
-    // Wide enough for the title too.
-    val width = maxOf(columns * cellWidth + 2 * padding, PANEL_MIN_WIDTH.toPx()).coerceAtMost(area.width)
-    val height = header + rows * cellHeight + padding
-    val left = (anchor.center.x - width / 2).coerceIn(area.left, maxOf(area.left, area.right - width))
-    val top = (anchor.center.y - height / 2).coerceIn(area.top, maxOf(area.top, area.bottom - height))
-    val bounds = Rect(left, top, left + width, top + height)
-    val gridLeft = left + (width - columns * cellWidth) / 2
+    // As Pixel Launcher lays folders out: two columns up to four apps, three up to nine, then four.
+    val pixelColumns = when {
+        apps <= 1 -> 1
+        apps <= 4 -> 2
+        apps <= 9 -> 3
+        else -> PANEL_COLUMNS
+    }.coerceAtMost(apps)
+    // A group too big for that fills the lens instead, in the columns that keep its icons largest.
+    val big = fitFor(pixelColumns) < 1f
+    val columns = if (big) (1..apps).maxBy { fitFor(it) } else pixelColumns
+    val rows = ceil(apps / columns.toDouble()).toInt()
+    val fit = fitFor(columns)
+    val bounds = if (big) {
+        area
+    } else {
+        // Wide enough for the title too.
+        val width = maxOf(columns * fullCellWidth + 2 * padding, PANEL_MIN_WIDTH.toPx()).coerceAtMost(area.width)
+        val height = header + rows * fullCellHeight + padding
+        val left = (anchor.center.x - width / 2).coerceIn(area.left, maxOf(area.left, area.right - width))
+        val top = (anchor.center.y - height / 2).coerceIn(area.top, maxOf(area.top, area.bottom - height))
+        Rect(left, top, left + width, top + height)
+    }
+    // A big group's cells share out the whole lens; each app sits in the middle of its own.
+    val cellWidth = if (big) gridWidth / columns else fullCellWidth
+    val cellHeight = if (big) gridHeight / rows else fullCellHeight
+    val gridLeft = bounds.left + (bounds.width - columns * cellWidth) / 2
     val cells = List(count) { i ->
         val x = gridLeft + i % columns * cellWidth
-        val y = top + header + i / columns * cellHeight
+        val y = bounds.top + header + i / columns * cellHeight
         Rect(x, y, x + cellWidth, y + cellHeight)
     }
-    val iconTop = PANEL_ICON_TOP.toPx() * fit
+    val iconSize = PANEL_ICON.toPx() * fit
+    val iconTop = PANEL_ICON_TOP.toPx() * fit + (cellHeight - fullCellHeight * fit) / 2
     val icons = cells.map { cell ->
         val x = cell.center.x - iconSize / 2
         Rect(x, cell.top + iconTop, x + iconSize, cell.top + iconTop + iconSize)
@@ -997,7 +1234,12 @@ internal fun groupPanel(
     GroupPanel(
         group = group,
         bounds = bounds,
-        back = Rect(left + backInset, top + backInset, left + backInset + target, top + backInset + target),
+        back = Rect(
+            bounds.left + backInset,
+            bounds.top + backInset,
+            bounds.left + backInset + target,
+            bounds.top + backInset + target,
+        ),
         anchor = anchor,
         cells = cells,
         icons = icons,
@@ -1038,7 +1280,7 @@ private const val PANEL_SCRIM_ALPHA = 0.32f
 private const val PANEL_START_SCALE = 0.4f
 
 /** How much bigger the app under the finger grows in an open group. */
-private const val PANEL_HOVER_GROWTH = 0.12f
+private const val PANEL_HOVER_GROWTH = 0.15f
 
 /** Pixel Launcher's folders hold four apps across, more only when a big group needs them to fit. */
 private const val PANEL_COLUMNS = 4
@@ -1047,6 +1289,64 @@ private val PANEL_CELL_HEIGHT = 96.dp
 private val PANEL_ICON = 52.dp
 private val PANEL_ICON_TOP = 8.dp
 private val PANEL_LABEL_GAP = 6.dp
+
+/**
+ * A name on the lens, drawn into [bitmap] at its largest size: the part of its line from [left] that its text (and
+ * shadow) takes, [width] by [height] at its smallest size.
+ */
+internal class NameImage(val bitmap: Bitmap, val left: Float, val width: Float, val height: Float)
+
+/** What the grid's column spacing at rest depends on. */
+internal data class NamePitchKey(val count: Int, val size: IntSize, val insets: LensInsets, val iconSizePx: Float)
+
+/** How much a name on the lens grows with its icon: from the size of an open group's names to the hover name's. */
+private val NAME_MAX_GROWTH: Float get() = LENS_NAME_MAX_SIZE.value / PANEL_LABEL_SIZE.value
+
+/** Room beside a name's text for its shadow, in its bitmap. */
+private val NAME_SHADOW_ROOM = 2.dp
+
+/** Enough names on the lens for every app, at a couple of widths, before they're drawn afresh. */
+private const val MAX_NAME_IMAGES = 600
+
+/** How far a name on the lens sits beneath its icon, below the new-app tag, and the largest it grows to. */
+private val LENS_NAME_GAP = 10.dp
+private val LENS_NAME_MAX_SIZE = 18.sp
+
+/** Keeps neighboring app names in an open group apart. */
+private val PANEL_LABEL_INSET = 4.dp
+
+/**
+ * Whether [position] is on the held app ([anchor]) or its menu (its [items], within the menu's [edge] of padding), to
+ * within [slop] as an open group's panel is, or in the gap straight between the two, which the finger crosses.
+ */
+internal fun withinMenu(position: Offset, anchor: Rect, items: List<Rect>, edge: Float, slop: Float): Boolean {
+    val menu = Rect(
+        items.minOf { it.left },
+        items.minOf { it.top } - edge,
+        items.maxOf { it.right },
+        items.maxOf { it.bottom } + edge,
+    )
+    val above = if (menu.bottom <= anchor.top) menu else anchor
+    val below = if (above === menu) anchor else menu
+    val gap = Rect(
+        maxOf(menu.left, anchor.left),
+        above.bottom,
+        minOf(menu.right, anchor.right),
+        below.top,
+    )
+    return menu.inflate(slop).contains(position) || anchor.inflate(slop).contains(position) ||
+        (gap.width > 0f && gap.height > 0f && gap.inflate(slop).contains(position))
+}
+
+/**
+ * After the app menu closes, how long the lens takes to close about two thirds of the distance left to the finger:
+ * it's there in about three times this, as the menu fades.
+ */
+private const val CATCH_UP_TIME_MS = 35f
+private const val NANOS_PER_MS = 1_000_000f
+
+/** The app menu's own padding beyond its items, which counts as the menu when the finger moves away from it. */
+private val MENU_EDGE = 8.dp
 private val PANEL_LABEL_SIZE = 14.sp
 private val PANEL_LABEL_LINE_HEIGHT = 20.sp
 private val PANEL_MIN_WIDTH = 216.dp

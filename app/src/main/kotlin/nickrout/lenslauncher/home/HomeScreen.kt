@@ -76,7 +76,6 @@ import nickrout.lenslauncher.settings.components.AppCustomizeSheet
 import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.MAX_ROWS
 import nickrout.lenslauncher.widgets.OnWallpaper
-import nickrout.lenslauncher.widgets.OnWallpaperFill
 import nickrout.lenslauncher.widgets.SpanLimits
 import nickrout.lenslauncher.widgets.WallpaperContent
 import nickrout.lenslauncher.widgets.WidgetChoice
@@ -134,6 +133,8 @@ fun HomeScreen(
     onSearchOpen: suspend (LensItem) -> Boolean = { true },
     onNotifications: () -> Unit = {},
     onSettings: () -> Unit = {},
+    /** An app's icon at a size in pixels, so the lens can draw the icons it magnifies sharp. */
+    renderIcon: (suspend (AppKey, Int) -> Bitmap?)? = null,
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
     var moving by rememberSaveable { mutableStateOf<String?>(null) }
@@ -203,8 +204,6 @@ fun HomeScreen(
     val style = state.settings.toLensStyle(
         MaterialTheme.colorScheme,
         themeHighlight = OnWallpaper,
-        groupColor = OnWallpaper,
-        groupContentColor = OnWallpaperFill,
     )
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
@@ -257,6 +256,7 @@ fun HomeScreen(
                         onSwipeUp = swipeUp,
                         onSwipeDown = swipeDown,
                         pageDrag = pageDrag,
+                        renderIcon = renderIcon,
                         modifier = Modifier.fillMaxSize(),
                     )
 

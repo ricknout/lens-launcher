@@ -29,6 +29,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.IconShape
+import nickrout.lenslauncher.data.settings.LensNames
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.theme.LensTheme
@@ -210,19 +211,34 @@ class LensGridTest {
     }
 
     @Test
-    fun hold_thenMovingOffTheAppAndMenu_cancels() {
+    fun hold_thenMovingAwayFromTheAppAndMenu_closesIt_andTheLensGoesOn() {
         setContent(holdDelayMs = 500)
         holdOn(22, restMs = 1_000)
         compose.onNodeWithText("App info").assertExists()
-        val away = restingCenter(22) + Offset(0f, 300f)
+        compose.onNodeWithTag("lens").performTouchInput { moveTo(restingCenter(22) + Offset(0f, 300f)) }
+        // Shorter than the hold delay, which would open the menu of the app the finger now rests on.
+        compose.mainClock.advanceTimeBy(400)
+        compose.onNodeWithText("App info").assertDoesNotExist()
+        // The lens has caught up with the finger and follows it again, and lifting launches the app beneath it.
         compose.onNodeWithTag("lens").performTouchInput {
-            moveTo(away)
+            moveTo(restingCenter(27))
             up()
         }
         compose.mainClock.advanceTimeBy(1_000)
         assertThat(ran).isEmpty()
-        assertThat(launched).isEmpty()
-        compose.onNodeWithText("App info").assertDoesNotExist()
+        assertThat(launched.map { it.first.label }).containsExactly("App 27")
+    }
+
+    @Test
+    fun hold_thenMovingWithinTheMenu_keepsItOpen() {
+        setContent(holdDelayMs = 500)
+        holdOn(22, restMs = 1_000)
+        val item = centerOf("App info")
+        compose.onNodeWithTag("lens").performTouchInput { moveTo(item) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithTag("lens").performTouchInput { moveTo(centerOf("Hide from home")) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithText("App info").assertExists()
     }
 
     @Test
@@ -310,6 +326,40 @@ class LensGridTest {
         return engine.rect(index).center
     }
 
+    /** On the name shown beneath app [index]'s resting icon: its middle, 10dp below the icon and half a line on. */
+    private fun onName(index: Int): Offset {
+        val engine = LensEngine()
+        val density = compose.density.density
+        val size = androidx.compose.ui.unit.IntSize((360 * density).toInt(), (640 * density).toInt())
+        engine.compute(items.size, size, LensInsets(), 36 * density, null, 0f, style)
+        val icon = engine.rect(index)
+        return Offset(icon.center.x, icon.bottom + 20 * density)
+    }
+
+    @Test
+    fun withNamesShown_tappingAName_launchesItsApp() {
+        setContent(style.copy(lensNames = LensNames.ALL))
+        compose.onNodeWithTag("lens").performTouchInput { click(onName(12)) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(launched.map { it.first.label }).containsExactly("App 12")
+    }
+
+    @Test
+    fun withNamesShown_tappingTheIconBelowAName_stillLaunchesThatIcon() {
+        setContent(style.copy(lensNames = LensNames.ALL))
+        compose.onNodeWithTag("lens").performTouchInput { click(restingCenter(17)) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(launched.map { it.first.label }).containsExactly("App 17")
+    }
+
+    @Test
+    fun withNamesOff_tappingBelowAnIcon_launchesNothing() {
+        setContent()
+        compose.onNodeWithTag("lens").performTouchInput { click(onName(12)) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(launched).isEmpty()
+    }
+
     @Test
     fun tap_launchesAppUnderFinger() {
         setContent()
@@ -359,6 +409,10 @@ class LensGridTest {
     @Test
     fun screenshot_lensRaised_touchSelectionFollowsShape() =
         raiseLensAndCapture(style.copy(iconShape = IconShape.SUNNY), "lens_raised_sunny")
+
+    @Test
+    fun screenshot_lensRaised_withNames() =
+        raiseLensAndCapture(style.copy(lensNames = LensNames.ALL), "lens_raised_names")
 
     private fun raiseLensAndCapture(style: LensStyle, name: String) {
         setContent(style)

@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.LauncherSettings
+import nickrout.lenslauncher.data.settings.LensNames
+import nickrout.lenslauncher.settings.components.ChoiceItem
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SwitchItem
@@ -49,6 +51,18 @@ fun FeedbackScreen(
                 stringResource(R.string.setting_show_name),
                 settings.showNameOnHover,
                 { v -> onUpdate { it.copy(showNameOnHover = v) } },
+            )
+        }
+        item(key = "lens-names") {
+            ChoiceItem(
+                title = stringResource(R.string.setting_lens_names),
+                options = listOf(
+                    LensNames.NONE to stringResource(R.string.lens_names_none),
+                    LensNames.GROUPS to stringResource(R.string.lens_names_groups),
+                    LensNames.ALL to stringResource(R.string.lens_names_all),
+                ),
+                selected = settings.lensNames,
+                onSelect = { names -> onUpdate { it.copy(lensNames = names) } },
             )
         }
         item(key = "new-tag") {

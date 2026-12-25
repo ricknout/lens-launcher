@@ -32,6 +32,9 @@ interface CustomIcons {
     /** App [id]'s saved icon (saved at [version]) in [shape] at [sizePx], or null if there's none. */
     suspend fun render(id: String, version: Long, shape: IconShape, sizePx: Int): Bitmap?
 
+    /** As [render], for a one-off size (a magnified icon), so it isn't cached. */
+    suspend fun renderOnce(id: String, shape: IconShape, sizePx: Int): Bitmap? = render(id, 0, shape, sizePx)
+
     /** [source] as it would look as an icon, without saving it, or null if it couldn't be read. */
     suspend fun preview(source: Uri, shape: IconShape, sizePx: Int): Bitmap?
 }
@@ -77,6 +80,11 @@ class FileCustomIcons @Inject constructor(
                 }
             }
         }
+
+    override suspend fun renderOnce(id: String, shape: IconShape, sizePx: Int): Bitmap? = withContext(dispatcher) {
+        val image = BitmapFactory.decodeFile(file(id).path) ?: return@withContext null
+        IconRenderer.renderImage(image, sizePx, shape).also { image.recycle() }
+    }
 
     override suspend fun preview(source: Uri, shape: IconShape, sizePx: Int): Bitmap? = withContext(dispatcher) {
         val image = decodeSquare(source) ?: return@withContext null

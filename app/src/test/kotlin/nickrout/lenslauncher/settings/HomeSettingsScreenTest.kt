@@ -147,7 +147,6 @@ class HomeSettingsScreenTest {
         screen(proLocked = true)
         // A chip on each row: widgets page, app menu, search and settings buttons, and the two swipes.
         compose.onAllNodesWithText("Pro").assertCountEquals(6)
-        compose.onNodeWithText("Hold delay").assertDoesNotExist()
         compose.onNodeWithText("Hold for app menu").performClick()
         assertThat(locked).isEqualTo(ProFeature.LENS_APP_MENU)
     }
@@ -167,16 +166,10 @@ class HomeSettingsScreenTest {
     }
 
     @Test
-    fun withoutPro_groupsByLetter_showTheHoldDelay_forGroupsAlone() {
-        screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
+    fun theHoldDelay_alwaysShows_theSame() {
+        screen(proLocked = true, initial = LauncherSettings(lensAppMenu = false))
         compose.onNodeWithText("Hold delay").assertExists()
-        compose.onNodeWithText("How long to hold on a group to open it").assertExists()
-    }
-
-    @Test
-    fun withPro_groupsAndTheMenu_shareTheHoldDelay() {
-        screen(proLocked = false, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
-        compose.onNodeWithText("How long to hold on an app for its menu, or on a group to open it").assertExists()
+        compose.onNodeWithText("Before an app menu or group opens").assertExists()
     }
 
     @Test
@@ -190,19 +183,11 @@ class HomeSettingsScreenTest {
     fun noGroups_noGroupingSingleApps() {
         screen(proLocked = false)
         compose.onNodeWithText("Group single apps").assertDoesNotExist()
-        compose.onNodeWithText("How long to hold on an app for its menu").assertExists()
     }
 
     @Test
-    fun withoutPro_proGroups_dontShowTheHoldDelay() {
-        screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.CATEGORY))
-        compose.onNodeWithText("Hold delay").assertDoesNotExist()
-    }
-
-    @Test
-    fun withPro_theMenuTurnsOff_andTheDelayGoesWithIt() {
+    fun withPro_theMenuTurnsOff() {
         screen(proLocked = false)
-        compose.onNodeWithText("Hold delay").assertExists()
         compose.onNodeWithText("Hold for app menu").performClick()
         assertThat(settings.lensAppMenu).isFalse()
         assertThat(locked).isNull()

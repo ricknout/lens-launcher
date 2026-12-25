@@ -5,7 +5,7 @@ A unique, efficient way to browse and launch your apps.
 <p>
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/1-home.png" width="24%" alt="The equispaced grid of apps on the home screen" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/2-home_lens.png" width="24%" alt="The fisheye lens magnifying Maps under a finger" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3-settings.png" width="24%" alt="Settings" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3-home_group.png" width="24%" alt="Apps grouped by first letter, with the C group open under a finger on Chrome" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/4-settings_lens.png" width="24%" alt="Lens settings with a live preview" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/5-settings_appearance.png" width="24%" alt="Appearance settings" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/6-home_widgets.png" width="24%" alt="The widgets page beside the lens, with Google and YouTube search, the Chrome dino and screen time" />
@@ -14,6 +14,8 @@ A unique, efficient way to browse and launch your apps.
 </p>
 
 Instead of scrolling long lists or swiping through pages, Lens Launcher shows every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch them with a single gesture.
+
+With a long list of apps, group them by first letter: each group sits on the lens as a folder, and holding on it opens its apps, still in the same gesture.
 
 The fisheye lens is derived from methods proposed by Manojit Sarkar and Marc H. Brown in their 1993 paper, [Graphical Fisheye Views](resources/graphical_fisheye_views.pdf).
 
@@ -32,6 +34,7 @@ development:
 - **App menu on the lens**: hold on an app in the lens for its shortcuts and actions
 - **Locked apps**: open chosen apps only with your fingerprint, face or PIN
 - **Gestures and search**: two-finger swipes for notifications and search, without touching the lens
+- **Folders and groups**: group apps by category or work profile, or into folders of your own
 
 Lens Launcher stays open source under the [Apache License 2.0](LICENSE.md), Pro included. The license doesn't grant
 use of the Lens Launcher name or icon (section 6), so a published fork needs its own name and icon.
@@ -108,5 +111,5 @@ Commit the generated profile so it ships with release builds.
 
 Release notes come from `app/src/main/play/release-notes/en-US/default.txt`.
 
-To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.0.2 && git push origin v5.0.2`.
+To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.1.0 && git push origin v5.1.0`.
 Increase the rollout from Play Console.

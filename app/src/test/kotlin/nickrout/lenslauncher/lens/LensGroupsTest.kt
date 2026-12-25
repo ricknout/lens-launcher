@@ -66,7 +66,7 @@ class LensGroupsTest {
     private val launched = mutableListOf<String>()
     private val ran = mutableListOf<String>()
 
-    private fun setContent(holdDelayMs: Int? = null) {
+    private fun setContent(holdDelayMs: Int? = null, items: List<LensItem> = this.items) {
         compose.setContent {
             LensTheme(ThemeMode.LIGHT, dynamicColor = false) {
                 LensGrid(
@@ -289,6 +289,36 @@ class LensGroupsTest {
         // Pixel Launcher's sizes for a small group: four apps in two columns.
         val small = groupPanel(GROUP, 4, anchor, size, LensInsets(), compose.density)
         assertThat(small.cells.map { it.left }.distinct()).hasSize(2)
+    }
+
+    @Test
+    fun aBigGroup_fillsTheLens_withItsIconsAsLargeAsTheyFit() {
+        val anchor = topCenter(GROUP).let { androidx.compose.ui.geometry.Rect(it, 1f) }
+        val panel = groupPanel(GROUP, 60, anchor, size, LensInsets(), compose.density)
+        val margin = 16 * compose.density.density
+        assertThat(panel.bounds.width).isWithin(1f).of(size.width - 2 * margin)
+        assertThat(panel.bounds.height).isWithin(1f).of(size.height - 2 * margin)
+        // Spread across it: the last row ends at its foot, less its padding.
+        assertThat(panel.cells.maxOf { it.bottom }).isWithin(1f).of(panel.bounds.bottom - 12 * compose.density.density)
+    }
+
+    @Test
+    fun screenshot_bigGroupOpen() {
+        val big = (0 until 40).map { app(300 + it, "Big app $it") }
+        setContent(
+            items = items.mapIndexed { i, item ->
+                if (i ==
+                    20
+                ) {
+                    big.first().copy(label = "Big", children = big)
+                } else {
+                    item
+                }
+            },
+        )
+        compose.onNodeWithTag("lens").performTouchInput { click(topCenter(20)) }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/screenshots/lens_group_big.png", CrossPlatformOptions)
     }
 
     @Test

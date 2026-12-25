@@ -1,5 +1,6 @@
 package nickrout.lenslauncher.data.apps
 
+import android.graphics.Bitmap
 import android.net.Uri
 import java.time.Clock
 import javax.inject.Inject
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -86,6 +88,12 @@ interface AppRepository {
     }
 
     suspend fun recordLaunch(key: AppKey)
+
+    /**
+     * App [key]'s icon as [apps] shows it, its own or the one the user chose, but at [sizePx], or null if it can't be
+     * drawn. For the lens, which magnifies icons past the size they're loaded at.
+     */
+    suspend fun renderIcon(key: AppKey, sizePx: Int): Bitmap? = null
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -94,7 +102,7 @@ class DefaultAppRepository @Inject constructor(
     private val source: AppSource,
     private val dao: AppPrefsDao,
     private val folderDao: FolderDao,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     pro: ProRepository,
     private val customIcons: CustomIcons,
     private val clock: Clock,
@@ -168,6 +176,14 @@ class DefaultAppRepository @Inject constructor(
     override suspend fun setOrder(keys: List<AppKey>) = dao.setOrder(keys.map { it.id })
 
     override suspend fun recordLaunch(key: AppKey) = dao.recordOpened(key.id, clock.millis())
+
+    override suspend fun renderIcon(key: AppKey, sizePx: Int): Bitmap? {
+        val current = settings.settings.first()
+        // A chosen icon shows only with Pro, so look at what's shown rather than what's stored.
+        val custom = apps.value?.firstOrNull { it.app.key == key }?.let { it.app.icon !== it.originalIcon } == true
+        return custom.takeIf { it }?.let { customIcons.renderOnce(key.id, current.iconShape, sizePx) }
+            ?: source.renderIcon(key, sizePx, current.iconShape, current.iconPack)
+    }
 
     override suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean {
         val iconSaved = when (icon) {

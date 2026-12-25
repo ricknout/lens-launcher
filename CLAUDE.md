@@ -19,6 +19,10 @@ build, test and release commands; this file covers what isn't obvious from it.
   `app/src/main/play/listings/en-US/graphics/`. CI checks neither these nor whether they're current.
 - If lint stops with "Unexpected failure during lint analysis", run `./gradlew clean` and check again.
 - `LicensesScreenTest` sometimes hits its 5s timeout under load. Rerun it before treating a failure as real.
+- Screenshots are recorded on macOS and checked on CI's Linux, which blends soft edges (icon shadows) up to 2 of 255
+  apart: past Roborazzi's default per-pixel tolerance. If CI fails a screenshot that passes locally, get the run's
+  `reports` artifact and look at its `*_compare.png` before changing anything; for differences that small, capture
+  with `CrossPlatformOptions` (`app/src/test/.../Screenshots.kt`), as the group screenshots do.
 
 ## Conventions
 
@@ -53,7 +57,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   `NavigationItem`, `SwitchItem`, `SliderItem`, `ChoiceItem`).
 - **Fills and strokes.** Use solid primary for selected and solid secondary for unselected, with the background
   color on top. Strokes are always 2dp (`StrokeWidth`). Rounded corners are always full pills (`CircleShape`),
-  except menus, which use `MenuShape` (24dp corners).
+  except menus and an open group on home, which use `MenuShape` (24dp corners).
+  Groups on home, their icons and open panels, are filled with the background, their text in primary, whatever
+  the wallpaper.
   A component is filled or stroked, never both. Color swatches are the exception: they always show their own color,
   outlined too when it's close to the background.
 - **Menus** aren't outlined. In the light theme they're filled with the background and set apart by a 3dp shadow
@@ -105,6 +111,32 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   Lens Launcher's own theme (the settings background, with its symbol in primary) where the background is as light
   or dark as the theme. Elsewhere, and on a background color set to match the theme, it's filled with `OnWallpaper`,
   its symbol in `OnWallpaperFill`, so it matches the other symbols.
+- **Groups.** `AppGrouper` (`:core:data`) gathers the sorted, visible apps into `HomeNode`s by the grouping setting:
+  first letter is free; category, work profile and folders need Pro, and without it the setting groups nothing while
+  it and the folders stay stored. A group sits where its first app would. An automatic group of one app shows the app
+  loose unless "Group single apps" is on; a folder is always a folder. On the lens a group is a `LensItem` with
+  `children`, drawn as a Pixel Launcher style folder (`IconRenderer.renderFolder`, filled with the background).
+  - Resting on a group for the hold delay opens its panel (`groupPanel`): a Pixel Launcher style grid with every
+    app's name (body style at 14sp, so four fit across), under the same finger. A group too big for that fills the
+    lens, in the columns that keep its icons largest. The app under the finger grows slightly, lifting launches it,
+    and holding opens its menu, but not until the finger has moved after the panel opened. Dragging out of the panel,
+    or resting on its back target, returns to the lens; lifting on a group, or tapping it, keeps the panel open.
+  - The hold delay times both groups and the app menu. Its slider always shows, with the same summary.
+  - The app menu closes the same way (`withinMenu`): moving out of both the held app and its menu, past the touch
+    slop as out of a panel, closes it. The lens doesn't jump to the finger: it moves with it at once and closes the
+    distance left quickly, as the menu fades (`catchUpAfterMenu`).
+  - Compose pauses animations while home is stopped, so they're ended on `ON_STOP`: otherwise a panel closing as an
+    app opens from it plays out when home shows again.
+  - "Names on the lens" (Feedback & display) shows groups' names, or every name, beneath the icons, measured once
+    at rest and scaled with each icon, up to 18sp. Each is drawn once into a bitmap at 18sp, shadow and all
+    (`nameImage`), since laying out and drawing that much text every frame slows the lens on a dense grid. A touch on a name's text counts as its icon, but only where it's
+    on no icon at all, so names never take a touch from a neighbor in a dense grid.
+  - In Settings → Apps, groups show as headings. In the custom order an app moves only within its group, and the
+    drag stops at the group's edge: rows elsewhere are disabled for the reorder library, which otherwise expects every
+    move it asks for to happen. In Folders mode an app crosses headings, into or out of a folder.
+- Icons load once at 72dp (`LauncherAppsSource.ICON_SIZE_DP`), but the lens can draw them several times that. Past
+  that size, `SharpIcons` draws them from copies rendered again at the size shown (`AppRepository.renderIcon`), in the
+  background and kept in a cache of limited memory, with the loaded icon standing in until each is ready.
 - The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 

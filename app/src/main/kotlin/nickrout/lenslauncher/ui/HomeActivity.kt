@@ -170,6 +170,7 @@ class HomeActivity : FragmentActivity() {
                         onSearchOpen = { item -> openFromSearch(item.key) },
                         onNotifications = { NotificationShade.open(this) },
                         onSettings = ::openSettings,
+                        renderIcon = viewModel::renderIcon,
                     )
                 }
             }
