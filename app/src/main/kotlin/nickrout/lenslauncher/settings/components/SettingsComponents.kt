@@ -559,7 +559,7 @@ private fun SettingBlock(modifier: Modifier = Modifier, content: @Composable Col
     Column(modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = RowPadding), content = content)
 }
 
-/** A slider row whose value snaps to [step] increments within [range]. */
+/** A slider row whose value snaps to [step] increments within [range], with an optional [summary] under its title. */
 @Composable
 fun SliderItem(
     title: String,
@@ -569,6 +569,7 @@ fun SliderItem(
     valueLabel: @Composable (Float) -> String,
     onValueChangeFinished: (Float) -> Unit,
     modifier: Modifier = Modifier,
+    summary: String? = null,
     onValueChange: (Float) -> Unit = {},
 ) {
     // Track the drag locally and persist on release, so DataStore isn't written on every frame.
@@ -588,6 +589,7 @@ fun SliderItem(
             )
             Text(valueLabel(state.value), style = MaterialTheme.typography.bodyLarge, color = colors.secondary)
         }
+        if (summary != null) Text(summary, color = colors.secondary)
         Slider(
             state = state,
             onValueChange = {

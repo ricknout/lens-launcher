@@ -144,8 +144,9 @@ class DefaultAppRepository @Inject constructor(
         apps,
         folders,
         effectiveGrouping(settings, pro),
-    ) { apps, folders, grouping ->
-        apps?.let { all -> AppGrouper.group(all.filterNot { it.hidden }, grouping, folders) }
+        settings.settings.map { it.groupSingleApps }.distinctUntilChanged(),
+    ) { apps, folders, grouping, singleApps ->
+        apps?.let { all -> AppGrouper.group(all.filterNot { it.hidden }, grouping, folders, singleApps) }
     }.stateIn(scope, SharingStarted.WhileSubscribed(KEEP_ALIVE_MS), null)
 
     override suspend fun createFolder(name: String): Long = folderDao.create(name.asName())

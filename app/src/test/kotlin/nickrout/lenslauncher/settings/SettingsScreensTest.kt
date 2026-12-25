@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -16,10 +17,13 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -36,6 +40,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.launcher.AppShortcut
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SortType
@@ -446,6 +451,97 @@ class SettingsScreensTest {
     fun screenshot_apps_custom() {
         customApps()
         compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_custom.png")
+    }
+
+    private fun groupedApps(order: (List<AppKey>) -> Unit = {}) = themed {
+        val entries = listOf("Calendar", "Camera", "Maps", "Mail", "Notes")
+            .mapIndexed { i, label -> AppEntry(fakeApp(i, label)) }
+        AppsScreen(
+            state = AppsUiState(
+                loading = false,
+                apps = entries,
+                sortType = SortType.CUSTOM,
+                grouping = GroupingType.FIRST_LETTER,
+                sections = listOf(
+                    AppSection("C", entries.subList(0, 2)),
+                    AppSection("M", entries.subList(2, 4)),
+                    AppSection(null, entries.subList(4, 5)),
+                ),
+                proOffered = true,
+                proLocked = false,
+            ),
+            onQueryChange = {},
+            onVisibleChange = { _, _ -> },
+            onShowAll = {},
+            onSortTypeChange = {},
+            onAppInfo = {},
+            onUninstall = {},
+            onBack = {},
+            onOrderChange = order,
+        )
+    }
+
+    @Test
+    fun apps_grouped_showsEachGroupUnderAHeading() {
+        groupedApps()
+        compose.onNode(hasContentDescription("C, 2 apps") and isHeading()).assertExists()
+        compose.onNode(hasContentDescription("M, 2 apps") and isHeading()).assertExists()
+        compose.onNodeWithText("First letter").assertExists()
+    }
+
+    @Test
+    fun apps_grouped_appsMoveOnlyWithinTheirGroup() {
+        var saved: List<String>? = null
+        groupedApps(order = { keys -> saved = keys.map { it.packageName } })
+        fun actions(label: String) = compose.onNodeWithContentDescription("Reorder $label").fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions].map { it.label }
+        // Camera ends the C group and Maps starts the M group, so neither moves into the other.
+        assertThat(actions("Camera")).containsExactly("Move up")
+        assertThat(actions("Maps")).containsExactly("Move down")
+        val calendar = compose.onNodeWithContentDescription("Reorder Calendar").fetchSemanticsNode()
+            .config[SemanticsActions.CustomActions]
+        compose.runOnUiThread { calendar.single { it.label == "Move down" }.action() }
+        assertThat(saved).containsExactly(
+            "com.example.app1",
+            "com.example.app0",
+            "com.example.app2",
+            "com.example.app3",
+            "com.example.app4",
+        ).inOrder()
+    }
+
+    @Test
+    fun apps_lockedGrouping_opensPro() {
+        var locked: ProFeature? = null
+        var chosen: GroupingType? = null
+        themed {
+            AppsScreen(
+                state = AppsUiState(loading = false, proOffered = true, proLocked = true),
+                onQueryChange = {},
+                onVisibleChange = { _, _ -> },
+                onShowAll = {},
+                onSortTypeChange = {},
+                onGroupingChange = { chosen = it },
+                onAppInfo = {},
+                onUninstall = {},
+                onBack = {},
+                onLocked = { locked = it },
+            )
+        }
+        compose.onNodeWithText("No groups").performClick()
+        compose.onAllNodesWithText("Pro").assertCountEquals(2)
+        compose.onNodeWithText("Category").performClick()
+        assertThat(locked).isEqualTo(ProFeature.FOLDERS)
+        assertThat(chosen).isNull()
+        compose.onNodeWithText("No groups").performClick()
+        compose.onNodeWithText("First letter").performClick()
+        assertThat(chosen).isEqualTo(GroupingType.FIRST_LETTER)
+    }
+
+    @Test
+    fun screenshot_apps_grouped() {
+        groupedApps()
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_apps_grouped.png")
     }
 
     private fun menuApps(

@@ -41,6 +41,11 @@
     <string name="setting_swipe_down">Swipe down for notifications</string>
     <string name="setting_two_fingers_summary">With two fingers on home</string>
     <string name="setting_hold_delay">Hold delay</string>
+    <string name="setting_hold_delay_summary">How long to hold on an app for its menu, or on a group to open it</string>
+    <string name="setting_hold_delay_summary_groups">How long to hold on a group to open it</string>
+    <string name="setting_hold_delay_summary_menu">How long to hold on an app for its menu</string>
+    <string name="setting_group_single_apps">Group single apps</string>
+    <string name="setting_group_single_apps_summary">Put an app in a group even when it\'s the only one there</string>
     <string name="setting_wallpaper_scrim">Wallpaper shading</string>
     <string name="setting_wallpaper_scrim_summary">Shade the top and bottom of the wallpaper, so the status bar and buttons stand out</string>
     <string name="setting_widgets_page">Widgets page</string>
@@ -88,6 +93,8 @@
     <string name="pro_feature_customize_summary">Rename any app, or give it an icon from your photos</string>
     <string name="pro_feature_lens_menu">App menu on the lens</string>
     <string name="pro_feature_lens_menu_summary">Hold on an app in the lens for its shortcuts and actions</string>
+    <string name="pro_feature_folders">Folders and groups</string>
+    <string name="pro_feature_folders_summary">Group apps by category or work profile, or into folders of your own</string>
     <string name="pro_feature_locked_apps">Locked apps</string>
     <string name="pro_feature_locked_apps_summary">Open chosen apps only with your fingerprint, face or PIN</string>
     <string name="pro_feature_gestures">Gestures and search</string>
@@ -121,9 +128,19 @@
     <string name="search_widgets">Search widgets</string>
     <string name="no_widgets_found">No widgets found</string>
     <string name="sort_by">Sort by</string>
+    <string name="group_by">Group by</string>
+    <string name="grouping_none">No groups</string>
+    <string name="grouping_first_letter">First letter</string>
+    <string name="grouping_category">Category</string>
+    <string name="grouping_work_profile">Work profile</string>
+    <string name="grouping_folders">Folders</string>
     <plurals name="hidden_count">
         <item quantity="one">%1$d hidden</item>
         <item quantity="other">%1$d hidden</item>
+    </plurals>
+    <plurals name="group_header">
+        <item quantity="one">%1$s, %2$d app</item>
+        <item quantity="other">%1$s, %2$d apps</item>
     </plurals>
     <string name="show_all">Show all</string>
     <string name="app_visible">Visible on home</string>

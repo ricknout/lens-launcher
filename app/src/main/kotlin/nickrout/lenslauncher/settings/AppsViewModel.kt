@@ -14,17 +14,22 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.data.apps.AppEntry
+import nickrout.lenslauncher.data.apps.AppGrouper
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.Folder
+import nickrout.lenslauncher.data.apps.HomeNode
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.launcher.AppShortcuts
 import nickrout.lenslauncher.data.pro.ProRepository
 import nickrout.lenslauncher.data.pro.isPro
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.data.settings.SortType
+import nickrout.lenslauncher.home.GroupLabels
 
 data class AppsUiState(
     val loading: Boolean = true,
@@ -32,6 +37,9 @@ data class AppsUiState(
     val apps: List<AppEntry> = emptyList(),
     val hiddenCount: Int = 0,
     val sortType: SortType = SortType.LABEL_ASCENDING,
+    val grouping: GroupingType = GroupingType.NONE,
+    /** The whole list in groups, as the lens groups it; empty when apps aren't grouped or a search is showing. */
+    val sections: List<AppSection> = emptyList(),
     /** Whether Pro features (the custom order, customizing apps) are offered at all: not before Pro is on sale. */
     val proOffered: Boolean = false,
     /** Whether Pro features need Pro, which isn't owned. */
@@ -41,6 +49,9 @@ data class AppsUiState(
     val reorderable: Boolean get() = sortType == SortType.CUSTOM && query.isBlank()
 }
 
+/** A run of apps on the Apps screen: a group under its [title], or apps outside any group, with no title. */
+data class AppSection(val title: String?, val apps: List<AppEntry>)
+
 @HiltViewModel
 class AppsViewModel @Inject constructor(
     private val appRepository: AppRepository,
@@ -49,18 +60,22 @@ class AppsViewModel @Inject constructor(
     private val pro: ProRepository,
     private val appShortcuts: AppShortcuts,
     private val customIcons: CustomIcons,
+    private val groupLabels: GroupLabels,
 ) : ViewModel() {
 
     private val query = MutableStateFlow("")
 
     val uiState: StateFlow<AppsUiState> = combine(
         appRepository.apps,
+        appRepository.folders,
         settingsRepository.settings,
         query,
         pro.state,
-    ) { apps, settings, query, proState ->
+    ) { apps, folders, settings, query, proState ->
         val all = apps.orEmpty()
         val locked = !proState.isPro
+        // Without Pro, Pro groupings aren't applied (apps aren't grouped), so that's what the chip shows.
+        val grouping = if (settings.grouping.isPro && locked) GroupingType.NONE else settings.grouping
         AppsUiState(
             loading = apps == null,
             query = query,
@@ -74,10 +89,47 @@ class AppsViewModel @Inject constructor(
             } else {
                 settings.sortType
             },
+            grouping = grouping,
+            sections = if (query.isBlank() &&
+                grouping != GroupingType.NONE
+            ) {
+                sections(all, grouping, folders, settings.groupSingleApps)
+            } else {
+                emptyList()
+            },
             proOffered = pro.offered,
             proLocked = locked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppsUiState())
+
+    /** [apps] grouped as on the lens, hidden ones too: each group in a section, and each run of loose apps in one. */
+    private fun sections(
+        apps: List<AppEntry>,
+        grouping: GroupingType,
+        folders: List<Folder>,
+        singleApps: Boolean,
+    ): List<AppSection> {
+        val sections = mutableListOf<AppSection>()
+        for (node in AppGrouper.group(apps, grouping, folders, singleApps)) {
+            when (node) {
+                is HomeNode.Group -> sections += AppSection(groupLabels.labelFor(node.key), node.apps)
+
+                is HomeNode.App -> {
+                    val last = sections.lastOrNull()
+                    if (last != null && last.title == null) {
+                        sections[sections.lastIndex] = last.copy(apps = last.apps + node.entry)
+                    } else {
+                        sections += AppSection(null, listOf(node.entry))
+                    }
+                }
+            }
+        }
+        return sections
+    }
+
+    fun setGrouping(grouping: GroupingType) {
+        viewModelScope.launch { settingsRepository.update { it.copy(grouping = grouping) } }
+    }
 
     fun setQuery(value: String) {
         query.value = value

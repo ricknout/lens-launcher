@@ -34,10 +34,15 @@ object AppGrouper {
     /**
      * Gathers [sorted] (already in the lens's order) into groups by [type]. A group sits where its first app would,
      * and keeps its apps in order. An automatic group of a single app (a letter only one app starts with, say) shows
-     * that app loose instead; a folder is the user's, so it stays a folder whatever it holds. Apps in no group, and
-     * apps in a folder that no longer exists, stay loose.
+     * that app loose instead, unless [singleApps]; a folder is the user's, so it stays a folder whatever it holds. Apps
+     * in no group, and apps in a folder that no longer exists, stay loose.
      */
-    fun group(sorted: List<AppEntry>, type: GroupingType, folders: List<Folder>): List<HomeNode> {
+    fun group(
+        sorted: List<AppEntry>,
+        type: GroupingType,
+        folders: List<Folder>,
+        singleApps: Boolean = false,
+    ): List<HomeNode> {
         if (type == GroupingType.NONE) return sorted.map(HomeNode::App)
         val foldersById = folders.associateBy { it.id }
         val keys = sorted.map { keyFor(it, type, foldersById) }
@@ -49,7 +54,7 @@ object AppGrouper {
             val apps = key?.let(members::getValue)
             when {
                 key == null -> HomeNode.App(sorted[i])
-                apps!!.size < 2 && key !is GroupKey.InFolder -> HomeNode.App(sorted[i])
+                apps!!.size < 2 && !singleApps && key !is GroupKey.InFolder -> HomeNode.App(sorted[i])
                 placed.add(key) -> HomeNode.Group(key, apps)
                 else -> null
             }

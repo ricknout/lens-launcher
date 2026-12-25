@@ -17,6 +17,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nickrout.lenslauncher.data.settings.BackgroundMode
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.settings.pro.ProFeature
@@ -163,6 +164,39 @@ class HomeSettingsScreenTest {
         screen(proLocked = false)
         compose.onNodeWithText("Widgets page").performClick()
         assertThat(settings.widgetsPage).isTrue()
+    }
+
+    @Test
+    fun withoutPro_groupsByLetter_showTheHoldDelay_forGroupsAlone() {
+        screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
+        compose.onNodeWithText("Hold delay").assertExists()
+        compose.onNodeWithText("How long to hold on a group to open it").assertExists()
+    }
+
+    @Test
+    fun withPro_groupsAndTheMenu_shareTheHoldDelay() {
+        screen(proLocked = false, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
+        compose.onNodeWithText("How long to hold on an app for its menu, or on a group to open it").assertExists()
+    }
+
+    @Test
+    fun groups_offerGroupingSingleApps_offByDefault() {
+        screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.FIRST_LETTER))
+        compose.onNodeWithText("Group single apps").performClick()
+        assertThat(settings.groupSingleApps).isTrue()
+    }
+
+    @Test
+    fun noGroups_noGroupingSingleApps() {
+        screen(proLocked = false)
+        compose.onNodeWithText("Group single apps").assertDoesNotExist()
+        compose.onNodeWithText("How long to hold on an app for its menu").assertExists()
+    }
+
+    @Test
+    fun withoutPro_proGroups_dontShowTheHoldDelay() {
+        screen(proLocked = true, initial = LauncherSettings(grouping = GroupingType.CATEGORY))
+        compose.onNodeWithText("Hold delay").assertDoesNotExist()
     }
 
     @Test

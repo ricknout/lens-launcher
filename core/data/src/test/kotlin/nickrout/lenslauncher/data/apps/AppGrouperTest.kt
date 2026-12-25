@@ -52,6 +52,13 @@ class AppGrouperTest {
     }
 
     @Test
+    fun firstLetter_withSingleApps_groupsASingleAppToo() {
+        val apps = sortedByName(app("Maps"), app("Mail"), app("Browser"))
+        assertThat(AppGrouper.group(apps, GroupingType.FIRST_LETTER, emptyList(), singleApps = true).describe())
+            .containsExactly("B[Browser]", "M[Mail, Maps]").inOrder()
+    }
+
+    @Test
     fun firstLetter_foldsAccents_andCase() {
         val apps = sortedByName(app("Éclair"), app("email"), app("Ölfarbe"), app("Opera"))
         assertThat(AppGrouper.group(apps, GroupingType.FIRST_LETTER, emptyList()).describe())

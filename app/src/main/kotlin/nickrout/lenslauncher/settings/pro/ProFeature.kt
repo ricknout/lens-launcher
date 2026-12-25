@@ -8,6 +8,7 @@ import nickrout.lenslauncher.R
 enum class ProFeature(@StringRes val title: Int, @StringRes val summary: Int, @DrawableRes val icon: Int) {
     WIDGETS(R.string.pro_feature_widgets, R.string.pro_feature_widgets_summary, R.drawable.ic_widgets),
     CUSTOM_ORDER(R.string.pro_feature_custom_order, R.string.pro_feature_custom_order_summary, R.drawable.ic_swap_vert),
+    FOLDERS(R.string.pro_feature_folders, R.string.pro_feature_folders_summary, R.drawable.ic_folder),
     CUSTOMIZE_APPS(R.string.pro_feature_customize, R.string.pro_feature_customize_summary, R.drawable.ic_edit),
     LENS_APP_MENU(R.string.pro_feature_lens_menu, R.string.pro_feature_lens_menu_summary, R.drawable.ic_touch_app),
     LOCKED_APPS(R.string.pro_feature_locked_apps, R.string.pro_feature_locked_apps_summary, R.drawable.ic_lock),

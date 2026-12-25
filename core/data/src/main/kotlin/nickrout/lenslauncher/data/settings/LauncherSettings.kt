@@ -65,6 +65,8 @@ data class LauncherSettings(
     val sortType: SortType = SortType.LABEL_ASCENDING,
     /** How apps are gathered into groups on the lens. */
     val grouping: GroupingType = GroupingType.NONE,
+    /** A group only one app would be in (the one app starting with a letter, say) is a group still, not that app. */
+    val groupSingleApps: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     /** Holding on an app in the raised lens opens its app menu. A Pro feature. */
     val lensAppMenu: Boolean = true,
@@ -113,12 +115,16 @@ data class LauncherSettings(
         )
     }
 
-    /** Restores the home settings only: the widgets page, the app menu on the lens, the scrim, search and gestures. */
+    /**
+     * Restores the home settings only: the widgets page, the app menu on the lens, single-app groups, the scrim, search
+     * and gestures.
+     */
     fun withDefaultHome(): LauncherSettings = LauncherSettings().let { d ->
         copy(
             widgetsPage = d.widgetsPage,
             lensAppMenu = d.lensAppMenu,
             holdDelayMs = d.holdDelayMs,
+            groupSingleApps = d.groupSingleApps,
             wallpaperScrim = d.wallpaperScrim,
             searchButton = d.searchButton,
             settingsButton = d.settingsButton,
