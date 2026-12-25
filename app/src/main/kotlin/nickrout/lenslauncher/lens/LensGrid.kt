@@ -68,6 +68,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -255,6 +256,23 @@ fun LensGrid(
     }
     DisposableEffect(sharpIcons) { onDispose { sharpIcons?.clear() } }
     val textMeasurer = rememberTextMeasurer()
+    // The settings body style (Google Sans Flex, 18sp), white with a soft shadow to read over any wallpaper.
+    val labelStyle = BodyStyle.copy(
+        color = Color.White,
+        shadow = Shadow(
+            color = Color(0x80000000),
+            offset = Offset(1f, 1f) * density.density,
+            blurRadius = density.density,
+        ),
+    )
+    // Names always on the lens: the hover label's style, at the size of the names in an open group, centered.
+    val nameStyle = labelStyle.copy(
+        fontSize = PANEL_LABEL_SIZE,
+        lineHeight = PANEL_LABEL_LINE_HEIGHT,
+        textAlign = TextAlign.Center,
+    )
+    // Names on the lens, measured once each (by name and width) rather than on every frame.
+    val nameLayouts = remember(nameStyle) { HashMap<Pair<String, Int>, TextLayoutResult>() }
 
     val currentItems by rememberUpdatedState(items)
     val currentStyle by rememberUpdatedState(style)
@@ -281,6 +299,42 @@ fun LensGrid(
     /** The open group's panel, or null on the top lens. */
     fun openPanel(): GroupPanel? = state.panel?.takeIf { state.openGroup >= 0 }
 
+    /**
+     * Where [item]'s name goes beneath its icon (item [index] of [rects]), if it always shows ([LensStyle.lensNames]):
+     * as wide as the grid's columns are at rest ([pitch]), and growing with its icon as the lens magnifies it, up to
+     * [LENS_NAME_MAX_SIZE].
+     */
+    fun placeName(item: LensItem, index: Int, rects: FloatArray, style: LensStyle, pitch: Float): PlacedName? {
+        if (style.lensNames == LensNames.NONE || (style.lensNames == LensNames.GROUPS && !item.isGroup)) return null
+        val width = with(density) { (pitch - 2 * PANEL_LABEL_INSET.toPx()) }.roundToInt().coerceAtLeast(0)
+        val layout = nameLayouts.getOrPut(item.label to width) {
+            if (nameLayouts.size >= MAX_NAME_LAYOUTS) nameLayouts.clear()
+            textMeasurer.measure(
+                item.label,
+                nameStyle,
+                overflow = TextOverflow.Ellipsis,
+                maxLines = 1,
+                constraints = Constraints.fixedWidth(width),
+            )
+        }
+        val o = index * 4
+        val grown = ((rects[o + 2] - rects[o]) / currentIconSizePx)
+            .coerceIn(1f, LENS_NAME_MAX_SIZE.value / PANEL_LABEL_SIZE.value)
+        val center = (rects[o] + rects[o + 2]) / 2
+        val top = rects[o + 3] + with(density) { LENS_NAME_GAP.toPx() } * grown
+        return PlacedName(layout, Offset(center - width / 2f, top), Offset(center, top), grown)
+    }
+
+    /** How far apart the grid's columns are at rest, which is as wide as a name on the lens can be. */
+    fun namePitch(): Float {
+        restEngine.compute(currentItems.size, state.size, currentInsets, currentIconSizePx, null, 0f, currentStyle)
+        return if (currentItems.size > 1 && restEngine.rect(1).top == restEngine.rect(0).top) {
+            restEngine.rect(1).center.x - restEngine.rect(0).center.x
+        } else {
+            state.size.width.toFloat()
+        }
+    }
+
     /** The item under [touch] on the level the finger is working, [BACK_TARGET] for the panel's back target, or -1. */
     fun selectionAt(touch: Offset?): Int {
         val panel = openPanel()
@@ -291,7 +345,7 @@ fun LensGrid(
                 else -> panel.cellAt(touch)
             }
         }
-        return touchEngine.compute(
+        val onIcon = touchEngine.compute(
             currentItems.size,
             state.size,
             currentInsets,
@@ -300,6 +354,14 @@ fun LensGrid(
             multiplier.value,
             currentStyle,
         )
+        if (onIcon >= 0 || touch == null || currentStyle.lensNames == LensNames.NONE) return onIcon
+        // A name that shows beneath its icon counts as the icon, where the touch is on no icon at all: so it's more to
+        // touch, but never takes a touch from a neighbor's icon in a dense grid.
+        val pitch = namePitch()
+        val rects = touchEngine.rects
+        return currentItems.indices.firstOrNull { i ->
+            placeName(currentItems[i], i, rects, currentStyle, pitch)?.bounds?.contains(touch) == true
+        } ?: -1
     }
 
     fun launch(index: Int) {
@@ -473,25 +535,10 @@ fun LensGrid(
             }
     }
 
-    // The settings body style (Google Sans Flex, 18sp), white with a soft shadow to read over any wallpaper.
-    val labelStyle = BodyStyle.copy(
-        color = Color.White,
-        shadow = Shadow(
-            color = Color(0x80000000),
-            offset = Offset(1f, 1f) * density.density,
-            blurRadius = density.density,
-        ),
-    )
     val iconPaint = remember { Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG) }
     val iconRect = remember { RectF() }
     // In a group's panel, every app's name shows beneath it, smaller to fit, in the menu's text color as its title is.
     val panelLabelStyle = BodyStyle.copy(
-        fontSize = PANEL_LABEL_SIZE,
-        lineHeight = PANEL_LABEL_LINE_HEIGHT,
-        textAlign = TextAlign.Center,
-    )
-    // Names always on the lens: the hover label's style, at the size of the names in an open group, centered.
-    val nameStyle = labelStyle.copy(
         fontSize = PANEL_LABEL_SIZE,
         lineHeight = PANEL_LABEL_LINE_HEIGHT,
         textAlign = TextAlign.Center,
@@ -530,30 +577,12 @@ fun LensGrid(
         iconPaint.alpha = 255
     }
 
-    /**
-     * The names of those of [items] that always show them ([LensStyle.lensNames]) beneath their icons at [rects]: as
-     * wide as the grid's columns are at rest ([pitch]), and growing with their icons as the lens magnifies them.
-     */
+    /** Draws the names of those of [items] that always show them, beneath their icons at [rects] ([placeName]). */
     fun DrawScope.drawNames(items: List<LensItem>, rects: FloatArray, style: LensStyle, pitch: Float, alpha: Float) {
-        val width = (pitch - 2 * PANEL_LABEL_INSET.toPx()).roundToInt().coerceAtLeast(0)
-        val gap = LENS_NAME_GAP.toPx()
         for (i in items.indices) {
-            val item = items[i]
-            if (style.lensNames == LensNames.GROUPS && !item.isGroup) continue
-            val o = i * 4
-            val iconWidth = rects[o + 2] - rects[o]
-            val grown = (iconWidth / iconSizePx).coerceIn(1f, LENS_NAME_MAX_SIZE.value / PANEL_LABEL_SIZE.value)
-            val layout = textMeasurer.measure(
-                item.label,
-                nameStyle,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-                constraints = Constraints.fixedWidth(width),
-            )
-            val center = (rects[o] + rects[o + 2]) / 2
-            val top = rects[o + 3] + gap * grown
-            scale(grown, pivot = Offset(center, top)) {
-                drawText(layout, topLeft = Offset(center - width / 2f, top), alpha = alpha)
+            val name = placeName(items[i], i, rects, style, pitch) ?: continue
+            scale(name.grown, pivot = name.pivot) {
+                drawText(name.layout, topLeft = name.topLeft, alpha = alpha)
             }
         }
     }
@@ -856,16 +885,7 @@ fun LensGrid(
             val m = multiplier.value
             val selected = drawEngine.compute(items.size, state.size, insets, iconSizePx, touch, m, style)
             drawIcons(items, drawEngine.rects, style, folderIcons)
-            if (style.lensNames != LensNames.NONE) {
-                // The names are as wide as the grid's columns, where the icons rest.
-                restEngine.compute(items.size, state.size, insets, iconSizePx, null, 0f, style)
-                val pitch = if (items.size > 1 && restEngine.rect(1).top == restEngine.rect(0).top) {
-                    restEngine.rect(1).center.x - restEngine.rect(0).center.x
-                } else {
-                    size.width
-                }
-                drawNames(items, drawEngine.rects, style, pitch, alpha = 1f)
-            }
+            if (style.lensNames != LensNames.NONE) drawNames(items, drawEngine.rects, style, namePitch(), alpha = 1f)
             if (style.showTouchSelection && touch != null && m > 0f) drawTouchSelection(touch, m)
             if (style.showNameOnHover && state.moving && !inGroup && selected >= 0 && m > 0f && state.menuIndex < 0) {
                 drawLabel(items[selected].label, drawEngine.rects, selected, labelStyle, m)
@@ -1217,6 +1237,24 @@ private val PANEL_CELL_HEIGHT = 96.dp
 private val PANEL_ICON = 52.dp
 private val PANEL_ICON_TOP = 8.dp
 private val PANEL_LABEL_GAP = 6.dp
+
+/** A name on the lens, placed beneath its icon: drawn at [topLeft], grown by [grown] about [pivot]. */
+internal class PlacedName(val layout: TextLayoutResult, val topLeft: Offset, val pivot: Offset, val grown: Float) {
+    /** Where its text is drawn, which a touch can choose it by. */
+    val bounds: Rect
+        get() {
+            fun x(at: Float) = pivot.x + (topLeft.x + at - pivot.x) * grown
+            return Rect(
+                x(layout.getLineLeft(0)),
+                pivot.y,
+                x(layout.getLineRight(0)),
+                pivot.y + layout.size.height * grown,
+            )
+        }
+}
+
+/** Enough measured names on the lens for every app, at a few widths, before they're measured afresh. */
+private const val MAX_NAME_LAYOUTS = 1_000
 
 /** How far a name on the lens sits beneath its icon, below the new-app tag, and the largest it grows to. */
 private val LENS_NAME_GAP = 10.dp

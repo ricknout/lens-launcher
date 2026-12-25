@@ -29,6 +29,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.google.common.truth.Truth.assertThat
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.IconShape
+import nickrout.lenslauncher.data.settings.LensNames
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.theme.LensTheme
@@ -323,6 +324,40 @@ class LensGridTest {
         val size = androidx.compose.ui.unit.IntSize((360 * density).toInt(), (640 * density).toInt())
         engine.compute(items.size, size, LensInsets(), 36 * density, null, 0f, style)
         return engine.rect(index).center
+    }
+
+    /** On the name shown beneath app [index]'s resting icon: its middle, 10dp below the icon and half a line on. */
+    private fun onName(index: Int): Offset {
+        val engine = LensEngine()
+        val density = compose.density.density
+        val size = androidx.compose.ui.unit.IntSize((360 * density).toInt(), (640 * density).toInt())
+        engine.compute(items.size, size, LensInsets(), 36 * density, null, 0f, style)
+        val icon = engine.rect(index)
+        return Offset(icon.center.x, icon.bottom + 20 * density)
+    }
+
+    @Test
+    fun withNamesShown_tappingAName_launchesItsApp() {
+        setContent(style.copy(lensNames = LensNames.ALL))
+        compose.onNodeWithTag("lens").performTouchInput { click(onName(12)) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(launched.map { it.first.label }).containsExactly("App 12")
+    }
+
+    @Test
+    fun withNamesShown_tappingTheIconBelowAName_stillLaunchesThatIcon() {
+        setContent(style.copy(lensNames = LensNames.ALL))
+        compose.onNodeWithTag("lens").performTouchInput { click(restingCenter(17)) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(launched.map { it.first.label }).containsExactly("App 17")
+    }
+
+    @Test
+    fun withNamesOff_tappingBelowAnIcon_launchesNothing() {
+        setContent()
+        compose.onNodeWithTag("lens").performTouchInput { click(onName(12)) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertThat(launched).isEmpty()
     }
 
     @Test
