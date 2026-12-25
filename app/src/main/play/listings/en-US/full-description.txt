@@ -1,0 +1,38 @@
+A unique, efficient way to browse and launch your apps.
+
+Instead of scrolling long lists or swiping through pages, Lens Launcher shows every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch them with a single gesture.
+
+The lens
+• Touch home and the lens rises under your finger, magnifying the apps around it
+• Lift your finger to open the app under it
+• Tune the icon size, distortion, scale and animation, with a live preview
+
+Groups
+• With a long list of apps, group them by first letter: each group sits on the lens as a folder, and resting on it opens its apps, still in the same gesture
+• Show names beneath the icons on the lens, for groups or every app
+
+Make it yours
+• A light, dark or system theme, over your wallpaper or a color of your own
+• Icon shapes, icon packs, and monochrome icons themed to match
+• Sort apps by name, install date, icon color or how often you open them, and hide the ones you don't need
+• Notification dots on apps with notifications
+• Vibration as you move between apps, the name of the app under your finger, and a tag on newly installed apps
+
+Lens Launcher Pro
+Everything above is free. Lens Launcher Pro is a one-time in-app purchase that adds more and funds Lens Launcher's development:
+• Widgets page: a second home page for widgets, one tap away from the lens
+• Custom order: drag apps into exactly the order you want
+• Names and icons: rename any app, or give it an icon from your photos
+• App menu on the lens: hold on an app in the lens for its shortcuts and actions
+• Locked apps: open chosen apps only with your fingerprint, face or PIN
+• Gestures and search: two-finger swipes for notifications and search, without touching the lens
+• Folders and groups: group apps by category or work profile, or into folders of your own
+• Notification counts: see how many notifications each app has, not just a dot
+
+With TalkBack, every app can be browsed and opened without the lens gesture.
+
+Notification dots need notification access, which Lens Launcher uses only to count each app's notifications.
+
+The fisheye lens is derived from methods proposed by Manojit Sarkar and Marc H. Brown in their 1993 paper, Graphical Fisheye Views.
+
+Lens Launcher is open source: github.com/ricknout/lens-launcher

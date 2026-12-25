@@ -5,11 +5,11 @@ A unique, efficient way to browse and launch your apps.
 <p>
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/1-home.png" width="24%" alt="The equispaced grid of apps on the home screen" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/2-home_lens.png" width="24%" alt="The fisheye lens magnifying Maps under a finger" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3-home_group.png" width="24%" alt="Apps grouped by first letter, with the C group open under a finger on Chrome" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3-home_group.png" width="24%" alt="Apps grouped by first letter in monochrome icons, with the C group open under a finger on Chrome" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/4-settings_lens.png" width="24%" alt="Lens settings with a live preview" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/5-settings_appearance.png" width="24%" alt="Appearance settings" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/6-home_widgets.png" width="24%" alt="The widgets page beside the lens, with Google and YouTube search, the Chrome dino and screen time" />
-  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/7-home_app_menu.png" width="24%" alt="Holding on Chrome in the lens opens its shortcuts and actions" />
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/7-home_app_menu.png" width="24%" alt="Holding on Chrome in the lens opens its shortcuts and actions, with notification counts on Chrome and the apps around it" />
   <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/8-home_search.png" width="24%" alt="Searching apps from home" />
 </p>
 
@@ -112,5 +112,5 @@ Commit the generated profile so it ships with release builds.
 
 Release notes come from `app/src/main/play/release-notes/en-US/default.txt`.
 
-To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.2.0 && git push origin v5.2.0`.
+To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.2.1 && git push origin v5.2.1`.
 Increase the rollout from Play Console.

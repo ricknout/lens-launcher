@@ -1,8 +1,4 @@
-Lens Launcher 5.2.0:
+Lens Launcher 5.2.1:
 
 Free:
-• Monochrome icons: every app themed to match Lens Launcher, light or dark
-• Notification dots show which apps have notifications, once you give Lens Launcher notification access
-
-Pro:
-• Notification counts show how many each app has, not just a dot
+• Settings' Feedback & display now mentions notifications, where notification dots and counts are turned on

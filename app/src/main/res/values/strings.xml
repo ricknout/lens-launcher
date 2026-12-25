@@ -26,7 +26,7 @@
     <string name="category_appearance">Appearance</string>
     <string name="category_appearance_summary">Theme, background, colors, icons</string>
     <string name="category_feedback">Feedback &amp; display</string>
-    <string name="category_feedback_summary">Haptics, labels, new app tags</string>
+    <string name="category_feedback_summary">Haptics, labels, notifications</string>
     <string name="category_about">About</string>
     <string name="category_about_summary">Version, credits, licenses</string>
     <string name="category_home">Home</string>
