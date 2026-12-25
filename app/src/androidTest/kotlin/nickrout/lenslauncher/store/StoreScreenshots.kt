@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import nickrout.lenslauncher.data.apps.HomeNode
+import nickrout.lenslauncher.data.notifications.BadgeNotification
+import nickrout.lenslauncher.data.notifications.badgeKey
 import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
@@ -110,7 +112,7 @@ class StoreScreenshots {
 
     @Test
     fun homeGroup_3() {
-        home(pro = false, grouping = GroupingType.FIRST_LETTER)
+        home(pro = false, grouping = GroupingType.FIRST_LETTER, monochrome = true)
         // Past the hold delay, so the group opens under the finger, which then moves onto an app inside it.
         restOn(GROUP_TARGET, restMs = 2_000)
         val (x, y) = restingCenter(GROUP_TARGET, inGroup = true)
@@ -148,7 +150,7 @@ class StoreScreenshots {
 
     @Test
     fun homeAppMenu_7() {
-        home(pro = true)
+        home(pro = true, notifications = NOTIFICATIONS)
         // Past the hold delay, and long enough for the lens and then the menu to settle.
         restOn(MENU_TARGET, restMs = 3_000)
         capture("7-home_app_menu")
@@ -167,9 +169,15 @@ class StoreScreenshots {
 
     /**
      * Goes home on its lens page, as a free user has it, or with Pro's widgets page, bottom menu and app menu, which
-     * are all on for [pro].
+     * are all on for [pro]. Icons are [monochrome] or in color, and the apps named in [notifications] show those
+     * counts (a Pro feature), as though they had that many: the emulator's apps have none of their own.
      */
-    private fun home(pro: Boolean, grouping: GroupingType = GroupingType.NONE) {
+    private fun home(
+        pro: Boolean,
+        grouping: GroupingType = GroupingType.NONE,
+        monochrome: Boolean = false,
+        notifications: Map<String, Int> = emptyMap(),
+    ) {
         runBlocking {
             app.settings().update {
                 LauncherSettings(
@@ -180,16 +188,47 @@ class StoreScreenshots {
                     widgetsPage = pro,
                     searchButton = pro,
                     settingsButton = pro,
+                    monochromeIcons = monochrome,
+                    notificationDots = notifications.isNotEmpty(),
+                    notificationCounts = notifications.isNotEmpty(),
                 )
             }
         }
+        showNotifications(notifications)
         device.pressHome()
         device.wait(Until.hasObject(By.pkg(context.packageName)), WAIT_MS)
         // Home draws its apps once they've loaded, which takes a moment on a freshly started emulator.
         runBlocking { app.apps().homeNodes.filterNotNull().first() }
         if (pro) homePage("Lens")
         settle()
-        SystemClock.sleep(APPS_SHOWN_MS)
+        // Monochrome icons are rendered again once the setting changes, which takes longer than showing them.
+        SystemClock.sleep(if (monochrome) MONOCHROME_SHOWN_MS else APPS_SHOWN_MS)
+    }
+
+    /** Gives each app named in [counts] that many notifications, and every other app none. */
+    private fun showNotifications(counts: Map<String, Int>) {
+        val entries = runBlocking { app.apps().homeNodes.filterNotNull().first() }.flatMap { node ->
+            when (node) {
+                is HomeNode.App -> listOf(node.entry)
+                is HomeNode.Group -> node.apps
+            }
+        }
+        val notifications = counts.flatMap { (label, count) ->
+            val entry = entries.firstOrNull { it.app.label == label }
+            if (entry == null) Log.w(TAG, "No app called $label on this emulator")
+            listOfNotNull(entry).map {
+                BadgeNotification(
+                    key = it.app.key.badgeKey,
+                    canShowBadge = true,
+                    isGroupSummary = false,
+                    isOngoing = false,
+                    channelId = null,
+                    hasContent = true,
+                    number = count,
+                )
+            }
+        }
+        app.notificationBadges().update(notifications)
     }
 
     /** Taps the bottom menu's pill for the home page [label] ("Lens" or "Widgets"), not an app of that name. */
@@ -338,12 +377,16 @@ class StoreScreenshots {
         shell("settings put global sysui_demo_allowed 1")
         val now = LocalTime.now()
         listOf(
+            // Left first, in case an earlier test left it on: entering again can fail.
+            "exit",
             "enter",
             "clock -e hhmm %02d%02d".format(now.hour, now.minute),
             "battery -e level 100 -e plugged false",
             "network -e wifi show -e level 4 -e fully true",
             "network -e mobile hide",
             "notifications -e visible false",
+            // System UI can drop the first Wi-Fi command it's sent, leaving no Wi-Fi icon, so it's sent again.
+            "network -e wifi show -e level 4 -e fully true",
         ).forEach {
             shell("am broadcast -a com.android.systemui.demo -e command $it")
             // System UI takes a moment to enter demo mode, and drops what it's sent before then.
@@ -397,6 +440,9 @@ class StoreScreenshots {
         /** In the C group with Calendar, Camera, Clock and Contacts, as Play's emulator images have them. */
         const val GROUP_TARGET = "Chrome"
         const val TOUCH_STEPS = 6
+
+        /** Counts on Chrome, beside its menu, and on apps around it, as they'd plausibly have. */
+        val NOTIFICATIONS = mapOf("Chrome" to 2, "Play Store" to 3, "Photos" to 1, "Drive" to 1, "Gmail" to 12)
         const val SEARCH_QUERY = "Ca"
 
         /** How far up and left of the app a touch starts, so the lens rises as it moves onto the app. */
@@ -406,6 +452,7 @@ class StoreScreenshots {
         const val SHELL_MS = 200L
         const val KEYBOARD_MS = 2_500L
         const val APPS_SHOWN_MS = 1_500L
+        const val MONOCHROME_SHOWN_MS = 4_000L
         const val WIDGETS_LOADED_MS = 5_000L
         const val TAG = "StoreScreenshots"
         const val DEMO_MODE_MS = 1_000L
