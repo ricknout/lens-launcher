@@ -134,6 +134,12 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   - In Settings → Apps, groups show as headings. In the custom order an app moves only within its group, and the
     drag stops at the group's edge: rows elsewhere are disabled for the reorder library, which otherwise expects every
     move it asks for to happen. In Folders mode an app crosses headings, into or out of a folder.
+- **Notification indicators.** `LensNotificationListener` counts each app's notifications into `NotificationBadges`
+  (`:core:data`), as Pixel Launcher's dots count them (`NotificationBadges.count`), once the user gives Lens Launcher
+  notification access; grant it on an emulator with `adb shell cmd notification allow_listener <component>`. Dots
+  (free) sit on the icon shape's outline toward its top right (`IconRenderer.topRightPoint`), never smaller than the
+  new-app tag; counts (Pro, falling back to dots) are pills there, never shorter than 8dp so the number stays readable.
+  Their numbers are drawn once into bitmaps, as names are. A group shows its apps' total.
 - Icons load once at 72dp (`LauncherAppsSource.ICON_SIZE_DP`), but the lens can draw them several times that. Past
   that size, `SharpIcons` draws them from copies rendered again at the size shown (`AppRepository.renderIcon`), in the
   background and kept in a cache of limited memory, with the loaded icon standing in until each is ready.
