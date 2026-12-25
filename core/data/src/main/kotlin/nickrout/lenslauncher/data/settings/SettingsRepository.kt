@@ -48,6 +48,8 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             showNameOnHover = this[Keys.SHOW_NAME] ?: defaults.showNameOnHover,
             lensNames = enumOrDefault(this[Keys.LENS_NAMES], defaults.lensNames),
             showNewAppTag = this[Keys.SHOW_NEW_TAG] ?: defaults.showNewAppTag,
+            notificationDots = this[Keys.NOTIFICATION_DOTS] ?: defaults.notificationDots,
+            notificationCounts = this[Keys.NOTIFICATION_COUNTS] ?: defaults.notificationCounts,
             showTouchSelection = this[Keys.SHOW_TOUCH] ?: defaults.showTouchSelection,
             background = enumOrDefault(this[Keys.BACKGROUND], defaults.background),
             backgroundColor = this[Keys.BACKGROUND_COLOR],
@@ -79,6 +81,8 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         this[Keys.SHOW_NAME] = s.showNameOnHover
         this[Keys.LENS_NAMES] = s.lensNames.name
         this[Keys.SHOW_NEW_TAG] = s.showNewAppTag
+        this[Keys.NOTIFICATION_DOTS] = s.notificationDots
+        this[Keys.NOTIFICATION_COUNTS] = s.notificationCounts
         this[Keys.SHOW_TOUCH] = s.showTouchSelection
         this[Keys.BACKGROUND] = s.background.name
         setOrRemove(Keys.BACKGROUND_COLOR, s.backgroundColor)
@@ -116,6 +120,8 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val SHOW_NAME = booleanPreferencesKey("show_name_on_hover")
         val LENS_NAMES = stringPreferencesKey("lens_names")
         val SHOW_NEW_TAG = booleanPreferencesKey("show_new_app_tag")
+        val NOTIFICATION_DOTS = booleanPreferencesKey("notification_dots")
+        val NOTIFICATION_COUNTS = booleanPreferencesKey("notification_counts")
         val SHOW_TOUCH = booleanPreferencesKey("show_touch_selection")
         val BACKGROUND = stringPreferencesKey("background")
         val BACKGROUND_COLOR = intPreferencesKey("background_color")

@@ -151,13 +151,14 @@ fun HomeSettingsScreen(
 
 /** A switch for a Pro feature, or while it's [locked], a row with a Pro chip that opens the Pro sheet. */
 @Composable
-private fun ProSwitch(
+internal fun ProSwitch(
     title: String,
     summary: String,
     checked: Boolean,
     locked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     onLocked: () -> Unit,
+    enabled: Boolean = true,
 ) {
     if (locked) {
         SettingRow(
@@ -167,7 +168,7 @@ private fun ProSwitch(
             modifier = Modifier.clickable(onClick = onLocked),
         )
     } else {
-        SwitchItem(title, checked, onCheckedChange, summary = summary)
+        SwitchItem(title, checked, onCheckedChange, summary = summary, enabled = enabled)
     }
 }
 

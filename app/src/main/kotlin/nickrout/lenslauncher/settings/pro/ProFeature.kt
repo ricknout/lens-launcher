@@ -10,6 +10,11 @@ enum class ProFeature(@StringRes val title: Int, @StringRes val summary: Int, @D
     CUSTOM_ORDER(R.string.pro_feature_custom_order, R.string.pro_feature_custom_order_summary, R.drawable.ic_swap_vert),
     FOLDERS(R.string.pro_feature_folders, R.string.pro_feature_folders_summary, R.drawable.ic_folder),
     CUSTOMIZE_APPS(R.string.pro_feature_customize, R.string.pro_feature_customize_summary, R.drawable.ic_edit),
+    NOTIFICATION_COUNTS(
+        R.string.pro_feature_notification_counts,
+        R.string.pro_feature_notification_counts_summary,
+        R.drawable.ic_notifications,
+    ),
     LENS_APP_MENU(R.string.pro_feature_lens_menu, R.string.pro_feature_lens_menu_summary, R.drawable.ic_touch_app),
     LOCKED_APPS(R.string.pro_feature_locked_apps, R.string.pro_feature_locked_apps_summary, R.drawable.ic_lock),
     GESTURES(R.string.pro_feature_gestures, R.string.pro_feature_gestures_summary, R.drawable.ic_search),

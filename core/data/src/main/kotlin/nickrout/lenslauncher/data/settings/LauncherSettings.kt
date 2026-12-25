@@ -59,6 +59,10 @@ data class LauncherSettings(
     val showNameOnHover: Boolean = true,
     val lensNames: LensNames = LensNames.NONE,
     val showNewAppTag: Boolean = true,
+    /** A dot on apps with notifications, once Lens Launcher has notification access. */
+    val notificationDots: Boolean = false,
+    /** The dots show how many notifications each app has. A Pro feature. */
+    val notificationCounts: Boolean = false,
     val showTouchSelection: Boolean = false,
     val background: BackgroundMode = BackgroundMode.WALLPAPER,
     @param:ColorInt val backgroundColor: Int? = null,
@@ -145,6 +149,8 @@ data class LauncherSettings(
             showNameOnHover = d.showNameOnHover,
             lensNames = d.lensNames,
             showNewAppTag = d.showNewAppTag,
+            notificationDots = d.notificationDots,
+            notificationCounts = d.notificationCounts,
             showTouchSelection = d.showTouchSelection,
         )
     }

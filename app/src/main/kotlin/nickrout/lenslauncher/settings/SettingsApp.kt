@@ -1,5 +1,8 @@
 package nickrout.lenslauncher.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.ContentTransform
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -28,6 +32,7 @@ import androidx.navigation3.ui.NavDisplay
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.pro.isPro
+import nickrout.lenslauncher.home.LensNotificationListener
 import nickrout.lenslauncher.settings.pro.ProFeature
 import nickrout.lenslauncher.settings.pro.ProScreen
 import nickrout.lenslauncher.settings.pro.ProSheet
@@ -179,7 +184,29 @@ fun SettingsApp(
             entry<FeedbackRoute> { key ->
                 Screen(key) {
                     settings?.let { s ->
-                        FeedbackScreen(s, settingsViewModel::update, settingsViewModel::resetFeedback, back)
+                        val context = LocalContext.current
+                        var access by remember { mutableStateOf(LensNotificationListener.hasAccess(context)) }
+                        // Access is given in Android's settings, so check again whenever Lens Launcher comes back.
+                        LifecycleResumeEffect(Unit) {
+                            access = LensNotificationListener.hasAccess(context)
+                            onPauseOrDispose {}
+                        }
+                        FeedbackScreen(
+                            settings = s,
+                            onUpdate = settingsViewModel::update,
+                            onReset = settingsViewModel::resetFeedback,
+                            onBack = back,
+                            proLocked = proState?.state?.isPro != true,
+                            onLocked = showPro,
+                            notificationAccess = access,
+                            onRequestNotificationAccess = {
+                                try {
+                                    context.startActivity(LensNotificationListener.accessSettings(context))
+                                } catch (_: ActivityNotFoundException) {
+                                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                }
+                            },
+                        )
                     }
                 }
             }

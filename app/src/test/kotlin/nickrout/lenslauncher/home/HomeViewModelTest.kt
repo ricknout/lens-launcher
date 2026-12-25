@@ -21,11 +21,15 @@ import nickrout.lenslauncher.FakeProRepository
 import nickrout.lenslauncher.FakeSettingsRepository
 import nickrout.lenslauncher.FakeWidgetRepository
 import nickrout.lenslauncher.data.apps.AppEntry
+import nickrout.lenslauncher.data.notifications.BadgeNotification
+import nickrout.lenslauncher.data.notifications.NotificationBadges
+import nickrout.lenslauncher.data.notifications.badgeKey
 import nickrout.lenslauncher.data.pro.ProState
 import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.fakeWidget
+import nickrout.lenslauncher.lens.NotificationIndicator
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -42,6 +46,7 @@ class HomeViewModelTest {
     private val launcher = FakeAppLauncher()
     private val pro = FakeProRepository()
     private val widgets = FakeWidgetRepository(listOf(fakeWidget(1)))
+    private val badges = NotificationBadges()
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -57,6 +62,7 @@ class HomeViewModelTest {
         FakeCustomIcons(),
         widgets,
         GroupLabels(ApplicationProvider.getApplicationContext()),
+        badges,
     )
 
     @Test
@@ -116,6 +122,36 @@ class HomeViewModelTest {
             assertThat(awaitItem().appMenu).isTrue()
             settings.update { it.copy(lensAppMenu = false) }
             assertThat(awaitItem().appMenu).isFalse()
+        }
+    }
+
+    private fun notification(app: Int, number: Int = 0) = BadgeNotification(
+        key = fakeApp(app).key.badgeKey,
+        canShowBadge = true,
+        isGroupSummary = false,
+        isOngoing = false,
+        channelId = "messages",
+        hasContent = true,
+        number = number,
+    )
+
+    @Test
+    fun notifications_showOnlyOnceDotsAreOn_andNumbersOnlyWithPro() = runTest {
+        repository.apps.value = listOf(AppEntry(fakeApp(1)), AppEntry(fakeApp(2)))
+        badges.update(listOf(notification(1, number = 3), notification(1)))
+        val vm = viewModel()
+        vm.uiState.test {
+            val off = expectMostRecentItem()
+            assertThat(off.notificationIndicator).isEqualTo(NotificationIndicator.NONE)
+            assertThat(off.items.map { it.notifications }).containsExactly(0, 0)
+            settings.update { it.copy(notificationDots = true, notificationCounts = true) }
+            val dots = awaitItem()
+            assertThat(dots.notificationIndicator).isEqualTo(NotificationIndicator.DOTS)
+            assertThat(dots.items.map { it.notifications }).containsExactly(4, 0).inOrder()
+            pro.state.value = ProState.PRO
+            assertThat(awaitItem().notificationIndicator).isEqualTo(NotificationIndicator.NUMBERS)
+            badges.clear()
+            assertThat(awaitItem().items.map { it.notifications }).containsExactly(0, 0)
         }
     }
 

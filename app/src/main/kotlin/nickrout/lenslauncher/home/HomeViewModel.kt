@@ -29,6 +29,8 @@ import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppLauncher
 import nickrout.lenslauncher.data.launcher.AppShortcut
 import nickrout.lenslauncher.data.launcher.AppShortcuts
+import nickrout.lenslauncher.data.notifications.NotificationBadges
+import nickrout.lenslauncher.data.notifications.badgeKey
 import nickrout.lenslauncher.data.pro.ProRepository
 import nickrout.lenslauncher.data.pro.isPro
 import nickrout.lenslauncher.data.settings.GroupingType
@@ -37,6 +39,7 @@ import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.data.widgets.HomeWidget
 import nickrout.lenslauncher.data.widgets.WidgetRepository
 import nickrout.lenslauncher.lens.LensItem
+import nickrout.lenslauncher.lens.NotificationIndicator
 
 data class HomeUiState(
     val loading: Boolean = true,
@@ -59,6 +62,8 @@ data class HomeUiState(
     val swipeUpToSearch: Boolean = false,
     /** Swiping down with two fingers on home opens the notifications: it's on, and Pro is owned. */
     val swipeDownForNotifications: Boolean = false,
+    /** What apps with notifications show: dots once they're on, numbers only with Pro. */
+    val notificationIndicator: NotificationIndicator = NotificationIndicator.NONE,
     /** The user's folders while apps are grouped by them (which needs Pro), for Move to folder; otherwise null. */
     val folders: List<Folder>? = null,
 ) {
@@ -84,6 +89,7 @@ class HomeViewModel @Inject constructor(
     private val customIcons: CustomIcons,
     private val widgetRepository: WidgetRepository,
     private val groupLabels: GroupLabels,
+    notificationBadges: NotificationBadges,
 ) : ViewModel() {
 
     private val settings = settingsRepository.settings
@@ -98,12 +104,25 @@ class HomeViewModel @Inject constructor(
         appRepository.homeNodes,
         settings,
         pro.state,
-        combine(widgetRepository.widgets, appRepository.folders, ::Pair),
-    ) { apps, nodes, settings, proState, (widgets, folders) ->
+        combine(widgetRepository.widgets, appRepository.folders, notificationBadges.counts, ::Triple),
+    ) { apps, nodes, settings, proState, (widgets, folders, badges) ->
         // The grouped lens follows the apps; skip the moment one has arrived and not yet the other.
         if ((apps == null) != (nodes == null)) return@combine null
         val now = clock.millis()
-        fun AppEntry.toItem() = LensItem(app.key, app.label, app.icon, isNew(now))
+        val indicator = when {
+            !settings.notificationDots -> NotificationIndicator.NONE
+            settings.notificationCounts && proState.isPro -> NotificationIndicator.NUMBERS
+            else -> NotificationIndicator.DOTS
+        }
+
+        // Without dots, apps carry no counts, so nothing on the lens changes as notifications come and go.
+        fun AppEntry.toItem() = LensItem(
+            app.key,
+            app.label,
+            app.icon,
+            isNew(now),
+            notifications = if (indicator == NotificationIndicator.NONE) 0 else badges[app.key.badgeKey] ?: 0,
+        )
         HomeUiState(
             loading = nodes == null,
             items = nodes.orEmpty().map { node ->
@@ -118,6 +137,7 @@ class HomeViewModel @Inject constructor(
                             icon = children.first().icon,
                             isNew = children.any { it.isNew },
                             children = children,
+                            notifications = children.sumOf { it.notifications },
                         )
                     }
                 }
@@ -132,6 +152,7 @@ class HomeViewModel @Inject constructor(
             settingsButton = settings.settingsButton && proState.isPro,
             swipeUpToSearch = settings.swipeUpToSearch && proState.isPro,
             swipeDownForNotifications = settings.swipeDownForNotifications && proState.isPro,
+            notificationIndicator = indicator,
             folders = folders.takeIf { settings.grouping == GroupingType.FOLDERS && proState.isPro },
         )
     }.filterNotNull().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())

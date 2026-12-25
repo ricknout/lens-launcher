@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
@@ -50,6 +51,32 @@ object IconRenderer {
         }
         val scale = sizePx / IconShape.VIEWPORT
         return Path(base).apply { transform(Matrix().apply { setScale(scale, scale) }) }
+    }
+
+    private val topRightPoints = EnumMap<IconShape, PointF>(IconShape::class.java)
+
+    /**
+     * Where [shape]'s outline meets a line from its center toward its top-right corner, as a fraction of its size: where
+     * Pixel Launcher centers a notification dot.
+     */
+    fun topRightPoint(shape: IconShape): PointF = synchronized(topRightPoints) {
+        topRightPoints.getOrPut(shape) {
+            val points = shapePath(shape, 1f).approximate(0.001f)
+            // The outline's point closest to the diagonal, among those up and to the right of the center.
+            var best = PointF(1f, 0f)
+            var bestOff = Float.MAX_VALUE
+            for (i in points.indices step 3) {
+                val x = points[i + 1] - 0.5f
+                val y = 0.5f - points[i + 2]
+                if (x <= 0f || y <= 0f) continue
+                val off = kotlin.math.abs(x - y)
+                if (off < bestOff) {
+                    bestOff = off
+                    best = PointF(points[i + 1], points[i + 2])
+                }
+            }
+            best
+        }
     }
 
     /**

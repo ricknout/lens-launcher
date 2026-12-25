@@ -12,13 +12,23 @@ import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SwitchItem
 import nickrout.lenslauncher.settings.components.groupHeader
+import nickrout.lenslauncher.settings.pro.ProFeature
 
+/**
+ * Haptics and what the lens shows. Notification dots need notification access: turning them on without it opens
+ * Android's screen to give it ([onRequestNotificationAccess]), and until then they show as off, saying so. Their counts
+ * are a Pro feature ([proLocked], [onLocked]).
+ */
 @Composable
 fun FeedbackScreen(
     settings: LauncherSettings,
     onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit,
+    proLocked: Boolean = true,
+    onLocked: (ProFeature) -> Unit = {},
+    notificationAccess: Boolean = false,
+    onRequestNotificationAccess: () -> Unit = {},
 ) {
     val haptics = stringResource(R.string.setting_haptic_hover)
     val hapticsHeader = stringResource(R.string.group_haptics)
@@ -71,6 +81,35 @@ fun FeedbackScreen(
                 summary = stringResource(R.string.setting_show_new_tag_summary),
                 checked = settings.showNewAppTag,
                 onCheckedChange = { v -> onUpdate { it.copy(showNewAppTag = v) } },
+            )
+        }
+        item(key = "notification-dots") {
+            val dots = settings.notificationDots && notificationAccess
+            SwitchItem(
+                title = stringResource(R.string.setting_notification_dots),
+                summary = stringResource(
+                    if (settings.notificationDots && !notificationAccess) {
+                        R.string.setting_notification_dots_access
+                    } else {
+                        R.string.setting_notification_dots_summary
+                    },
+                ),
+                checked = dots,
+                onCheckedChange = { v ->
+                    onUpdate { it.copy(notificationDots = v) }
+                    if (v && !notificationAccess) onRequestNotificationAccess()
+                },
+            )
+        }
+        item(key = "notification-counts") {
+            ProSwitch(
+                title = stringResource(R.string.setting_notification_counts),
+                summary = stringResource(R.string.setting_notification_counts_summary),
+                checked = settings.notificationCounts,
+                locked = proLocked,
+                enabled = settings.notificationDots && notificationAccess,
+                onCheckedChange = { v -> onUpdate { it.copy(notificationCounts = v) } },
+                onLocked = { onLocked(ProFeature.NOTIFICATION_COUNTS) },
             )
         }
         item(key = "touch") {
