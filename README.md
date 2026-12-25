@@ -35,6 +35,7 @@ development:
 - **Locked apps**: open chosen apps only with your fingerprint, face or PIN
 - **Gestures and search**: two-finger swipes for notifications and search, without touching the lens
 - **Folders and groups**: group apps by category or work profile, or into folders of your own
+- **Notification counts**: see how many notifications each app has, not just a dot
 
 Lens Launcher stays open source under the [Apache License 2.0](LICENSE.md), Pro included. The license doesn't grant
 use of the Lens Launcher name or icon (section 6), so a published fork needs its own name and icon.
@@ -111,5 +112,5 @@ Commit the generated profile so it ships with release builds.
 
 Release notes come from `app/src/main/play/release-notes/en-US/default.txt`.
 
-To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.1.0 && git push origin v5.1.0`.
+To ship: merge to `main`, test the internal build, then tag that commit, e.g. `git tag v5.2.0 && git push origin v5.2.0`.
 Increase the rollout from Play Console.

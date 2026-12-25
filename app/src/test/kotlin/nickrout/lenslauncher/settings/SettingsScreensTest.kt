@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
@@ -100,6 +101,49 @@ class SettingsScreensTest {
         }
         compose.onNodeWithText("Vibrate on app hover").assertIsOff().performClick()
         compose.onNodeWithText("Vibrate on app hover").assertIsOn()
+    }
+
+    @Test
+    fun feedback_notificationDots_askForAccess_untilItsGiven() {
+        var settings by mutableStateOf(LauncherSettings())
+        var access by mutableStateOf(false)
+        var requests = 0
+        themed {
+            FeedbackScreen(
+                settings,
+                onUpdate = { settings = it(settings) },
+                onReset = {},
+                onBack = {},
+                notificationAccess = access,
+                onRequestNotificationAccess = { requests++ },
+            )
+        }
+        compose.onNodeWithText("Notification dots").performScrollTo().assertIsOff().performClick()
+        assertThat(settings.notificationDots).isTrue()
+        assertThat(requests).isEqualTo(1)
+        compose.onNodeWithText("Needs notification access").assertExists()
+        compose.onNodeWithText("Notification dots").assertIsOff()
+        access = true
+        compose.onNodeWithText("Notification dots").assertIsOn()
+        compose.onNodeWithText("On apps with notifications").assertExists()
+    }
+
+    @Test
+    fun feedback_notificationCounts_openPro_whenLocked() {
+        var locked: ProFeature? = null
+        themed {
+            FeedbackScreen(
+                LauncherSettings(notificationDots = true),
+                onUpdate = {},
+                onReset = {},
+                onBack = {},
+                proLocked = true,
+                onLocked = { locked = it },
+                notificationAccess = true,
+            )
+        }
+        compose.onNodeWithText("Notification counts").performScrollTo().performClick()
+        assertThat(locked).isEqualTo(ProFeature.NOTIFICATION_COUNTS)
     }
 
     @Test

@@ -10,6 +10,9 @@ import nickrout.lenslauncher.data.settings.IconShape
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.LensNames
 
+/** What an app with notifications shows: nothing, a dot as Pixel Launcher draws it, or how many it has (Pro). */
+enum class NotificationIndicator { NONE, DOTS, NUMBERS }
+
 /** Everything the lens needs to draw, resolved from [LauncherSettings] and the current theme. */
 @Immutable
 data class LensStyle(
@@ -21,6 +24,10 @@ data class LensStyle(
     /** Which items always show their names beneath them. */
     val lensNames: LensNames = LensNames.NONE,
     val showNewAppTag: Boolean = true,
+    /** What shows on apps with notifications. */
+    val notificationIndicator: NotificationIndicator = NotificationIndicator.NONE,
+    /** A notification count's number, drawn on [highlightColor]. */
+    val notificationTextColor: Color = Color.White,
     val showTouchSelection: Boolean = false,
     val hapticOnHover: Boolean = false,
     val hapticOnLaunch: Boolean = true,

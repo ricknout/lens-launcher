@@ -66,6 +66,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -114,6 +115,8 @@ data class LensItem(
     val icon: Bitmap,
     val isNew: Boolean = false,
     val children: List<LensItem>? = null,
+    /** How many notifications it has: a group, all its apps'. */
+    val notifications: Int = 0,
 ) {
     val isGroup: Boolean get() = children != null
 }
@@ -277,6 +280,9 @@ fun LensGrid(
     )
     // Names on the lens, measured once each (by name and width) rather than on every frame.
     val nameImages = remember(nameStyle, density) { HashMap<Pair<String, Int>, NameImage>() }
+    // Notification counts' numbers, drawn once each into a bitmap, large, and scaled down to each badge.
+    val notificationTexts = remember(density) { HashMap<Pair<String, Color>, Bitmap>() }
+    val badgeRect = remember { RectF() }
     var namePitch: Pair<NamePitchKey, Float>? = null
     var lastNameImage: NameImage? = null
     val nameRect = remember { RectF() }
@@ -307,6 +313,33 @@ fun LensGrid(
 
     /** The open group's panel, or null on the top lens. */
     fun openPanel(): GroupPanel? = state.panel?.takeIf { state.openGroup >= 0 }
+
+    /** [count] as a notification badge's number in [color], "99+" past 99, cropped to its text. */
+    fun notificationText(count: Int, color: Color): Bitmap {
+        val text = if (count > MAX_NOTIFICATION_COUNT) "$MAX_NOTIFICATION_COUNT+" else count.toString()
+        return notificationTexts.getOrPut(text to color) {
+            val layout = textMeasurer.measure(
+                text,
+                BodyStyle.copy(color = color, fontSize = NOTIFICATION_TEXT_SIZE, lineHeight = NOTIFICATION_TEXT_SIZE),
+                maxLines = 1,
+            )
+            // Cropped to the line's own extent, from its top to its baseline's depth, so it centers in the pill.
+            val left = layout.getLineLeft(0)
+            val width = ceil(layout.getLineRight(0) - left).toInt().coerceAtLeast(1)
+            val height = layout.size.height.coerceAtLeast(1)
+            val image = ImageBitmap(width, height)
+            CanvasDrawScope().draw(
+                density,
+                layoutDirection,
+                androidx.compose.ui.graphics.Canvas(image),
+                Size(width.toFloat(), height.toFloat()),
+            ) { drawText(layout, topLeft = Offset(-left, 0f)) }
+            image.asAndroidBitmap().apply {
+                setHasMipMap(true)
+                prepareToDraw()
+            }
+        }
+    }
 
     /**
      * [label] as a name on the lens, [width] wide, drawn once into a bitmap at its largest size, shadow and all, and
@@ -603,6 +636,51 @@ fun LensGrid(
         return sharpIcons?.iconFor(item, base, drawnPx, style) ?: base
     }
 
+    /**
+     * [item]'s notification dot or count, over its [icon] drawn at [rect], where it has notifications and they show:
+     * on the icon shape's outline at its top right, as Pixel Launcher places its dot, and sized with the icon. A dot is
+     * a circle in the highlight color; a count is a pill of it with the number on it, reaching past the icon's edge as
+     * iOS's badge does, wider for more digits.
+     */
+    fun DrawScope.drawNotifications(item: LensItem, icon: Bitmap, rect: RectF, style: LensStyle, alpha: Float) {
+        if (style.notificationIndicator == NotificationIndicator.NONE || item.notifications <= 0) return
+        // The shape sits inside the icon's bitmap, inset by room for its shadow.
+        val inset = rect.width() * IconRenderer.shadowInset(icon.width) / icon.width
+        val shape = rect.width() - 2 * inset
+        val point = IconRenderer.topRightPoint(style.iconShape)
+        val anchor = Offset(rect.left + inset + point.x * shape, rect.top + inset + point.y * shape)
+        val shadow = Color(NOTIFICATION_SHADOW)
+        val lift = Offset(0f, shape * NOTIFICATION_SHADOW_OFFSET)
+        if (style.notificationIndicator == NotificationIndicator.DOTS) {
+            // Never smaller than the new-app tag, however small the icon.
+            val radius = maxOf(shape * NOTIFICATION_DOT_SIZE, 2 * NEW_APP_TAG_RADIUS.toPx()) / 2
+            drawCircle(shadow, radius, anchor + lift, alpha = alpha)
+            drawCircle(style.highlightColor, radius, anchor, alpha = alpha)
+            return
+        }
+        // Never too small for its number to be read, however small the icon.
+        val height = maxOf(shape * NOTIFICATION_BADGE_SIZE, MIN_COUNT_HEIGHT.toPx())
+        val text = notificationText(item.notifications, style.notificationTextColor)
+        val textHeight = height * NOTIFICATION_TEXT_SHARE
+        val textWidth = text.width * textHeight / text.height
+        val width = maxOf(height, textWidth + height * NOTIFICATION_TEXT_PADDING)
+        // Pushed out past the corner, and growing inward from the right as digits are added.
+        val center = anchor + Offset(height * NOTIFICATION_BADGE_OUTSET, -height * NOTIFICATION_BADGE_OUTSET)
+        val right = center.x + height / 2
+        val pill = androidx.compose.ui.geometry.Rect(right - width, center.y - height / 2, right, center.y + height / 2)
+        val corner = androidx.compose.ui.geometry.CornerRadius(height / 2)
+        drawRoundRect(shadow, pill.topLeft + lift, pill.size, corner, alpha = alpha)
+        drawRoundRect(style.highlightColor, pill.topLeft, pill.size, corner, alpha = alpha)
+        badgeRect.set(
+            pill.center.x - textWidth / 2,
+            pill.center.y - textHeight / 2,
+            pill.center.x + textWidth / 2,
+            pill.center.y + textHeight / 2,
+        )
+        iconPaint.alpha = (alpha * 255).roundToInt()
+        drawContext.canvas.nativeCanvas.drawBitmap(text, null, badgeRect, iconPaint)
+    }
+
     /** Draws each of [items] at its rect in [rects], groups as folders, with the new-app tag where it shows. */
     fun DrawScope.drawIcons(
         items: List<LensItem>,
@@ -612,13 +690,15 @@ fun LensGrid(
         alpha: Float = 1f,
     ) {
         val canvas = drawContext.canvas.nativeCanvas
-        val tagRadius = 3.dp.toPx()
+        val tagRadius = NEW_APP_TAG_RADIUS.toPx()
         val tagMargin = 6.dp.toPx()
         iconPaint.alpha = (alpha * 255).roundToInt()
         for (i in items.indices) {
             val o = i * 4
             iconRect.set(rects[o], rects[o + 1], rects[o + 2], rects[o + 3])
-            canvas.drawBitmap(iconFor(items[i], iconRect.width(), style, folders), null, iconRect, iconPaint)
+            val icon = iconFor(items[i], iconRect.width(), style, folders)
+            canvas.drawBitmap(icon, null, iconRect, iconPaint)
+            drawNotifications(items[i], icon, iconRect, style, alpha)
             if (style.showNewAppTag && items[i].isNew) {
                 val center = Offset(iconRect.centerX(), iconRect.bottom + tagMargin)
                 drawCircle(Color(0x80000000), tagRadius, center + Offset(1f, 1f) * density.density, alpha = alpha)
@@ -671,7 +751,9 @@ fun LensGrid(
             val scale = 1f + PANEL_HOVER_GROWTH * (growth[i]?.value ?: 0f)
             val half = icon.width * scale / 2
             iconRect.set(icon.center.x - half, icon.center.y - half, icon.center.x + half, icon.center.y + half)
-            canvas.drawBitmap(iconFor(app, iconRect.width(), style, folderIcons), null, iconRect, iconPaint)
+            val drawn = iconFor(app, iconRect.width(), style, folderIcons)
+            canvas.drawBitmap(drawn, null, iconRect, iconPaint)
+            drawNotifications(app, drawn, iconRect, style, alpha = 1f)
             val layout = textMeasurer.measure(
                 app.label,
                 panelLabelStyle.copy(color = labelColor),
@@ -1066,13 +1148,27 @@ private fun AccessibleAppTargets(
     val density = LocalDensity.current
     val menuLabel = stringResource(R.string.more_options)
     val openGroupLabel = stringResource(R.string.open_group)
+    val resources = LocalResources.current
+    val hasNotifications = stringResource(R.string.has_notifications)
     items.forEachIndexed { index, item ->
         val rect = rects?.getOrNull(index) ?: engine.rect(index)
+        // Read out what the dot or count shows, after the name.
+        val description = when {
+            item.notifications <= 0 -> item.label
+
+            style.notificationIndicator == NotificationIndicator.DOTS -> "${item.label}, $hasNotifications"
+
+            style.notificationIndicator == NotificationIndicator.NUMBERS ->
+                "${item.label}, " +
+                    resources.getQuantityString(R.plurals.notification_count, item.notifications, item.notifications)
+
+            else -> item.label
+        }
         Box(
             Modifier
                 .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
                 .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
-                .semantics { contentDescription = item.label }
+                .semantics { contentDescription = description }
                 // Holding on the lens opens an app's menu; a screen reader's long-press does here instead. A group
                 // opens with a click.
                 .combinedClickable(
@@ -1304,6 +1400,34 @@ private val NAME_MAX_GROWTH: Float get() = LENS_NAME_MAX_SIZE.value / PANEL_LABE
 
 /** Room beside a name's text for its shadow, in its bitmap. */
 private val NAME_SHADOW_ROOM = 2.dp
+
+/** The new-app tag's radius: the smallest a notification dot is drawn. */
+private val NEW_APP_TAG_RADIUS = 3.dp
+
+/**
+ * A notification dot's diameter, and a count's height, as fractions of the icon shape's size: Pixel Launcher's dot, and
+ * about iOS's badge.
+ */
+private const val NOTIFICATION_DOT_SIZE = 0.228f
+private const val NOTIFICATION_BADGE_SIZE = 0.4f
+
+/** The smallest a count is drawn, so its number can still be read. */
+private val MIN_COUNT_HEIGHT = 8.dp
+
+/** How far a count's badge sits out past the outline, up and to the right, as a fraction of its height. */
+private const val NOTIFICATION_BADGE_OUTSET = 0.2f
+
+/** How much of a count's badge its number fills, and the room either side of it, as fractions of its height. */
+private const val NOTIFICATION_TEXT_SHARE = 0.62f
+private const val NOTIFICATION_TEXT_PADDING = 0.6f
+
+/** The size a count's number is drawn at, before it's scaled to each badge: large, so it stays sharp. */
+private val NOTIFICATION_TEXT_SIZE = 48.sp
+private const val MAX_NOTIFICATION_COUNT = 99
+
+/** The soft shadow under a dot or count, as the new-app tag has, and how far below it falls, of the shape's size. */
+private const val NOTIFICATION_SHADOW = 0x40000000
+private const val NOTIFICATION_SHADOW_OFFSET = 0.02f
 
 /** Enough names on the lens for every app, at a couple of widths, before they're drawn afresh. */
 private const val MAX_NAME_IMAGES = 600

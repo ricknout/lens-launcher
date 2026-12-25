@@ -96,6 +96,8 @@
     <string name="pro_feature_locked_apps">Locked apps</string>
     <string name="pro_feature_locked_apps_summary">Open chosen apps only with your fingerprint, face or PIN</string>
     <string name="pro_feature_gestures">Gestures and search</string>
+    <string name="pro_feature_notification_counts">Notification counts</string>
+    <string name="pro_feature_notification_counts_summary">See how many notifications each app has, not just a dot</string>
     <string name="pro_feature_gestures_summary">Two-finger swipes for notifications and search, without touching the lens</string>
     <string name="debug_pro">Unlock Pro</string>
     <string name="debug_pro_summary">Debug builds can\'t buy it</string>
@@ -241,6 +243,16 @@
     <string name="lens_names_all">All</string>
     <string name="setting_show_new_tag">Show new app tag</string>
     <string name="setting_show_new_tag_summary">Mark apps installed in the last 12 hours</string>
+    <string name="has_notifications">has notifications</string>
+    <plurals name="notification_count">
+        <item quantity="one">%d notification</item>
+        <item quantity="other">%d notifications</item>
+    </plurals>
+    <string name="setting_notification_dots">Notification dots</string>
+    <string name="setting_notification_dots_summary">On apps with notifications</string>
+    <string name="setting_notification_dots_access">Needs notification access</string>
+    <string name="setting_notification_counts">Notification counts</string>
+    <string name="setting_notification_counts_summary">How many, instead of a dot</string>
     <string name="setting_show_touch">Show touch selection</string>
 
     <!-- About -->
