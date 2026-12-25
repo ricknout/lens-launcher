@@ -58,6 +58,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
+import nickrout.lenslauncher.apps.MoveToFolderSheet
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppShortcut
@@ -95,6 +96,10 @@ class HomeMenuActions(
     val onCustomize: suspend (AppKey, String?, IconChange) -> Boolean = { _, _, _ -> true },
     /** Locks the app ([Boolean] true) or removes its lock, asking the user first. */
     val onLockChange: (AppKey, Boolean) -> Unit = { _, _ -> },
+    /** Moves the app into a folder, or out of any for null. */
+    val onMoveToFolder: (AppKey, Long?) -> Unit = { _, _ -> },
+    /** Moves the app into a new folder with the given name. */
+    val onMoveToNewFolder: (AppKey, String) -> Unit = { _, _ -> },
     val previewIcon: suspend (Uri, Int) -> Bitmap? = { _, _ -> null },
 )
 
@@ -131,6 +136,7 @@ fun HomeScreen(
     onSettings: () -> Unit = {},
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
+    var moving by rememberSaveable { mutableStateOf<String?>(null) }
     var editingWidget by remember { mutableStateOf<Int?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     // Without the widgets page (it's off, or Pro was lost), there's only the lens.
@@ -158,6 +164,7 @@ fun HomeScreen(
     }
     val appInfo = stringResource(R.string.app_info)
     val customize = stringResource(R.string.customize)
+    val moveToFolder = stringResource(R.string.move_to_folder)
     val lock = stringResource(R.string.lock_app)
     val removeLock = stringResource(R.string.remove_lock)
     val hide = stringResource(R.string.hide_from_home)
@@ -175,6 +182,11 @@ fun HomeScreen(
         } + listOf(
             LensMenuEntry(appInfo, symbol = R.drawable.ic_info) { menu.onAppInfo(key) },
             LensMenuEntry(customize, symbol = R.drawable.ic_edit) { customizing = key.id },
+        ) + listOfNotNull(
+            state.folders?.let {
+                LensMenuEntry(moveToFolder, symbol = R.drawable.ic_drive_file_move) { moving = key.id }
+            },
+        ) + listOf(
             if (locked) {
                 LensMenuEntry(removeLock, symbol = R.drawable.ic_lock_open_right) { menu.onLockChange(key, false) }
             } else {
@@ -306,6 +318,17 @@ fun HomeScreen(
             onSave = { label, icon -> menu.onCustomize(entry.app.key, label, icon) },
             previewIcon = menu.previewIcon,
             onDismiss = { customizing = null },
+        )
+    }
+    val folders = state.folders
+    val movingEntry = state.entries.values.firstOrNull { it.app.key.id == moving }
+    if (folders != null && movingEntry != null) {
+        MoveToFolderSheet(
+            folders = folders,
+            current = movingEntry.folderId,
+            onMove = { menu.onMoveToFolder(movingEntry.app.key, it) },
+            onMoveToNew = { menu.onMoveToNewFolder(movingEntry.app.key, it) },
+            onDismiss = { moving = null },
         )
     }
 }

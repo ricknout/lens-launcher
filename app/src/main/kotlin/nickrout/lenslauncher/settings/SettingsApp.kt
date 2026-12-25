@@ -141,6 +141,11 @@ fun SettingsApp(
                         onOpen = { reported(appsViewModel.open(it)) },
                         previewIcon = appsViewModel::previewIcon,
                         onLockChange = appsViewModel::setLocked,
+                        onCreateFolder = appsViewModel::createFolder,
+                        onRenameFolder = appsViewModel::renameFolder,
+                        onDeleteFolder = appsViewModel::deleteFolder,
+                        onMoveToFolder = appsViewModel::moveToFolder,
+                        onReorder = appsViewModel::reorder,
                     )
                 }
             }

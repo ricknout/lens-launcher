@@ -22,6 +22,7 @@ import nickrout.lenslauncher.FakeSettingsRepository
 import nickrout.lenslauncher.FakeWidgetRepository
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.pro.ProState
+import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.fakeWidget
@@ -129,6 +130,19 @@ class HomeViewModelTest {
             val on = awaitItem()
             assertThat(on.widgetsPage).isTrue()
             assertThat(on.widgets.map { it.id }).containsExactly(1)
+        }
+    }
+
+    @Test
+    fun folders_forMoveToFolder_onlyInFoldersMode_withPro() = runTest {
+        repository.createFolder("Travel")
+        val vm = viewModel()
+        vm.uiState.test {
+            assertThat(expectMostRecentItem().folders).isNull()
+            settings.update { it.copy(grouping = GroupingType.FOLDERS) }
+            assertThat(expectMostRecentItem().folders).isNull()
+            pro.state.value = ProState.PRO
+            assertThat(awaitItem().folders?.map { it.name }).containsExactly("Travel")
         }
     }
 }

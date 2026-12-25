@@ -36,6 +36,8 @@ class AppMenuActions(
     val onCustomize: ((AppKey) -> Unit)? = null,
     /** Locks the app or removes its lock, or null where locking isn't offered (before Pro is on sale). */
     val onLockChange: ((AppKey, Boolean) -> Unit)? = null,
+    /** Opens the Move to folder sheet, or null where apps aren't grouped into folders. */
+    val onMoveToFolder: ((AppKey) -> Unit)? = null,
     /** Customizing and locking need Pro, which isn't owned: they show a Pro chip and call [onLocked] instead. */
     val proLocked: Boolean = false,
     val onLocked: (ProFeature) -> Unit = {},
@@ -43,7 +45,8 @@ class AppMenuActions(
 
 /**
  * The one menu for an app, wherever it's opened: the app's shortcuts (loaded as it opens, and only there when Lens
- * Launcher is the home app), then App info, Customize, Lock or Remove lock, Hide or Show, and Uninstall.
+ * Launcher is the home app), then App info, Customize, Move to folder, Lock or Remove lock, Hide or Show, and
+ * Uninstall.
  *
  * @param locked whether the app is locked (see AppEntry.locked)
  */
@@ -101,6 +104,9 @@ fun AppMenu(
                     null
                 },
             )
+        }
+        actions.onMoveToFolder?.let { move ->
+            Item(R.drawable.ic_drive_file_move, R.string.move_to_folder, run { move(app) })
         }
         actions.onLockChange?.let { change ->
             Item(

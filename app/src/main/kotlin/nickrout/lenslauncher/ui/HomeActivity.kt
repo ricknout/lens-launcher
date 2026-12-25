@@ -237,6 +237,8 @@ class HomeActivity : FragmentActivity() {
             onShow = viewModel::show,
             onUninstall = { if (!viewModel.uninstall(it)) appNotFound() },
             onCustomize = viewModel::customize,
+            onMoveToFolder = viewModel::moveToFolder,
+            onMoveToNewFolder = viewModel::moveToNewFolder,
             onLockChange = { key, lock ->
                 val label = viewModel.uiState.value.entries[key]?.app?.label.orEmpty()
                 lifecycleScope.launch { if (gate.mayChangeLock(key, label, lock)) viewModel.setLocked(key, lock) }

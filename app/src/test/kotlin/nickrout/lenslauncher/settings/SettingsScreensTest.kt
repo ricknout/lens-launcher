@@ -529,7 +529,7 @@ class SettingsScreensTest {
             )
         }
         compose.onNodeWithText("No groups").performClick()
-        compose.onAllNodesWithText("Pro").assertCountEquals(2)
+        compose.onAllNodesWithText("Pro").assertCountEquals(3)
         compose.onNodeWithText("Category").performClick()
         assertThat(locked).isEqualTo(ProFeature.FOLDERS)
         assertThat(chosen).isNull()

@@ -19,6 +19,7 @@ import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.apps.CustomIcons
 import nickrout.lenslauncher.data.apps.Folder
+import nickrout.lenslauncher.data.apps.GroupKey
 import nickrout.lenslauncher.data.apps.HomeNode
 import nickrout.lenslauncher.data.apps.IconChange
 import nickrout.lenslauncher.data.launcher.AppLauncher
@@ -40,6 +41,8 @@ data class AppsUiState(
     val grouping: GroupingType = GroupingType.NONE,
     /** The whole list in groups, as the lens groups it; empty when apps aren't grouped or a search is showing. */
     val sections: List<AppSection> = emptyList(),
+    /** The user's folders, in their order. */
+    val folders: List<Folder> = emptyList(),
     /** Whether Pro features (the custom order, customizing apps) are offered at all: not before Pro is on sale. */
     val proOffered: Boolean = false,
     /** Whether Pro features need Pro, which isn't owned. */
@@ -49,8 +52,11 @@ data class AppsUiState(
     val reorderable: Boolean get() = sortType == SortType.CUSTOM && query.isBlank()
 }
 
-/** A run of apps on the Apps screen: a group under its [title], or apps outside any group, with no title. */
-data class AppSection(val title: String?, val apps: List<AppEntry>)
+/**
+ * A run of apps on the Apps screen: a group under its [title], or apps outside any group, with no title. A group
+ * that's one of the user's folders is [folder]; in Folders mode, a folder with no apps yet is a section of none.
+ */
+data class AppSection(val title: String?, val apps: List<AppEntry>, val folder: Folder? = null)
 
 @HiltViewModel
 class AppsViewModel @Inject constructor(
@@ -97,6 +103,7 @@ class AppsViewModel @Inject constructor(
             } else {
                 emptyList()
             },
+            folders = folders,
             proOffered = pro.offered,
             proLocked = locked,
         )
@@ -112,7 +119,12 @@ class AppsViewModel @Inject constructor(
         val sections = mutableListOf<AppSection>()
         for (node in AppGrouper.group(apps, grouping, folders, singleApps)) {
             when (node) {
-                is HomeNode.Group -> sections += AppSection(groupLabels.labelFor(node.key), node.apps)
+                is HomeNode.Group ->
+                    sections += AppSection(
+                        groupLabels.labelFor(node.key),
+                        node.apps,
+                        (node.key as? GroupKey.InFolder)?.folder,
+                    )
 
                 is HomeNode.App -> {
                     val last = sections.lastOrNull()
@@ -124,11 +136,44 @@ class AppsViewModel @Inject constructor(
                 }
             }
         }
+        if (grouping == GroupingType.FOLDERS) {
+            // Folders with no apps aren't on the lens, but they're listed last, so apps can be moved into them.
+            val filled = sections.mapNotNullTo(HashSet()) { it.folder?.id }
+            folders.filter { it.id !in filled }.forEach { sections += AppSection(it.name, emptyList(), it) }
+        }
         return sections
     }
 
     fun setGrouping(grouping: GroupingType) {
         viewModelScope.launch { settingsRepository.update { it.copy(grouping = grouping) } }
+    }
+
+    /** Adds a folder called [name], and moves [moving] into it if given. */
+    fun createFolder(name: String, moving: AppKey? = null) {
+        viewModelScope.launch {
+            val id = appRepository.createFolder(name)
+            if (moving != null) appRepository.moveToFolder(moving, id)
+        }
+    }
+
+    fun renameFolder(id: Long, name: String) {
+        viewModelScope.launch { appRepository.renameFolder(id, name) }
+    }
+
+    fun deleteFolder(id: Long) {
+        viewModelScope.launch { appRepository.deleteFolder(id) }
+    }
+
+    fun moveToFolder(key: AppKey, folderId: Long?) {
+        viewModelScope.launch { appRepository.moveToFolder(key, folderId) }
+    }
+
+    /** Stores [keys] as the custom order and moves each app in [moves] into its folder (or none), as a drop does. */
+    fun reorder(keys: List<AppKey>, moves: Map<AppKey, Long?>) {
+        viewModelScope.launch {
+            moves.forEach { (key, folder) -> appRepository.moveToFolder(key, folder) }
+            appRepository.setOrder(keys)
+        }
     }
 
     fun setQuery(value: String) {

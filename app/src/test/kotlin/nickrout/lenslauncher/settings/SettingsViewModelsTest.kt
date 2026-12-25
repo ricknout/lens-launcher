@@ -83,6 +83,41 @@ class SettingsViewModelsTest {
     }
 
     @Test
+    fun apps_inFolders_listEachFolder_emptyOnesLast_andANewFolderTakesAnApp() = runTest {
+        val repo = FakeAppRepository(
+            listOf("Calendar", "Camera", "Maps").mapIndexed { i, label -> AppEntry(fakeApp(i, label)) },
+        )
+        settings.settings.value = LauncherSettings(grouping = GroupingType.FOLDERS)
+        val vm = appsViewModel(repo, ProState.PRO)
+        vm.createFolder("Empty")
+        vm.createFolder("Travel", moving = repo.apps.value!![2].app.key)
+        vm.uiState.test {
+            val state = expectMostRecentItem()
+            assertThat(state.folders.map { it.name }).containsExactly("Empty", "Travel").inOrder()
+            assertThat(
+                state.sections.map { Triple(it.title, it.folder?.name, it.apps.map { e -> e.app.label }) },
+            ).containsExactly(
+                Triple(null, null, listOf("Calendar", "Camera")),
+                Triple("Travel", "Travel", listOf("Maps")),
+                Triple("Empty", "Empty", emptyList<String>()),
+            ).inOrder()
+        }
+    }
+
+    @Test
+    fun apps_reorder_movesAppsIntoFolders_andSavesTheOrder() = runTest {
+        val repo = FakeAppRepository(
+            listOf("Calendar", "Camera").mapIndexed { i, label -> AppEntry(fakeApp(i, label)) },
+        )
+        val vm = appsViewModel(repo, ProState.PRO)
+        val (calendar, camera) = repo.apps.value!!.map { it.app.key }
+        vm.reorder(listOf(camera, calendar), mapOf(calendar to 7L))
+        assertThat(repo.apps.value!!.single { it.app.key == calendar }.folderId).isEqualTo(7L)
+        assertThat(repo.apps.value!!.associate { it.app.key to it.position })
+            .containsExactly(camera, 0, calendar, 1)
+    }
+
+    @Test
     fun apps_proGroupingWithoutPro_isntApplied() = runTest {
         val repo = FakeAppRepository(listOf(AppEntry(fakeApp(1, "Maps")), AppEntry(fakeApp(2, "Mail"))))
         settings.settings.value = LauncherSettings(grouping = GroupingType.CATEGORY)

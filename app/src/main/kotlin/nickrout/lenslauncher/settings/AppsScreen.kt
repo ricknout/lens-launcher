@@ -84,7 +84,10 @@ import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.apps.AppMenu
 import nickrout.lenslauncher.apps.AppMenuActions
+import nickrout.lenslauncher.apps.DeleteFolderDialog
+import nickrout.lenslauncher.apps.FolderNameSheet
 import nickrout.lenslauncher.apps.LocalAppGate
+import nickrout.lenslauncher.apps.MoveToFolderSheet
 import nickrout.lenslauncher.data.apps.AppEntry
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.IconChange
@@ -135,9 +138,6 @@ val GroupingType.labelRes: Int
         GroupingType.FOLDERS -> R.string.grouping_folders
     }
 
-/** The groupings the group chip offers. Folders come with a way to make them. */
-private val OFFERED_GROUPINGS = GroupingType.entries - GroupingType.FOLDERS
-
 @Composable
 fun AppsScreen(
     state: AppsUiState,
@@ -157,8 +157,21 @@ fun AppsScreen(
     onOpen: (AppKey) -> Unit = {},
     previewIcon: suspend (Uri, Int) -> Bitmap? = { _, _ -> null },
     onLockChange: (AppKey, Boolean) -> Unit = { _, _ -> },
+    /** Adds a folder with the name, moving the app into it if given. */
+    onCreateFolder: (String, AppKey?) -> Unit = { _, _ -> },
+    onRenameFolder: (Long, String) -> Unit = { _, _ -> },
+    onDeleteFolder: (Long) -> Unit = {},
+    onMoveToFolder: (AppKey, Long?) -> Unit = { _, _ -> },
+    /** Saves a drop in Folders mode: the custom order, and the apps it moved into another folder (or none). */
+    onReorder: (List<AppKey>, Map<AppKey, Long?>) -> Unit = { keys, _ -> onOrderChange(keys) },
 ) {
     var customizing by rememberSaveable { mutableStateOf<String?>(null) }
+    val foldersMode = state.grouping == GroupingType.FOLDERS
+    // The app whose Move to folder sheet is open, the folder being renamed or deleted, and whether one is being named.
+    var moving by rememberSaveable { mutableStateOf<String?>(null) }
+    var renaming by rememberSaveable { mutableStateOf<Long?>(null) }
+    var deleting by rememberSaveable { mutableStateOf<Long?>(null) }
+    var creating by rememberSaveable { mutableStateOf(false) }
     // Opening an app or its shortcut, and locking it, go through the gate, which asks first for a locked app.
     val gate = LocalAppGate.current
     val scope = rememberCoroutineScope()
@@ -183,6 +196,7 @@ fun AppsScreen(
             onLocked,
             state.proOffered,
             state.proLocked,
+            foldersMode,
         ) {
             AppMenuActions(
                 loadShortcuts = loadShortcuts,
@@ -199,10 +213,39 @@ fun AppsScreen(
                 } else {
                     null
                 },
+                onMoveToFolder = if (foldersMode) { key -> moving = key.id } else null,
                 proLocked = state.proLocked,
                 onLocked = onLocked,
             )
         }
+    state.apps.firstOrNull { it.app.key.id == moving }?.let { entry ->
+        MoveToFolderSheet(
+            folders = state.folders,
+            current = entry.folderId,
+            onMove = { onMoveToFolder(entry.app.key, it) },
+            onMoveToNew = { onCreateFolder(it, entry.app.key) },
+            onDismiss = { moving = null },
+        )
+    }
+    if (creating) {
+        FolderNameSheet(
+            title = stringResource(R.string.new_folder),
+            initial = "",
+            onSave = { onCreateFolder(it, null) },
+            onDismiss = { creating = false },
+        )
+    }
+    state.folders.firstOrNull { it.id == renaming }?.let { folder ->
+        FolderNameSheet(
+            title = stringResource(R.string.rename_folder),
+            initial = folder.name,
+            onSave = { onRenameFolder(folder.id, it) },
+            onDismiss = { renaming = null },
+        )
+    }
+    state.folders.firstOrNull { it.id == deleting }?.let { folder ->
+        DeleteFolderDialog(folder.name, onDelete = { onDeleteFolder(folder.id) }, onDismiss = { deleting = null })
+    }
     state.apps.firstOrNull { it.app.key.id == customizing }?.let { entry ->
         AppCustomizeSheet(
             entry = entry,
@@ -221,31 +264,56 @@ fun AppsScreen(
     val sectionOf = remember(state.sections) {
         state.sections.flatMapIndexed { index, section -> section.apps.map { it.app.key.id to index } }.toMap()
     }
-    // While an app is dragged, the order on screen leads; it's saved when the app is dropped.
+    // While an app is dragged, the order on screen leads; it's saved when the app is dropped. So do the sections apps
+    // have been dragged into, in Folders mode.
     var order by remember(listed) { mutableStateOf(listed) }
+    var movedTo by remember(listed) { mutableStateOf(emptyMap<Any, Int>()) }
+    fun sectionFor(key: Any?): Int? = movedTo[key] ?: sectionOf[key]
 
-    // The section of the app being dragged. Only its own section's rows make way for it: the list would otherwise
-    // expect a row from another section to swap with it, and jump when that move is refused.
+    // The section of the app being dragged. Outside Folders mode, only its own section's rows make way for it: the
+    // list would otherwise expect a row from another section to swap with it, and jump when that move is refused.
     var draggingSection by remember { mutableStateOf<Int?>(null) }
+    val crossesSections = foldersMode
 
-    // An app moves only within its group: the group an app is in doesn't come from where it's put.
+    // An app moves only within its group, as the group an app is in doesn't come from where it's put, except into
+    // another folder (or out of one) in Folders mode. Across a heading, the heading moves past the app: the app joins
+    // the section beyond it where it is.
     fun move(fromKey: Any?, toKey: Any?) {
-        if (sectionOf[fromKey] != sectionOf[toKey]) return
+        val fromSection = sectionFor(fromKey)
+        val toSection = sectionFor(toKey)
         val from = order.indexOfFirst { it.app.key.id == fromKey }
         val to = order.indexOfFirst { it.app.key.id == toKey }
-        if (from >= 0 && to >= 0) order = order.toMutableList().apply { add(to, removeAt(from)) }
+        if (from < 0 || to < 0) return
+        if (fromSection != toSection) {
+            if (!crossesSections || fromKey == null || toSection == null) return
+            movedTo = movedTo + (fromKey to toSection)
+            if (kotlin.math.abs(from - to) == 1) return
+        }
+        order = order.toMutableList().apply { add(to, removeAt(from)) }
     }
-    val save = { onOrderChange(order.map { it.app.key }) }
+    val save = {
+        val moves = movedTo.mapNotNull { (key, section) ->
+            val entry = order.firstOrNull { it.app.key.id == key } ?: return@mapNotNull null
+            val folder = state.sections[section].folder?.id
+            (entry.app.key to folder).takeIf { folder != entry.folderId }
+        }.toMap()
+        if (moves.isEmpty()) onOrderChange(order.map { it.app.key }) else onReorder(order.map { it.app.key }, moves)
+    }
 
     // Dragged toward the screen's edge, an app scrolls the list only as far as its own section's end, as it stops at
     // the top of the list, so its place in the list never scrolls out of sight while no row can make way for it.
     val currentOrder by rememberUpdatedState(order)
     val currentSectionOf by rememberUpdatedState(sectionOf)
+    val currentCrosses by rememberUpdatedState(crossesSections)
     val sectionScroll = remember(listState) {
         SectionScrollState(listState) { delta ->
             val section = draggingSection
             val keys = currentOrder.map { it.app.key.id }.filter { currentSectionOf[it] == section }
-            if (section == null || keys.isEmpty()) delta else scrollRoom(listState.layoutInfo, keys, delta)
+            if (section == null || keys.isEmpty() || currentCrosses) {
+                delta
+            } else {
+                scrollRoom(listState.layoutInfo, sectionKey(section), keys, delta)
+            }
         }
     }
     val scroller = rememberScroller(
@@ -313,7 +381,7 @@ fun AppsScreen(
                         symbol = R.drawable.ic_folder,
                         description = stringResource(R.string.group_by),
                         selected = state.grouping,
-                        choices = OFFERED_GROUPINGS.filter { !it.isPro || state.proOffered },
+                        choices = GroupingType.entries.filter { !it.isPro || state.proOffered },
                         label = { it.labelRes },
                         isLocked = { it.isPro && state.proLocked },
                         onChange = onGroupingChange,
@@ -345,6 +413,18 @@ fun AppsScreen(
                 )
             }
         }
+        if (foldersMode) {
+            item(key = "new-folder") {
+                TextButton(
+                    onClick = { creating = true },
+                    modifier = Modifier.padding(start = TrailingButtonInset, bottom = GridUnit),
+                ) {
+                    Symbol(R.drawable.ic_create_new_folder, contentDescription = null)
+                    Spacer(Modifier.width(GridUnit))
+                    Text(stringResource(R.string.new_folder))
+                }
+            }
+        }
         if (state.loading) {
             item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(GridUnit * 4), contentAlignment = Alignment.Center) {
@@ -361,37 +441,50 @@ fun AppsScreen(
                 )
             }
         }
+        val counts = order.groupingBy { sectionFor(it.app.key.id) }.eachCount()
+
+        @Composable
+        fun header(section: Int) {
+            val folder = state.sections[section].folder
+            SectionHeader(
+                state.sections[section].title.orEmpty(),
+                counts[section] ?: 0,
+                state.reorderable,
+                onRename = folder?.let { { renaming = it.id } },
+                onDelete = folder?.let { { deleting = it.id } },
+            )
+        }
         order.forEachIndexed { index, entry ->
-            val section = sectionOf[entry.app.key.id]
-            val previous = order.getOrNull(index - 1)?.let { sectionOf[it.app.key.id] }
+            val section = sectionFor(entry.app.key.id)
+            val previous = order.getOrNull(index - 1)?.let { sectionFor(it.app.key.id) }
             if (section != null && section != previous) {
-                val title = state.sections[section].title
-                if (title != null) {
-                    item(key = "section-${entry.app.key.id}") {
-                        SectionHeader(title, state.sections[section].apps.size, state.reorderable)
-                    }
+                if (state.sections[section].title != null) {
+                    item(key = sectionKey(section)) { header(section) }
                 } else if (index > 0) {
                     // Apps outside a group, set apart from the group above them as groups are.
-                    item(key = "section-${entry.app.key.id}") { Spacer(Modifier.height(GridUnit * 5)) }
+                    item(key = sectionKey(section)) { Spacer(Modifier.height(GridUnit * 5)) }
                 }
             }
             item(key = entry.app.key.id) {
                 ReorderableItem(
                     reorder,
                     key = entry.app.key.id,
-                    enabled = state.reorderable && (draggingSection == null || draggingSection == section),
+                    enabled = state.reorderable &&
+                        (crossesSections || draggingSection == null || draggingSection == section),
                 ) { dragging ->
                     val handle: (@Composable () -> Unit)? = if (state.reorderable) {
                         {
                             DragHandle(
                                 label = entry.app.label,
-                                onMoveUp = if (index > 0 && sectionOf[order[index - 1].app.key.id] == section) {
+                                onMoveUp = if (index > 0 &&
+                                    (crossesSections || sectionFor(order[index - 1].app.key.id) == section)
+                                ) {
                                     { move(entry.app.key.id, order[index - 1].app.key.id).also { save() } }
                                 } else {
                                     null
                                 },
                                 onMoveDown = if (index < order.lastIndex &&
-                                    sectionOf[order[index + 1].app.key.id] == section
+                                    (crossesSections || sectionFor(order[index + 1].app.key.id) == section)
                                 ) {
                                     { move(entry.app.key.id, order[index + 1].app.key.id).also { save() } }
                                 } else {
@@ -424,8 +517,28 @@ fun AppsScreen(
                 }
             }
         }
+        // Folders with no apps yet come last, each a heading over a hint of how to fill it.
+        if (state.query.isBlank()) {
+            state.sections.forEachIndexed { section, it ->
+                if (it.folder != null && counts[section] == null) {
+                    item(key = sectionKey(section)) {
+                        Column {
+                            header(section)
+                            Text(
+                                stringResource(R.string.empty_folder_hint),
+                                color = colors.secondary,
+                                modifier = Modifier.padding(horizontal = PageMargin, vertical = GridUnit),
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
+
+/** The key of [section]'s heading, or the space above it. */
+private fun sectionKey(section: Int) = "section-$section"
 
 private const val SEARCH_KEY = "search"
 
@@ -434,9 +547,10 @@ private const val DRAG_SCROLL_AMOUNT = 0.05f
 
 /**
  * How much of [delta] the list may scroll while an app in the section of [keys] (its apps, in order) is dragged: up
- * to the section's last app reaching the bottom, or its heading (or first app) reaching the pinned search field.
+ * to the section's last app reaching the bottom, or its heading ([headingKey]), or its first app, reaching the pinned
+ * search field.
  */
-private fun scrollRoom(info: LazyListLayoutInfo, keys: List<Any>, delta: Float): Float {
+private fun scrollRoom(info: LazyListLayoutInfo, headingKey: Any, keys: List<Any>, delta: Float): Float {
     val visible = info.visibleItemsInfo
     return if (delta > 0f) {
         // A last app that isn't showing is further down, as the dragged app is always showing.
@@ -444,7 +558,7 @@ private fun scrollRoom(info: LazyListLayoutInfo, keys: List<Any>, delta: Float):
         val end = info.viewportEndOffset - info.afterContentPadding
         delta.coerceAtMost((last.offset + last.size - end).coerceAtLeast(0).toFloat())
     } else {
-        val first = visible.firstOrNull { it.key == "section-${keys.first()}" }
+        val first = visible.firstOrNull { it.key == headingKey }
             ?: visible.firstOrNull { it.key == keys.first() }
             ?: return delta
         val top = visible.firstOrNull { it.key == SEARCH_KEY }?.let { it.offset + it.size }
@@ -488,40 +602,93 @@ private val LabelEndPadding = 12.dp + 10.dp - 4.dp
 /**
  * A group's title and how many apps it holds, as a heading, lined up with the rows beneath: the title's first letter
  * centered over the apps' icons (past their drag handles when [reorderable]), and the count over their menus' dots.
+ * A folder's heading has its menu there instead, to rename ([onRename]) or delete it ([onDelete]), with the count
+ * after its title.
  */
 @Composable
-private fun SectionHeader(title: String, count: Int, reorderable: Boolean) {
+private fun SectionHeader(
+    title: String,
+    count: Int,
+    reorderable: Boolean,
+    onRename: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val description = pluralStringResource(R.plurals.group_header, count, title, count)
     val iconStart = if (reorderable) TrailingButtonInset + DragHandleSize + GridUnit * 2 else PageMargin
     var firstLetterWidth by remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
+    val folder = onRename != null || onDelete != null
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {
-                heading()
-                contentDescription = description
-            }
             .padding(end = TrailingButtonInset, top = GridUnit * 5, bottom = GridUnit),
     ) {
-        Text(
-            title,
-            color = colors.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            onTextLayout = { layout ->
-                if (layout.layoutInput.text.isNotEmpty()) firstLetterWidth = layout.getBoundingBox(0).width
-            },
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(GridUnit * 2),
             modifier = Modifier
                 .weight(1f)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    contentDescription = description
+                }
                 .padding(start = iconStart + AppIconSize / 2 - with(density) { firstLetterWidth.toDp() } / 2),
-        )
-        Box(Modifier.width(DragHandleSize), contentAlignment = Alignment.Center) {
-            Text(count.toString(), color = colors.secondary, maxLines = 1)
+        ) {
+            Text(
+                title,
+                color = colors.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { layout ->
+                    if (layout.layoutInput.text.isNotEmpty()) firstLetterWidth = layout.getBoundingBox(0).width
+                },
+                modifier = Modifier.weight(1f, fill = !folder),
+            )
+            if (folder) Text(count.toString(), color = colors.secondary, maxLines = 1)
+        }
+        if (folder) {
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                CompositionLocalProvider(LocalContentColor provides colors.secondary) {
+                    SymbolButton(
+                        R.drawable.ic_more_vert,
+                        stringResource(R.string.folder_options, title),
+                        { menu = true },
+                    )
+                }
+                LensDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    onRename?.let { rename ->
+                        FolderMenuItem(R.drawable.ic_edit, R.string.rename_folder) {
+                            menu = false
+                            rename()
+                        }
+                    }
+                    onDelete?.let { delete ->
+                        FolderMenuItem(R.drawable.ic_delete, R.string.delete_folder) {
+                            menu = false
+                            delete()
+                        }
+                    }
+                }
+            }
+        } else {
+            Box(Modifier.width(DragHandleSize), contentAlignment = Alignment.Center) {
+                Text(count.toString(), color = colors.secondary, maxLines = 1)
+            }
         }
     }
+}
+
+@Composable
+private fun FolderMenuItem(@DrawableRes icon: Int, label: Int, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    DropdownMenuItem(
+        text = { Text(stringResource(label), color = colors.primary) },
+        leadingIcon = { Symbol(icon, contentDescription = null, tint = colors.primary) },
+        onClick = onClick,
+    )
 }
 
 /** A choice of [choices], such as the sort order, as an outlined pill chip opening a menu of them. */
