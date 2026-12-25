@@ -65,6 +65,11 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - **Menus** aren't outlined. In the light theme they're filled with the background and set apart by a 3dp shadow
   (`MenuElevation`). In the dark theme, where a shadow can't be seen, they're filled 8% from the background toward
   primary: the one shade outside the three colors (`menuColor()`). Build dropdown menus with `LensDropdownMenu`.
+- **Monochrome icons** (Appearance) are the other exception: Pixel Launcher's themed-icon tones (`IconTones`), a
+  tinted fill and symbol from the system's accent, so they stand apart from groups' neutral fill. They replace only an
+  app's own icon: icon pack and custom icons stay as chosen. `IconRenderer.renderMonochrome` uses the icon's monochrome
+  layer (Android 13+) or generates a symbol from how its colors differ from its background, fitted to half the icon.
+  `ThemeIconTones` follows the theme setting, night mode and new system colors, and icons re-render when they change.
 - **App icons** (the home grid, the Apps list, About's Lens Launcher icon) keep Pixel Launcher's soft shadow,
   from `IconRenderer.renderShaped(..., shadow = true)`. Besides menus, it is the only shadow in settings. Icon pack
   icons that aren't adaptive keep the pack's own shape, and `renderPackIcon` casts the shadow from their outline.

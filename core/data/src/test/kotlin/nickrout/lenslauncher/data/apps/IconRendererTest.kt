@@ -5,6 +5,7 @@ import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ClipDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.collect.Range
@@ -138,5 +139,83 @@ class IconRendererTest {
         assertThat(bitmap.getPixel(40, 50)).isEqualTo(Color.BLUE)
         // Outside the half-size app icon, the back shows.
         assertThat(bitmap.getPixel(10, 50)).isEqualTo(Color.BLUE)
+    }
+
+    private val tones = IconTones(fill = Color.rgb(0x40, 0x48, 0x4C), symbol = Color.rgb(0xC1, 0xE8, 0xFF))
+
+    /** A square of [color], [fraction] of the drawable's size, in its middle. */
+    private fun square(color: Int, fraction: Float) = InsetDrawable(ColorDrawable(color), (1 - fraction) / 2)
+
+    private fun assertSymbolAt(bitmap: android.graphics.Bitmap, x: Int, y: Int) =
+        assertWithMessage("symbol at $x,$y").that(bitmap.getPixel(x, y)).isEqualTo(tones.symbol)
+
+    private fun assertFillAt(bitmap: android.graphics.Bitmap, x: Int, y: Int) =
+        assertWithMessage("fill at $x,$y").that(bitmap.getPixel(x, y)).isEqualTo(tones.fill)
+
+    @Test
+    fun monochrome_drawsTheIconsOwnMonochromeLayer() {
+        // A full-bleed red foreground would generate a solid symbol, so a symbol only in the middle is the layer.
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.WHITE), ColorDrawable(Color.RED), square(Color.BLACK, 0.2f))
+        val bitmap = IconRenderer.renderMonochrome(icon, size, IconShape.SQUARE, tones)
+        assertSymbolAt(bitmap, 50, 50)
+        assertFillAt(bitmap, 30, 50)
+    }
+
+    @Test
+    fun monochrome_withoutALayer_generatesTheSymbol_fromALightSymbolOnAColor() {
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.BLUE), square(Color.WHITE, 0.3f))
+        val bitmap = IconRenderer.renderMonochrome(icon, size, IconShape.SQUARE, tones)
+        assertSymbolAt(bitmap, 50, 50)
+        assertFillAt(bitmap, 15, 50)
+    }
+
+    @Test
+    fun monochrome_withoutALayer_generatesTheSymbol_fromADarkSymbolOnWhite() {
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.WHITE), square(Color.DKGRAY, 0.3f))
+        val bitmap = IconRenderer.renderMonochrome(icon, size, IconShape.SQUARE, tones)
+        assertSymbolAt(bitmap, 50, 50)
+        assertFillAt(bitmap, 15, 50)
+    }
+
+    @Test
+    fun monochrome_aGeneratedSymbol_isFittedToHalfTheIcon() {
+        // A tiny symbol is drawn at the size a designed monochrome layer's would be.
+        val icon = AdaptiveIconDrawable(ColorDrawable(Color.BLUE), square(Color.WHITE, 0.1f))
+        val bitmap = IconRenderer.renderMonochrome(icon, size, IconShape.SQUARE, tones)
+        val row = (0 until size).filter { bitmap.getPixel(it, 50) == tones.symbol }
+        assertThat(row.last() - row.first() + 1).isIn(Range.closed(42, 50))
+    }
+
+    @Test
+    fun monochrome_aLegacyIcon_readsItsBackgroundFromInsideItsOutline() {
+        // A legacy icon: a pale square with a colored mark, transparent around it.
+        val icon = LayerDrawable(arrayOf(square(Color.LTGRAY, 0.8f), square(Color.RED, 0.2f)))
+        val bitmap = IconRenderer.renderMonochrome(icon, size, IconShape.SQUARE, tones)
+        // Only the mark is the symbol, fitted to half the icon; the pale square around it is not.
+        assertSymbolAt(bitmap, 50, 50)
+        assertFillAt(bitmap, 15, 50)
+    }
+
+    @Test
+    fun monochrome_aLegacyIconOfOneColor_becomesItsOutline() {
+        val icon = square(Color.RED, 0.5f)
+        val bitmap = IconRenderer.renderMonochrome(icon, size, IconShape.SQUARE, tones)
+        assertSymbolAt(bitmap, 50, 50)
+        assertSymbolAt(bitmap, 30, 50)
+        assertFillAt(bitmap, 15, 50)
+    }
+
+    @Test
+    fun iconTones_comeFromTheSystemPalette_orTheDefaultBlue() {
+        val names = mapOf(
+            android.R.color.system_neutral2_700 to 1,
+            android.R.color.system_accent1_100 to 2,
+            android.R.color.system_accent1_700 to 3,
+        )
+        val read = { id: Int -> names.getValue(id) }
+        assertThat(IconTones.of(dark = true, read)).isEqualTo(IconTones(fill = 1, symbol = 2))
+        assertThat(IconTones.of(dark = false, read)).isEqualTo(IconTones(fill = 2, symbol = 3))
+        assertThat(IconTones.of(dark = true, null)).isEqualTo(IconTones.FALLBACK_DARK)
+        assertThat(IconTones.of(dark = false, null)).isEqualTo(IconTones.FALLBACK_LIGHT)
     }
 }

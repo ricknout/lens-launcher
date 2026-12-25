@@ -40,6 +40,7 @@ class DataStoreSettingsRepositoryTest {
                 backgroundColor = Color.RED,
                 iconShape = IconShape.SEVEN_SIDED_COOKIE,
                 iconPack = "com.example.pack",
+                monochromeIcons = true,
                 sortType = SortType.OPEN_COUNT_MOST_FIRST,
                 themeMode = ThemeMode.DARK,
             )
@@ -51,6 +52,7 @@ class DataStoreSettingsRepositoryTest {
         assertThat(s.backgroundColor).isEqualTo(Color.RED)
         assertThat(s.iconShape).isEqualTo(IconShape.SEVEN_SIDED_COOKIE)
         assertThat(s.iconPack).isEqualTo("com.example.pack")
+        assertThat(s.monochromeIcons).isTrue()
         assertThat(s.sortType).isEqualTo(SortType.OPEN_COUNT_MOST_FIRST)
         assertThat(s.themeMode).isEqualTo(ThemeMode.DARK)
     }
@@ -123,11 +125,13 @@ class DataStoreSettingsRepositoryTest {
         val custom = LauncherSettings(
             iconSizeDp = 40f,
             themeMode = ThemeMode.DARK,
+            monochromeIcons = true,
             widgetsPage = true,
             hapticOnHover = !LauncherSettings().hapticOnHover,
         )
         with(custom.withDefaultAppearance()) {
             assertThat(themeMode).isEqualTo(LauncherSettings().themeMode)
+            assertThat(monochromeIcons).isFalse()
             assertThat(iconSizeDp).isEqualTo(40f)
             assertThat(widgetsPage).isTrue()
         }

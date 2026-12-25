@@ -66,6 +66,8 @@ data class LauncherSettings(
     val iconShape: IconShape = IconShape.CIRCLE,
     /** The icon pack's package name, or null for the system icons. */
     val iconPack: String? = null,
+    /** Apps' own icons drawn as a symbol on a tinted shape, as Pixel Launcher's themed icons are. */
+    val monochromeIcons: Boolean = false,
     val sortType: SortType = SortType.LABEL_ASCENDING,
     /** How apps are gathered into groups on the lens. */
     val grouping: GroupingType = GroupingType.NONE,
@@ -107,7 +109,7 @@ data class LauncherSettings(
         animationDurationMs = DEFAULT_ANIMATION_DURATION_MS,
     )
 
-    /** Restores the appearance settings only: theme, background, colors, icon shape and icon pack. */
+    /** Restores the appearance settings only: theme, background, colors, icon shape, icon pack and monochrome. */
     fun withDefaultAppearance(): LauncherSettings = LauncherSettings().let { d ->
         copy(
             themeMode = d.themeMode,
@@ -116,6 +118,7 @@ data class LauncherSettings(
             highlightColor = d.highlightColor,
             iconShape = d.iconShape,
             iconPack = d.iconPack,
+            monochromeIcons = d.monochromeIcons,
         )
     }
 

@@ -102,7 +102,7 @@ class LauncherAppsSource @Inject constructor(
         awaitClose { context.unregisterReceiver(receiver) }
     }.conflate()
 
-    override suspend fun loadApps(iconShape: IconShape, iconPack: String?): List<LauncherApp> =
+    override suspend fun loadApps(iconShape: IconShape, iconPack: String?, monochrome: IconTones?): List<LauncherApp> =
         withContext(dispatcher) {
             val pack = iconPack?.let { iconPacks.load(it) }
             val day = LocalDate.now().dayOfMonth
@@ -115,26 +115,37 @@ class LauncherAppsSource @Inject constructor(
                     val serial = userManager.getSerialNumberForUser(user)
                     launcherApps.getActivityList(null, user).map { info ->
                         coroutineContext.ensureActive()
-                        val icon = info.renderIcon(density, iconSizePx, iconShape, pack, day)
-                        info.toLauncherApp(serial, user != myUser, user, iconSizePx, icon)
+                        val icon = info.renderIcon(density, iconSizePx, iconShape, pack, day, monochrome)
+                        // Sorting by color still means the app's own colors, so read them from a small color icon.
+                        val colors = if (monochrome == null) {
+                            icon
+                        } else {
+                            info.renderIcon(density, COLOR_ICON_PX, iconShape, pack, day, null)
+                        }
+                        info.toLauncherApp(serial, user != myUser, user, iconSizePx, icon, colors)
                     }
                 }
         }
 
-    override suspend fun renderIcon(key: AppKey, sizePx: Int, iconShape: IconShape, iconPack: String?): Bitmap? =
-        withContext(dispatcher) {
-            val user = userManager.getUserForSerialNumber(key.userSerial) ?: return@withContext null
-            val info = try {
-                launcherApps.getActivityList(key.packageName, user).firstOrNull { it.componentName == key.component }
-            } catch (_: RuntimeException) {
-                null
-            } ?: return@withContext null
-            val pack = iconPack?.let { iconPacks.load(it) }
-            // An app's icon can be bitmaps, made for each density: the largest of them stay sharp the furthest.
-            val density = maxOf(context.resources.displayMetrics.densityDpi, DisplayMetrics.DENSITY_XXXHIGH)
-            val shaped = info.renderIcon(density, sizePx, iconShape, pack, LocalDate.now().dayOfMonth)
-            if (user == Process.myUserHandle()) shaped else badged(shaped, user, sizePx)
-        }
+    override suspend fun renderIcon(
+        key: AppKey,
+        sizePx: Int,
+        iconShape: IconShape,
+        iconPack: String?,
+        monochrome: IconTones?,
+    ): Bitmap? = withContext(dispatcher) {
+        val user = userManager.getUserForSerialNumber(key.userSerial) ?: return@withContext null
+        val info = try {
+            launcherApps.getActivityList(key.packageName, user).firstOrNull { it.componentName == key.component }
+        } catch (_: RuntimeException) {
+            null
+        } ?: return@withContext null
+        val pack = iconPack?.let { iconPacks.load(it) }
+        // An app's icon can be bitmaps, made for each density: the largest of them stay sharp the furthest.
+        val density = maxOf(context.resources.displayMetrics.densityDpi, DisplayMetrics.DENSITY_XXXHIGH)
+        val shaped = info.renderIcon(density, sizePx, iconShape, pack, LocalDate.now().dayOfMonth, monochrome)
+        if (user == Process.myUserHandle()) shaped else badged(shaped, user, sizePx)
+    }
 
     /** [shaped] with Android's work badge, as work apps show it. */
     private fun badged(shaped: Bitmap, user: UserHandle, sizePx: Int): Bitmap =
@@ -142,7 +153,7 @@ class LauncherAppsSource @Inject constructor(
 
     /**
      * The app's icon from [pack] if it has one, else drawn on the pack's fallback back and mask if it has those,
-     * else the app's own icon in [shape].
+     * else the app's own icon in [shape], as a monochrome one in those tones with [monochrome].
      */
     private fun LauncherActivityInfo.renderIcon(
         density: Int,
@@ -150,6 +161,7 @@ class LauncherAppsSource @Inject constructor(
         shape: IconShape,
         pack: IconPack?,
         dayOfMonth: Int,
+        monochrome: IconTones?,
     ): Bitmap {
         if (pack != null) {
             // A pack's drawable can still fail as it draws. The app's own icon is better than no app.
@@ -171,7 +183,14 @@ class LauncherAppsSource @Inject constructor(
             } catch (_: RuntimeException) {
             }
         }
-        return IconRenderer.renderShaped(iconOrDefault(density), sizePx, shape, shadow = true)
+        val own = iconOrDefault(density)
+        if (monochrome != null) {
+            try {
+                return IconRenderer.renderMonochrome(own, sizePx, shape, monochrome)
+            } catch (_: RuntimeException) {
+            }
+        }
+        return IconRenderer.renderShaped(own, sizePx, shape, shadow = true)
     }
 
     /**
@@ -190,6 +209,7 @@ class LauncherAppsSource @Inject constructor(
         user: UserHandle,
         iconSizePx: Int,
         shaped: Bitmap,
+        colors: Bitmap,
     ): LauncherApp {
         val icon = if (isWorkProfile) badged(shaped, user, iconSizePx) else shaped
         return LauncherApp(
@@ -197,7 +217,7 @@ class LauncherAppsSource @Inject constructor(
             label = label.toString(),
             installTime = firstInstallTime,
             icon = icon,
-            dominantColor = IconRenderer.dominantColor(shaped),
+            dominantColor = IconRenderer.dominantColor(colors).also { if (colors !== shaped) colors.recycle() },
             isWorkProfile = isWorkProfile,
             category = applicationInfo.category,
         )
@@ -207,6 +227,9 @@ class LauncherAppsSource @Inject constructor(
         /** Icons are rasterized once at this size; large enough for a magnified lens without excess memory. */
         const val ICON_SIZE_DP = 72
         const val MAX_ICON_PX = 256
+
+        /** The size an app's own colors are read from when its icon is monochrome. */
+        private const val COLOR_ICON_PX = 48
 
         private val PROFILE_ACTIONS = buildList {
             add(Intent.ACTION_MANAGED_PROFILE_ADDED)

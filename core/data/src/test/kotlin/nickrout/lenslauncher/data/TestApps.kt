@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.onSubscription
 import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.apps.AppSource
 import nickrout.lenslauncher.data.apps.CustomIcons
+import nickrout.lenslauncher.data.apps.IconTones
+import nickrout.lenslauncher.data.apps.IconTonesSource
 import nickrout.lenslauncher.data.apps.LauncherApp
 import nickrout.lenslauncher.data.pro.ProEvent
 import nickrout.lenslauncher.data.pro.ProRepository
@@ -45,10 +47,13 @@ class FakeAppSource(var apps: List<LauncherApp> = emptyList()) : AppSource {
 
     override val dateChanges: Flow<Unit> = dateTrigger
 
-    override suspend fun loadApps(iconShape: IconShape, iconPack: String?): List<LauncherApp> {
+    val lastMonochrome = MutableStateFlow<IconTones?>(null)
+
+    override suspend fun loadApps(iconShape: IconShape, iconPack: String?, monochrome: IconTones?): List<LauncherApp> {
         loadCount.value++
         lastIconShape.value = iconShape
         lastIconPack.value = iconPack
+        lastMonochrome.value = monochrome
         return apps
     }
 
@@ -62,6 +67,10 @@ class FakeAppSource(var apps: List<LauncherApp> = emptyList()) : AppSource {
     fun notifyDateChanged() {
         dateTrigger.tryEmit(Unit)
     }
+}
+
+class FakeIconTones(initial: IconTones = IconTones.FALLBACK_LIGHT) : IconTonesSource {
+    override val tones = MutableStateFlow(initial)
 }
 
 class FakeSettingsRepository(initial: LauncherSettings = LauncherSettings()) : SettingsRepository {

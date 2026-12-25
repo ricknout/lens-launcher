@@ -105,17 +105,22 @@ class DefaultAppRepository @Inject constructor(
     private val settings: SettingsRepository,
     pro: ProRepository,
     private val customIcons: CustomIcons,
+    private val tones: IconTonesSource,
     private val clock: Clock,
     @ApplicationScope scope: CoroutineScope,
 ) : AppRepository {
 
-    private val installed = settings.settings
-        .map { it.iconShape to it.iconPack }
+    private val installed = combine(settings.settings, tones.tones) { s, t ->
+        IconLook(s.iconShape, s.iconPack, t.takeIf { s.monochromeIcons })
+    }
         .distinctUntilChanged()
-        .flatMapLatest { (shape, iconPack) ->
-            val changes = if (iconPack == null) source.changes else merge(source.changes, source.dateChanges)
-            changes.flatMapLatest { flow { emit(source.loadApps(shape, iconPack)) } }
+        .flatMapLatest { look ->
+            val changes = if (look.pack == null) source.changes else merge(source.changes, source.dateChanges)
+            changes.flatMapLatest { flow { emit(source.loadApps(look.shape, look.pack, look.monochrome)) } }
         }
+
+    /** What app icons are drawn with. */
+    private data class IconLook(val shape: IconShape, val pack: String?, val monochrome: IconTones?)
 
     override val apps: StateFlow<List<AppEntry>?> = combine(
         installed,
@@ -179,10 +184,11 @@ class DefaultAppRepository @Inject constructor(
 
     override suspend fun renderIcon(key: AppKey, sizePx: Int): Bitmap? {
         val current = settings.settings.first()
+        val monochrome = if (current.monochromeIcons) tones.tones.first() else null
         // A chosen icon shows only with Pro, so look at what's shown rather than what's stored.
         val custom = apps.value?.firstOrNull { it.app.key == key }?.let { it.app.icon !== it.originalIcon } == true
         return custom.takeIf { it }?.let { customIcons.renderOnce(key.id, current.iconShape, sizePx) }
-            ?: source.renderIcon(key, sizePx, current.iconShape, current.iconPack)
+            ?: source.renderIcon(key, sizePx, current.iconShape, current.iconPack, monochrome)
     }
 
     override suspend fun customize(key: AppKey, label: String?, icon: IconChange): Boolean {

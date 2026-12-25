@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import nickrout.lenslauncher.data.FakeAppSource
 import nickrout.lenslauncher.data.FakeCustomIcons
+import nickrout.lenslauncher.data.FakeIconTones
 import nickrout.lenslauncher.data.FakeProRepository
 import nickrout.lenslauncher.data.FakeSettingsRepository
 import nickrout.lenslauncher.data.db.LensDatabase
@@ -33,6 +34,7 @@ class DefaultAppRepositoryTest {
     private val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LensDatabase::class.java)
         .allowMainThreadQueries()
         .build()
+    private val tones = FakeIconTones()
     private val source = FakeAppSource(listOf(testApp("Maps"), testApp("Browser"), testApp("Camera")))
     private val settings = FakeSettingsRepository()
     private val pro = FakeProRepository(ProState.PRO)
@@ -41,8 +43,17 @@ class DefaultAppRepositoryTest {
 
     @After fun tearDown() = db.close()
 
-    private fun kotlinx.coroutines.test.TestScope.repository() =
-        DefaultAppRepository(source, db.appPrefsDao(), db.folderDao(), settings, pro, icons, clock, backgroundScope)
+    private fun kotlinx.coroutines.test.TestScope.repository() = DefaultAppRepository(
+        source,
+        db.appPrefsDao(),
+        db.folderDao(),
+        settings,
+        pro,
+        icons,
+        tones,
+        clock,
+        backgroundScope,
+    )
 
     private suspend fun AppRepository.labels() = apps.filterNotNull().first().map { it.app.label }
 
@@ -234,6 +245,35 @@ class DefaultAppRepositoryTest {
         assertThat(source.lastIconPack.value).isNull()
         settings.update { it.copy(iconPack = "com.example.pack") }
         assertThat(source.lastIconPack.first { it == "com.example.pack" }).isNotNull()
+    }
+
+    @Test
+    fun monochrome_loadsWithTheThemesTones_andReloadsWhenTheyChange() = runTest {
+        val repo = repository()
+        repo.labels()
+        backgroundScope.launch { repo.apps.collect {} }
+        assertThat(source.lastMonochrome.value).isNull()
+
+        settings.update { it.copy(monochromeIcons = true) }
+        assertThat(source.lastMonochrome.first { it != null }).isEqualTo(IconTones.FALLBACK_LIGHT)
+
+        tones.tones.value = IconTones.FALLBACK_DARK
+        assertThat(source.lastMonochrome.first { it == IconTones.FALLBACK_DARK }).isNotNull()
+
+        settings.update { it.copy(monochromeIcons = false) }
+        assertThat(source.lastMonochrome.first { it == null }).isNull()
+    }
+
+    @Test
+    fun themeChange_withoutMonochrome_doesNotReload() = runTest {
+        val repo = repository()
+        repo.labels()
+        backgroundScope.launch { repo.apps.collect {} }
+        testScheduler.advanceUntilIdle()
+        val loads = source.loads
+        tones.tones.value = IconTones.FALLBACK_DARK
+        testScheduler.advanceUntilIdle()
+        assertThat(source.loads).isEqualTo(loads)
     }
 
     @Test

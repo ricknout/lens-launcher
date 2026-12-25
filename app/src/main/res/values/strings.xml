@@ -217,6 +217,8 @@
     <string name="icon_shape_circle">Circle</string>
     <string name="icon_shape_square">Square</string>
     <string name="setting_icon_pack">Icon pack</string>
+    <string name="setting_monochrome_icons">Monochrome icons</string>
+    <string name="setting_monochrome_icons_summary">Themed to match Lens Launcher</string>
     <string name="icon_pack_system">System icons</string>
     <string name="icon_pack_get">Get icon packs</string>
     <string name="icon_pack_get_summary">Find more on Google Play</string>
