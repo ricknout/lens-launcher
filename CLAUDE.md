@@ -170,9 +170,11 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   and the task copies the images into `app/src/main/play/listings/en-US/graphics/`, but only if every device passed.
   Other instrumented runs leave the `store` package out. Play allows up to eight per device; keep the README in the
   same order.
-  promote.yml uploads them with `publishReleaseListing`, which skips unchanged sets and, with no text files there,
-  never touches the listing text. Don't add `title.txt` or descriptions there unless the listing should be managed
-  from the repo.
+  promote.yml uploads them with `publishReleaseListing`, which skips unchanged sets.
+- The Play listing's text is managed from the repo: `title.txt`, `short-description.txt` and `full-description.txt`
+  in `app/src/main/play/listings/en-US/`, which promote.yml uploads with the screenshots, overwriting edits made in
+  Play Console. Play allows 30, 80 and 4000 characters. Keep the description's features and Pro list in step with
+  the README, and change them when a release adds or changes a feature.
 - Widgets are hosted with `WidgetHost.HOST_ID` (1024). Never change it: every placed widget belongs to that host,
   and the restore broadcast (`WidgetRestoreReceiver`) names it. In widget gestures, read `positionChange()` before
   consuming a change, since a consumed change reports no movement.
