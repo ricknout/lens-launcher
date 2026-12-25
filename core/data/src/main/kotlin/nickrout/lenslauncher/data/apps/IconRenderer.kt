@@ -173,6 +173,32 @@ object IconRenderer {
         return withShadow(content, sizePx)
     }
 
+    /**
+     * Renders a group's icon as Pixel Launcher draws a folder: [shape] filled with [fill], holding up to the first
+     * four of [previews] (the group's app icons) in a 2×2 grid, with the shadow app icons have.
+     */
+    fun renderFolder(previews: List<Bitmap>, sizePx: Int, shape: IconShape, @ColorInt fill: Int): Bitmap {
+        val contentPx = sizePx - 2 * shadowInset(sizePx)
+        val content = createBitmap(contentPx, contentPx)
+        val canvas = Canvas(content)
+        canvas.drawPath(shapePath(shape, contentPx.toFloat()), Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fill })
+        val cell = contentPx * FOLDER_PREVIEW_SCALE
+        val gap = contentPx * FOLDER_PREVIEW_GAP
+        val start = (contentPx - 2 * cell - gap) / 2
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        previews.take(FOLDER_PREVIEWS).forEachIndexed { i, preview ->
+            val left = start + (i % 2) * (cell + gap)
+            val top = start + (i / 2) * (cell + gap)
+            canvas.drawBitmap(preview, null, RectF(left, top, left + cell, top + cell), paint)
+        }
+        return withShadow(content, sizePx)
+    }
+
+    /** How many app icons a folder icon previews, and each one's size and the gap between them, of the folder's. */
+    private const val FOLDER_PREVIEWS = 4
+    private const val FOLDER_PREVIEW_SCALE = 0.34f
+    private const val FOLDER_PREVIEW_GAP = 0.04f
+
     /** Places [content] inset in a bitmap of [sizePx] over the icon shadow cast from its own alpha. */
     private fun withShadow(content: Bitmap, sizePx: Int): Bitmap {
         val inset = shadowInset(sizePx).toFloat()
