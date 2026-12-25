@@ -1,5 +1,3 @@
-A unique, efficient way to browse and launch your apps.
-
 Instead of scrolling long lists or swiping through pages, Lens Launcher shows every app on one equispaced grid, with a graphical fisheye lens to zoom, pan and launch them with a single gesture.
 
 The lens
