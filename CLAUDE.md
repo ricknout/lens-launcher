@@ -128,7 +128,8 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   - Compose pauses animations while home is stopped, so they're ended on `ON_STOP`: otherwise a panel closing as an
     app opens from it plays out when home shows again.
   - "Names on the lens" (Feedback & display) shows groups' names, or every name, beneath the icons, measured once
-    at rest and scaled with each icon, up to 18sp. A touch on a name's text counts as its icon, but only where it's
+    at rest and scaled with each icon, up to 18sp. Each is drawn once into a bitmap at 18sp, shadow and all
+    (`nameImage`), since laying out and drawing that much text every frame slows the lens on a dense grid. A touch on a name's text counts as its icon, but only where it's
     on no icon at all, so names never take a touch from a neighbor in a dense grid.
   - In Settings → Apps, groups show as headings. In the custom order an app moves only within its group, and the
     drag stops at the group's edge: rows elsewhere are disabled for the reorder library, which otherwise expects every

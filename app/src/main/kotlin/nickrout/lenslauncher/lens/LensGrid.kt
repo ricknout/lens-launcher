@@ -43,8 +43,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -62,6 +65,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -272,7 +276,12 @@ fun LensGrid(
         textAlign = TextAlign.Center,
     )
     // Names on the lens, measured once each (by name and width) rather than on every frame.
-    val nameLayouts = remember(nameStyle) { HashMap<Pair<String, Int>, TextLayoutResult>() }
+    val nameImages = remember(nameStyle, density) { HashMap<Pair<String, Int>, NameImage>() }
+    var namePitch: Pair<NamePitchKey, Float>? = null
+    var lastNameImage: NameImage? = null
+    val nameRect = remember { RectF() }
+    val nameHit = remember { RectF() }
+    val layoutDirection = LocalLayoutDirection.current
 
     val currentItems by rememberUpdatedState(items)
     val currentStyle by rememberUpdatedState(style)
@@ -300,39 +309,81 @@ fun LensGrid(
     fun openPanel(): GroupPanel? = state.panel?.takeIf { state.openGroup >= 0 }
 
     /**
+     * [label] as a name on the lens, [width] wide, drawn once into a bitmap at its largest size, shadow and all, and
+     * cropped to its text, so the lens draws names as it draws icons rather than laying out text every frame.
+     */
+    fun nameImage(label: String, width: Int): NameImage = nameImages.getOrPut(label to width) {
+        if (nameImages.size >= MAX_NAME_IMAGES) nameImages.clear()
+        val layout = textMeasurer.measure(
+            label,
+            nameStyle,
+            overflow = TextOverflow.Ellipsis,
+            maxLines = 1,
+            constraints = Constraints.fixedWidth(width),
+        )
+        val pad = with(density) { NAME_SHADOW_ROOM.toPx() }
+        val left = (layout.getLineLeft(0) - pad).coerceAtLeast(0f)
+        val right = (layout.getLineRight(0) + pad).coerceAtMost(width.toFloat())
+        val textWidth = (right - left).coerceAtLeast(1f)
+        val height = layout.size.height.toFloat()
+        val image = ImageBitmap(ceil(textWidth * NAME_MAX_GROWTH).toInt(), ceil(height * NAME_MAX_GROWTH).toInt())
+        CanvasDrawScope().draw(
+            density,
+            layoutDirection,
+            androidx.compose.ui.graphics.Canvas(image),
+            Size(image.width.toFloat(), image.height.toFloat()),
+        ) {
+            scale(NAME_MAX_GROWTH, pivot = Offset.Zero) { drawText(layout, topLeft = Offset(-left, 0f)) }
+        }
+        val bitmap = image.asAndroidBitmap().apply {
+            setHasMipMap(true)
+            prepareToDraw()
+        }
+        NameImage(bitmap, left, textWidth, height)
+    }
+
+    /**
      * Where [item]'s name goes beneath its icon (item [index] of [rects]), if it always shows ([LensStyle.lensNames]):
      * as wide as the grid's columns are at rest ([pitch]), and growing with its icon as the lens magnifies it, up to
      * [LENS_NAME_MAX_SIZE].
      */
-    fun placeName(item: LensItem, index: Int, rects: FloatArray, style: LensStyle, pitch: Float): PlacedName? {
-        if (style.lensNames == LensNames.NONE || (style.lensNames == LensNames.GROUPS && !item.isGroup)) return null
-        val width = with(density) { (pitch - 2 * PANEL_LABEL_INSET.toPx()) }.roundToInt().coerceAtLeast(0)
-        val layout = nameLayouts.getOrPut(item.label to width) {
-            if (nameLayouts.size >= MAX_NAME_LAYOUTS) nameLayouts.clear()
-            textMeasurer.measure(
-                item.label,
-                nameStyle,
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 1,
-                constraints = Constraints.fixedWidth(width),
-            )
-        }
+    fun placeName(
+        item: LensItem,
+        index: Int,
+        rects: FloatArray,
+        style: LensStyle,
+        pitch: Float,
+        into: RectF,
+    ): Boolean {
+        if (style.lensNames == LensNames.NONE || (style.lensNames == LensNames.GROUPS && !item.isGroup)) return false
+        val width = with(density) { (pitch - 2 * PANEL_LABEL_INSET.toPx()) }.roundToInt().coerceAtLeast(1)
+        val image = nameImage(item.label, width)
         val o = index * 4
-        val grown = ((rects[o + 2] - rects[o]) / currentIconSizePx)
-            .coerceIn(1f, LENS_NAME_MAX_SIZE.value / PANEL_LABEL_SIZE.value)
+        val grown = ((rects[o + 2] - rects[o]) / currentIconSizePx).coerceIn(1f, NAME_MAX_GROWTH)
         val center = (rects[o] + rects[o + 2]) / 2
         val top = rects[o + 3] + with(density) { LENS_NAME_GAP.toPx() } * grown
-        return PlacedName(layout, Offset(center - width / 2f, top), Offset(center, top), grown)
+        // As the name would be drawn across the column and grown about its top middle, cropped to its own text.
+        val left = center + (image.left - width / 2f) * grown
+        into.set(left, top, left + image.width * grown, top + image.height * grown)
+        lastNameImage = image
+        return true
     }
 
-    /** How far apart the grid's columns are at rest, which is as wide as a name on the lens can be. */
+    /**
+     * How far apart the grid's columns are at rest, which is as wide as a name on the lens can be: worked out again
+     * only when the grid changes.
+     */
     fun namePitch(): Float {
+        val key = NamePitchKey(currentItems.size, state.size, currentInsets, currentIconSizePx)
+        namePitch?.takeIf { it.first == key }?.let { return it.second }
         restEngine.compute(currentItems.size, state.size, currentInsets, currentIconSizePx, null, 0f, currentStyle)
-        return if (currentItems.size > 1 && restEngine.rect(1).top == restEngine.rect(0).top) {
+        val pitch = if (currentItems.size > 1 && restEngine.rect(1).top == restEngine.rect(0).top) {
             restEngine.rect(1).center.x - restEngine.rect(0).center.x
         } else {
             state.size.width.toFloat()
         }
+        namePitch = key to pitch
+        return pitch
     }
 
     /** The item under [touch] on the level the finger is working, [BACK_TARGET] for the panel's back target, or -1. */
@@ -360,7 +411,7 @@ fun LensGrid(
         val pitch = namePitch()
         val rects = touchEngine.rects
         return currentItems.indices.firstOrNull { i ->
-            placeName(currentItems[i], i, rects, currentStyle, pitch)?.bounds?.contains(touch) == true
+            placeName(currentItems[i], i, rects, currentStyle, pitch, nameHit) && nameHit.contains(touch.x, touch.y)
         } ?: -1
     }
 
@@ -579,12 +630,13 @@ fun LensGrid(
 
     /** Draws the names of those of [items] that always show them, beneath their icons at [rects] ([placeName]). */
     fun DrawScope.drawNames(items: List<LensItem>, rects: FloatArray, style: LensStyle, pitch: Float, alpha: Float) {
+        val canvas = drawContext.canvas.nativeCanvas
+        iconPaint.alpha = (alpha * 255).roundToInt()
         for (i in items.indices) {
-            val name = placeName(items[i], i, rects, style, pitch) ?: continue
-            scale(name.grown, pivot = name.pivot) {
-                drawText(name.layout, topLeft = name.topLeft, alpha = alpha)
-            }
+            if (!placeName(items[i], i, rects, style, pitch, nameRect)) continue
+            canvas.drawBitmap(lastNameImage!!.bitmap, null, nameRect, iconPaint)
         }
+        iconPaint.alpha = 255
     }
 
     fun DrawScope.drawTouchSelection(touch: Offset, progress: Float) {
@@ -1238,23 +1290,23 @@ private val PANEL_ICON = 52.dp
 private val PANEL_ICON_TOP = 8.dp
 private val PANEL_LABEL_GAP = 6.dp
 
-/** A name on the lens, placed beneath its icon: drawn at [topLeft], grown by [grown] about [pivot]. */
-internal class PlacedName(val layout: TextLayoutResult, val topLeft: Offset, val pivot: Offset, val grown: Float) {
-    /** Where its text is drawn, which a touch can choose it by. */
-    val bounds: Rect
-        get() {
-            fun x(at: Float) = pivot.x + (topLeft.x + at - pivot.x) * grown
-            return Rect(
-                x(layout.getLineLeft(0)),
-                pivot.y,
-                x(layout.getLineRight(0)),
-                pivot.y + layout.size.height * grown,
-            )
-        }
-}
+/**
+ * A name on the lens, drawn into [bitmap] at its largest size: the part of its line from [left] that its text (and
+ * shadow) takes, [width] by [height] at its smallest size.
+ */
+internal class NameImage(val bitmap: Bitmap, val left: Float, val width: Float, val height: Float)
 
-/** Enough measured names on the lens for every app, at a few widths, before they're measured afresh. */
-private const val MAX_NAME_LAYOUTS = 1_000
+/** What the grid's column spacing at rest depends on. */
+internal data class NamePitchKey(val count: Int, val size: IntSize, val insets: LensInsets, val iconSizePx: Float)
+
+/** How much a name on the lens grows with its icon: from the size of an open group's names to the hover name's. */
+private val NAME_MAX_GROWTH: Float get() = LENS_NAME_MAX_SIZE.value / PANEL_LABEL_SIZE.value
+
+/** Room beside a name's text for its shadow, in its bitmap. */
+private val NAME_SHADOW_ROOM = 2.dp
+
+/** Enough names on the lens for every app, at a couple of widths, before they're drawn afresh. */
+private const val MAX_NAME_IMAGES = 600
 
 /** How far a name on the lens sits beneath its icon, below the new-app tag, and the largest it grows to. */
 private val LENS_NAME_GAP = 10.dp

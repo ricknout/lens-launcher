@@ -410,6 +410,10 @@ class LensGridTest {
     fun screenshot_lensRaised_touchSelectionFollowsShape() =
         raiseLensAndCapture(style.copy(iconShape = IconShape.SUNNY), "lens_raised_sunny")
 
+    @Test
+    fun screenshot_lensRaised_withNames() =
+        raiseLensAndCapture(style.copy(lensNames = LensNames.ALL), "lens_raised_names")
+
     private fun raiseLensAndCapture(style: LensStyle, name: String) {
         setContent(style)
         val target = restingCenter(22)
