@@ -27,6 +27,7 @@ import nickrout.lenslauncher.settings.components.IconShapeItem
 import nickrout.lenslauncher.settings.components.NavigationItem
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
+import nickrout.lenslauncher.settings.components.SwitchItem
 import nickrout.lenslauncher.settings.components.Symbol
 
 private enum class ColorTarget { BACKGROUND, HIGHLIGHT }
@@ -104,6 +105,14 @@ fun AppearanceScreen(
                 title = stringResource(R.string.setting_icon_pack),
                 summary = iconPackSummary(settings.iconPack, iconPacks),
                 onClick = { choosingIconPack = true },
+            )
+        }
+        item(key = "monochrome") {
+            SwitchItem(
+                title = stringResource(R.string.setting_monochrome_icons),
+                summary = stringResource(R.string.setting_monochrome_icons_summary),
+                checked = settings.monochromeIcons,
+                onCheckedChange = { v -> onUpdate { it.copy(monochromeIcons = v) } },
             )
         }
         item(key = "background") {

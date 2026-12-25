@@ -54,6 +54,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             highlightColor = this[Keys.HIGHLIGHT_COLOR],
             iconShape = enumOrDefault(this[Keys.ICON_SHAPE], defaults.iconShape),
             iconPack = this[Keys.ICON_PACK],
+            monochromeIcons = this[Keys.MONOCHROME_ICONS] ?: defaults.monochromeIcons,
             sortType = enumOrDefault(this[Keys.SORT], defaults.sortType),
             grouping = enumOrDefault(this[Keys.GROUPING], defaults.grouping),
             groupSingleApps = this[Keys.GROUP_SINGLE_APPS] ?: defaults.groupSingleApps,
@@ -85,6 +86,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         setOrRemove(Keys.HIGHLIGHT_COLOR, s.highlightColor)
         this[Keys.ICON_SHAPE] = s.iconShape.name
         setOrRemove(Keys.ICON_PACK, s.iconPack)
+        this[Keys.MONOCHROME_ICONS] = s.monochromeIcons
         this[Keys.SORT] = s.sortType.name
         this[Keys.GROUPING] = s.grouping.name
         this[Keys.GROUP_SINGLE_APPS] = s.groupSingleApps
@@ -122,6 +124,7 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val HIGHLIGHT_COLOR = intPreferencesKey("highlight_color")
         val ICON_SHAPE = stringPreferencesKey("icon_shape")
         val ICON_PACK = stringPreferencesKey("icon_pack")
+        val MONOCHROME_ICONS = booleanPreferencesKey("monochrome_icons")
         val SORT = stringPreferencesKey("sort_type")
         val GROUPING = stringPreferencesKey("grouping")
         val GROUP_SINGLE_APPS = booleanPreferencesKey("group_single_apps")

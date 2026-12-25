@@ -118,6 +118,20 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun appearance_monochromeSwitchUpdatesSettings() {
+        var settings by mutableStateOf(LauncherSettings())
+        themed {
+            AppearanceScreen(settings, iconPacks = emptyList(), onUpdate = {
+                settings = it(settings)
+            }, onReset = {}, onBack = {})
+        }
+        compose.onNodeWithText("Monochrome icons").assertIsOff().performClick()
+        assertThat(settings.monochromeIcons).isTrue()
+        compose.onNodeWithText("Monochrome icons").assertIsOn().performClick()
+        assertThat(settings.monochromeIcons).isFalse()
+    }
+
+    @Test
     fun appearance_iconPackSheetSelectsAPack() {
         var settings by mutableStateOf(LauncherSettings())
         val packs = listOf(fakeIconPack(1, "Arcticons"), fakeIconPack(2, "Delta"))
