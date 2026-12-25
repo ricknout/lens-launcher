@@ -123,12 +123,12 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
     or resting on its back target, returns to the lens; lifting on a group, or tapping it, keeps the panel open.
   - The hold delay times both groups and the app menu. Its slider always shows, with the same summary.
   - The app menu closes the same way (`withinMenu`): moving out of both the held app and its menu, past the touch
-    slop as out of a panel, closes it. The lens doesn't jump to the finger, past the apps between: it keeps its
-    distance and closes it as the finger moves, and slowly over time (`catchUpAfterMenu`).
+    slop as out of a panel, closes it. The lens doesn't jump to the finger: it moves with it at once and closes the
+    distance left quickly, as the menu fades (`catchUpAfterMenu`).
   - Compose pauses animations while home is stopped, so they're ended on `ON_STOP`: otherwise a panel closing as an
     app opens from it plays out when home shows again.
   - "Names on the lens" (Feedback & display) shows groups' names, or every name, beneath the icons, measured once
-    at rest and scaled with each icon.
+    at rest and scaled with each icon, up to 18sp.
   - In Settings → Apps, groups show as headings. In the custom order an app moves only within its group, and the
     drag stops at the group's edge: rows elsewhere are disabled for the reorder library, which otherwise expects every
     move it asks for to happen. In Folders mode an app crosses headings, into or out of a folder.

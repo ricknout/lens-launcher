@@ -85,7 +85,6 @@ import kotlin.math.ceil
 import kotlin.math.exp
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
@@ -313,16 +312,15 @@ fun LensGrid(
     }
 
     /**
-     * The app menu closed as the finger moved away to [finger]. Rather than jump there, past the apps in between, the
-     * lens keeps its distance from the finger, and closes it as the finger moves ([followFinger]) and, once the menu
-     * has shrunk back into the held app, gently over time, so it passes apps at about the finger's own pace.
+     * The app menu closed as the finger moved away to [finger]. Rather than jump there from the held app, the lens
+     * moves with the finger at once ([followFinger]) and closes the distance left to it quickly, in about the time
+     * the menu takes to shrink away, so it lands on the next app rather than skipping past it.
      */
     fun catchUpAfterMenu(finger: Offset) {
         state.finger = finger
         state.lensOffset = (state.touch ?: finger) - finger
         state.catchUp?.cancel()
         state.catchUp = scope.launch {
-            delay(MENU_CLOSE_MS)
             var last = withFrameNanos { it }
             while (true) {
                 val now = withFrameNanos { it }
@@ -339,18 +337,15 @@ fun LensGrid(
         }
     }
 
-    /** The finger moved to [position]: the lens goes with it, while catching up, by less of the distance left. */
-    fun followFinger(position: Offset, catchUpDistance: Float) {
-        val finger = state.finger
+    /** The finger moved to [position]: the lens goes with it, still the distance it has left to catch up. */
+    fun followFinger(position: Offset) {
         val offset = state.lensOffset
-        if (finger == null || offset == null) {
+        if (state.finger == null || offset == null) {
             state.touch = position
             return
         }
-        val left = offset * exp(-(position - finger).getDistance() / catchUpDistance)
         state.finger = position
-        state.lensOffset = left
-        state.touch = position + left
+        state.touch = position + offset
     }
 
     fun openMenu(index: Int) {
@@ -547,7 +542,7 @@ fun LensGrid(
             if (style.lensNames == LensNames.GROUPS && !item.isGroup) continue
             val o = i * 4
             val iconWidth = rects[o + 2] - rects[o]
-            val grown = (iconWidth / iconSizePx).coerceIn(1f, LENS_NAME_MAX_GROWTH)
+            val grown = (iconWidth / iconSizePx).coerceIn(1f, LENS_NAME_MAX_SIZE.value / PANEL_LABEL_SIZE.value)
             val layout = textMeasurer.measure(
                 item.label,
                 nameStyle,
@@ -776,7 +771,7 @@ fun LensGrid(
                                     }
                                 }
                                 if (state.moving) {
-                                    followFinger(position, MENU_CATCH_UP_DISTANCE.toPx())
+                                    followFinger(position)
                                     change.consume()
                                     val openedAt = state.openedAt
                                     if (openedAt != null &&
@@ -1223,9 +1218,9 @@ private val PANEL_ICON = 52.dp
 private val PANEL_ICON_TOP = 8.dp
 private val PANEL_LABEL_GAP = 6.dp
 
-/** How far a name on the lens sits beneath its icon, below the new-app tag, and how much it grows with its icon. */
+/** How far a name on the lens sits beneath its icon, below the new-app tag, and the largest it grows to. */
 private val LENS_NAME_GAP = 10.dp
-private const val LENS_NAME_MAX_GROWTH = 1.6f
+private val LENS_NAME_MAX_SIZE = 18.sp
 
 /** Keeps neighboring app names in an open group apart. */
 private val PANEL_LABEL_INSET = 4.dp
@@ -1254,15 +1249,11 @@ internal fun withinMenu(position: Offset, anchor: Rect, items: List<Rect>, edge:
 }
 
 /**
- * After the app menu closes, how far the finger moves, and how long it rests, for the lens to close about two thirds of
- * the distance left to it.
+ * After the app menu closes, how long the lens takes to close about two thirds of the distance left to the finger:
+ * it's there in about three times this, as the menu fades.
  */
-private val MENU_CATCH_UP_DISTANCE = 64.dp
-private const val CATCH_UP_TIME_MS = 150f
+private const val CATCH_UP_TIME_MS = 35f
 private const val NANOS_PER_MS = 1_000_000f
-
-/** How long the app menu takes to shrink back into the held app: until then, only moving brings the lens closer. */
-private const val MENU_CLOSE_MS = 100L
 
 /** The app menu's own padding beyond its items, which counts as the menu when the finger moves away from it. */
 private val MENU_EDGE = 8.dp
