@@ -1,4 +1,4 @@
 Lens Launcher 5.2.2:
 
-Pro:
+Free:
 • Widgets switch between light and dark with the system, without waiting for home to restart
