@@ -1,4 +1,4 @@
-Lens Launcher 5.2.1:
+Lens Launcher 5.2.2:
 
 Free:
-• Settings' Feedback & display now mentions notifications, where notification dots and counts are turned on
+• Widgets switch between light and dark with the system, without waiting for home to restart

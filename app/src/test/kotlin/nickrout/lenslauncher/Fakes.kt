@@ -148,7 +148,7 @@ class FakeAppRepository(entries: List<AppEntry>? = null) : AppRepository {
 class FakeProRepository(initial: ProState = ProState.FREE) : ProRepository {
     override val offered: Boolean = true
     override val state = MutableStateFlow(initial)
-    override val price = MutableStateFlow<String?>("$4.99")
+    override val price = MutableStateFlow<String?>("$2.99")
     override val purchasable = MutableStateFlow(true)
     override val events: Flow<ProEvent> = emptyFlow()
 
