@@ -38,7 +38,7 @@ class ProScreensTest {
 
     @get:Rule val compose = createComposeRule()
 
-    private val free = ProUiState(ProState.FREE, price = "$4.99", purchasable = true, promptSnoozed = false)
+    private val free = ProUiState(ProState.FREE, price = "$2.99", purchasable = true, promptSnoozed = false)
 
     private fun themed(dark: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {
@@ -99,14 +99,14 @@ class ProScreensTest {
     fun pro_buysAtThePrice() {
         var bought = false
         themed { ProScreen(free, onPurchase = { bought = true }, onRestore = {}, onBack = {}) }
-        compose.onNodeWithText("Unlock Pro for $4.99").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Unlock Pro for $2.99").assertIsDisplayed().performClick()
         assertThat(bought).isTrue()
     }
 
     @Test
     fun pro_owned_offersNothingToBuy() {
         themed { ProScreen(free.copy(state = ProState.PRO), onPurchase = {}, onRestore = {}, onBack = {}) }
-        compose.onNodeWithText("Unlock Pro for $4.99").assertDoesNotExist()
+        compose.onNodeWithText("Unlock Pro for $2.99").assertDoesNotExist()
         compose.onNodeWithText("Restore purchase").assertDoesNotExist()
     }
 

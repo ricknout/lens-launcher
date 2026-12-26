@@ -61,6 +61,6 @@ class DebugProRepository @Inject constructor(
 
     private companion object {
         val DEBUG_PRO = booleanPreferencesKey("debug_pro")
-        const val STAND_IN_PRICE = 4.99
+        const val STAND_IN_PRICE = 2.99
     }
 }
