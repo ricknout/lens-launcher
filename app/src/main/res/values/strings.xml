@@ -89,6 +89,8 @@
     <string name="pro_feature_custom_order_summary">Drag apps into exactly the order you want</string>
     <string name="pro_feature_customize">Names and icons</string>
     <string name="pro_feature_customize_summary">Rename any app, or give it an icon from your photos</string>
+    <string name="pro_feature_bubble_lens">Bubble lens</string>
+    <string name="pro_feature_bubble_lens_summary">Magnify a bubble around your finger, and leave the rest still</string>
     <string name="pro_feature_lens_menu">App menu on the lens</string>
     <string name="pro_feature_lens_menu_summary">Hold on an app in the lens for its shortcuts and actions</string>
     <string name="pro_feature_folders">Folders and groups</string>
@@ -114,6 +116,10 @@
     <!-- Lens -->
     <string name="setting_icon_size">Icon size</string>
     <string name="setting_distortion">Distortion</string>
+    <string name="setting_bubble_lens">Bubble lens</string>
+    <string name="setting_bubble_lens_summary">Magnify a bubble around your finger, and leave the rest still</string>
+    <string name="setting_bubble_size">Bubble size</string>
+    <string name="setting_bubble_magnification">Magnification</string>
     <string name="setting_scale">Scale</string>
     <string name="setting_animation">Animation duration</string>
     <string name="value_dp">%1$s dp</string>

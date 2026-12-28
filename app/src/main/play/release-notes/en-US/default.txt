@@ -1,4 +1,8 @@
-Lens Launcher 5.2.2:
+Lens Launcher 5.3.0:
 
 Free:
-• Widgets switch between light and dark with the system, without waiting for home to restart
+• Opens on devices without a Google account, instead of asking to sign in to Google Play
+• The lens preview in Settings shows your apps as closely spaced as on your home screen
+
+Pro:
+• Bubble lens: a second lens, after the same 1993 paper as the original, that magnifies a bubble around your finger and leaves the rest of your apps still. Turn it on, and tune its size and magnification, in Settings → Lens

@@ -205,7 +205,11 @@ fun HomeScreen(
     val style = state.settings.toLensStyle(
         MaterialTheme.colorScheme,
         themeHighlight = OnWallpaper,
-    ).copy(notificationIndicator = state.notificationIndicator, notificationTextColor = OnWallpaperFill)
+    ).copy(
+        lensType = state.lensType,
+        notificationIndicator = state.notificationIndicator,
+        notificationTextColor = OnWallpaperFill,
+    )
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
     val safe = WindowInsets.safeDrawing

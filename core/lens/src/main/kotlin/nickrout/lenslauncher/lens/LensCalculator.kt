@@ -105,6 +105,55 @@ object LensCalculator {
     }
 
     /**
+     * Moves the point ([x], [y]) away from the focus ([focusX], [focusY]) within a bubble of [radius], writing the
+     * result into [out]'s first two values. Its direction from the focus is kept, and its distance r becomes
+     * radius · h(r / radius), where h(t) = mt + (2 − 2m)t² + (m − 1)t³ for the [magnification] m: h spreads the middle
+     * of the bubble m times apart, and at the rim h(1) = 1 and h′(1) = 1, so the bubble meets the still grid around it
+     * with no ring of squeezed icons. h stays increasing for m below 4. Points at or past the rim don't move.
+     *
+     * This bounds the polar transformation of Sarkar & Brown (equation 11), whose reach to the screen's edge bent
+     * every row on screen and squeezed icons far from the finger. Each point moves (m − 1) · radius · t(1 − t)² from
+     * where it rests, in proportion to m − 1, so growing m from 1 grows the bubble evenly.
+     */
+    fun polarShift(
+        focusX: Float,
+        focusY: Float,
+        x: Float,
+        y: Float,
+        radius: Float,
+        magnification: Float,
+        out: FloatArray,
+    ) {
+        out[0] = x
+        out[1] = y
+        val vx = x - focusX
+        val vy = y - focusY
+        val r = sqrt(vx * vx + vy * vy)
+        if (r == 0f || r >= radius || magnification == 1f) return
+        val t = r / radius
+        val h = magnification * t + (2f - 2f * magnification) * t * t + (magnification - 1f) * t * t * t
+        val k = radius * h / r
+        out[0] = focusX + vx * k
+        out[1] = focusY + vy * k
+    }
+
+    /**
+     * How much [polarShift] enlarges a small square at [distance] from the focus, for a bubble of [radius] and
+     * [magnification]: the lesser of its stretch outward, h′(t), and around, h(t) / t, since a square must fit both.
+     * It's [magnification] at the focus and 1 at and past the rim, and never below m − 4(m − 1) / 3, at two thirds of
+     * the way out.
+     */
+    fun polarMagnification(distance: Float, radius: Float, magnification: Float): Float {
+        if (distance >= radius) return 1f
+        val t = distance / radius
+        val m = magnification
+        val outward = m - 4f * (m - 1f) * t + 3f * (m - 1f) * t * t
+        if (t == 0f) return m
+        val around = m + (2f - 2f * m) * t + (m - 1f) * t * t
+        return min(outward, around)
+    }
+
+    /**
      * The distortion that shows [progress] of a lens with [distortionFactor], measured by how far it moves icons.
      *
      * [shiftPoint] maps an item's relative distance x to (1 + d)x / (1 + dx), an effect that saturates in d: with a

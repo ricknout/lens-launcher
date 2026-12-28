@@ -43,6 +43,9 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
             distortionFactor = this[Keys.DISTORTION] ?: defaults.distortionFactor,
             scaleFactor = this[Keys.SCALE] ?: defaults.scaleFactor,
             animationDurationMs = this[Keys.ANIMATION] ?: defaults.animationDurationMs,
+            lensType = enumOrDefault(this[Keys.LENS_TYPE], defaults.lensType),
+            bubbleRadiusDp = this[Keys.BUBBLE_RADIUS] ?: defaults.bubbleRadiusDp,
+            bubbleMagnification = this[Keys.BUBBLE_MAGNIFICATION] ?: defaults.bubbleMagnification,
             hapticOnHover = this[Keys.HAPTIC_HOVER] ?: defaults.hapticOnHover,
             hapticOnLaunch = this[Keys.HAPTIC_LAUNCH] ?: defaults.hapticOnLaunch,
             showNameOnHover = this[Keys.SHOW_NAME] ?: defaults.showNameOnHover,
@@ -77,6 +80,9 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         this[Keys.DISTORTION] = s.distortionFactor
         this[Keys.SCALE] = s.scaleFactor
         this[Keys.ANIMATION] = s.animationDurationMs
+        this[Keys.LENS_TYPE] = s.lensType.name
+        this[Keys.BUBBLE_RADIUS] = s.bubbleRadiusDp
+        this[Keys.BUBBLE_MAGNIFICATION] = s.bubbleMagnification
         this[Keys.HAPTIC_HOVER] = s.hapticOnHover
         this[Keys.HAPTIC_LAUNCH] = s.hapticOnLaunch
         this[Keys.SHOW_NAME] = s.showNameOnHover
@@ -121,6 +127,9 @@ class DataStoreSettingsRepository @Inject constructor(private val dataStore: Dat
         val HAPTIC_LAUNCH = booleanPreferencesKey("haptic_on_launch")
         val SHOW_NAME = booleanPreferencesKey("show_name_on_hover")
         val LENS_NAMES = stringPreferencesKey("lens_names")
+        val LENS_TYPE = stringPreferencesKey("lens_type")
+        val BUBBLE_RADIUS = floatPreferencesKey("bubble_radius_dp")
+        val BUBBLE_MAGNIFICATION = floatPreferencesKey("bubble_magnification")
         val SHOW_NEW_TAG = booleanPreferencesKey("show_new_app_tag")
         val NOTIFICATION_DOTS = booleanPreferencesKey("notification_dots")
         val NOTIFICATION_COUNTS = booleanPreferencesKey("notification_counts")

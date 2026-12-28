@@ -20,6 +20,11 @@ data class LensStyle(
     val distortionFactor: Float = LauncherSettings.DEFAULT_DISTORTION_FACTOR,
     val scaleFactor: Float = LauncherSettings.DEFAULT_SCALE_FACTOR,
     val animationDurationMs: Int = LauncherSettings.DEFAULT_ANIMATION_DURATION_MS,
+    /** How the lens moves icons. */
+    val lensType: LensType = LensType.FULL_SCREEN,
+    /** How far a [LensType.BUBBLE] lens reaches from the finger, and how many times apart it spreads its middle. */
+    val bubbleRadius: Dp = LauncherSettings.DEFAULT_BUBBLE_RADIUS_DP.dp,
+    val bubbleMagnification: Float = LauncherSettings.DEFAULT_BUBBLE_MAGNIFICATION,
     val showNameOnHover: Boolean = true,
     /** Which items always show their names beneath them. */
     val lensNames: LensNames = LensNames.NONE,
@@ -57,6 +62,8 @@ fun LauncherSettings.toLensStyle(
 ): LensStyle = LensStyle(
     iconSize = iconSizeDp.dp,
     distortionFactor = distortionFactor,
+    bubbleRadius = bubbleRadiusDp.dp,
+    bubbleMagnification = bubbleMagnification,
     scaleFactor = scaleFactor,
     animationDurationMs = animationDurationMs,
     showNameOnHover = showNameOnHover,

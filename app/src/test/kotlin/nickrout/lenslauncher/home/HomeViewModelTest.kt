@@ -29,6 +29,7 @@ import nickrout.lenslauncher.data.settings.GroupingType
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.fakeWidget
+import nickrout.lenslauncher.lens.LensType
 import nickrout.lenslauncher.lens.NotificationIndicator
 import org.junit.After
 import org.junit.Before
@@ -152,6 +153,18 @@ class HomeViewModelTest {
             assertThat(awaitItem().notificationIndicator).isEqualTo(NotificationIndicator.NUMBERS)
             badges.clear()
             assertThat(awaitItem().items.map { it.notifications }).containsExactly(0, 0)
+        }
+    }
+
+    @Test
+    fun bubbleLens_onlyWithPro() = runTest {
+        val vm = viewModel()
+        vm.uiState.test {
+            assertThat(expectMostRecentItem().lensType).isEqualTo(LensType.FULL_SCREEN)
+            settings.update { it.copy(lensType = LensType.BUBBLE) }
+            assertThat(awaitItem().lensType).isEqualTo(LensType.FULL_SCREEN)
+            pro.state.value = ProState.PRO
+            assertThat(awaitItem().lensType).isEqualTo(LensType.BUBBLE)
         }
     }
 

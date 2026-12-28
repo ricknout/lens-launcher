@@ -131,7 +131,8 @@ class SettingsViewModelsTest {
         assertThat(settings.settings.value.grouping).isEqualTo(GroupingType.FIRST_LETTER)
     }
 
-    private fun settingsViewModel() = SettingsViewModel(settings, homeRole, FakeIconPackRepository())
+    private fun settingsViewModel() =
+        SettingsViewModel(settings, homeRole, FakeIconPackRepository(), FakeAppRepository())
 
     @Test
     fun resetLens_keepsOtherSettings() = runTest {
@@ -166,7 +167,7 @@ class SettingsViewModelsTest {
     @Test
     fun iconPacks_areListedAndRelistedOnRefresh() = runTest {
         val packs = FakeIconPackRepository(listOf(fakeIconPack(1, "Arcticons")))
-        val vm = SettingsViewModel(settings, homeRole, packs)
+        val vm = SettingsViewModel(settings, homeRole, packs, FakeAppRepository())
         backgroundScope.launch { vm.iconPacks.collect {} }
         assertThat(vm.iconPacks.filterNotNull().first().map { it.label }).containsExactly("Arcticons")
         packs.packs = packs.packs + fakeIconPack(2, "Delta")

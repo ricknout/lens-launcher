@@ -30,6 +30,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import nickrout.lenslauncher.FakeAppRepository
 import nickrout.lenslauncher.FakeHomeRole
 import nickrout.lenslauncher.FakeIconPackRepository
 import nickrout.lenslauncher.FakeSettingsRepository
@@ -64,7 +65,8 @@ class SettingsPersistenceTest {
 
     @Test
     fun iconSize_survivesLeavingAndReturning_repeatedly() {
-        val viewModel = SettingsViewModel(repository, FakeHomeRole(isDefault = true), FakeIconPackRepository())
+        val viewModel =
+            SettingsViewModel(repository, FakeHomeRole(isDefault = true), FakeIconPackRepository(), FakeAppRepository())
         compose.setContent {
             LensTheme(ThemeMode.LIGHT, dynamicColor = false) {
                 SettingsApp(settingsViewModel = viewModel, onSetDefaultHome = {}, onShowApps = {}, onExit = {})
@@ -97,7 +99,8 @@ class SettingsPersistenceTest {
             File(tmp.root, "settings.preferences_pb")
         }
         val real = DataStoreSettingsRepository(store)
-        val viewModel = SettingsViewModel(real, FakeHomeRole(isDefault = true), FakeIconPackRepository())
+        val viewModel =
+            SettingsViewModel(real, FakeHomeRole(isDefault = true), FakeIconPackRepository(), FakeAppRepository())
         compose.setContent {
             LensTheme(ThemeMode.LIGHT, dynamicColor = false) {
                 SettingsApp(settingsViewModel = viewModel, onSetDefaultHome = {}, onShowApps = {}, onExit = {})
@@ -141,7 +144,8 @@ class SettingsPersistenceTest {
     @Test
     fun tappingTheTopRightActionDuringTheBackTransition_doesNotResetTheLeavingScreen() {
         var showedApps = 0
-        val viewModel = SettingsViewModel(repository, FakeHomeRole(isDefault = true), FakeIconPackRepository())
+        val viewModel =
+            SettingsViewModel(repository, FakeHomeRole(isDefault = true), FakeIconPackRepository(), FakeAppRepository())
         compose.setContent {
             LensTheme(ThemeMode.LIGHT, dynamicColor = false) {
                 SettingsApp(
