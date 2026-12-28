@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import nickrout.lenslauncher.data.apps.AppRepository
 import nickrout.lenslauncher.data.iconpack.IconPackInfo
 import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.HomeRole
@@ -29,10 +30,15 @@ class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val homeRole: HomeRole,
     private val iconPackRepository: IconPackRepository,
+    appRepository: AppRepository,
 ) : ViewModel() {
 
     /** Null until the stored settings are read, so screens never flash defaults. */
     val settings: StateFlow<LauncherSettings?> = repository.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** How many items home's lens shows, groups counting once, so the lens preview can match its density. */
+    val homeItemCount: StateFlow<Int?> = appRepository.homeNodes.map { it?.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val iconPackRefresh = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }

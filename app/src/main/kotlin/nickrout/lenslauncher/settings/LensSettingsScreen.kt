@@ -38,6 +38,7 @@ fun LensSettingsScreen(
     onBack: () -> Unit,
     proLocked: Boolean = false,
     onLocked: (ProFeature) -> Unit = {},
+    homeItemCount: Int? = null,
 ) {
     // Without Pro, a chosen bubble lens stays saved but the lens is full screen, so that's what the preview shows.
     val bubble = settings.lensType == LensType.BUBBLE && !proLocked
@@ -68,6 +69,7 @@ fun LensSettingsScreen(
                     .copy(lensType = if (bubble) LensType.BUBBLE else LensType.FULL_SCREEN),
                 color = MaterialTheme.colorScheme.primary,
                 contentDescription = stringResource(R.string.lens_preview_description),
+                homeItemCount = homeItemCount ?: TYPICAL_HOME_ITEM_COUNT,
                 modifier = Modifier
                     .padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 3)
                     .fillMaxWidth()
@@ -160,6 +162,9 @@ fun LensSettingsScreen(
 }
 
 private const val BUBBLE_RADIUS_STEP_DP = 10f
+
+/** What the preview assumes home shows until it knows: a phone with a fair number of apps. */
+private const val TYPICAL_HOME_ITEM_COUNT = 120
 
 private fun Float.tenthStep(): Float = (this * 10).roundToInt() / 10f
 

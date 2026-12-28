@@ -72,6 +72,7 @@ fun SettingsApp(
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     val isDefaultHome by settingsViewModel.isDefaultHome.collectAsStateWithLifecycle()
     val iconPacks by settingsViewModel.iconPacks.collectAsStateWithLifecycle()
+    val homeItemCount by settingsViewModel.homeItemCount.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         settingsViewModel.refreshDefaultHome()
         settingsViewModel.refreshIconPacks()
@@ -122,6 +123,7 @@ fun SettingsApp(
                             back,
                             proLocked = proState?.state?.isPro != true,
                             onLocked = showPro,
+                            homeItemCount = homeItemCount,
                         )
                     }
                 }

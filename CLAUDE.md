@@ -101,8 +101,10 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   edges. The bubble lens (Pro, `LensLayout.polarLayout`) is their polar transformation (equation 11) bounded to a
   radius: `polarShift` spreads points along each ray from the finger by a cubic that magnifies the middle and meets the
   still grid around it with the same position and slope, so nothing outside moves and nothing near the rim is crushed.
-  Items are sized from their far corner as the paper does, with the scale factor fading to none at the rim. It has its
-  own size and magnification settings in place of Distortion; magnification must stay below 4, or the cubic folds.
+  Items are sized by the bubble's least enlargement across them (`polarMagnification`), not from their far corner as
+  the paper does: around a bubble, the corner mixes the outward squeeze with the sideways stretch and shrank icons to
+  nothing near the rim. The scale factor fades to none at the rim. It has its own size and magnification settings in
+  place of Distortion; magnification stops at 3, where icons two thirds of the way out are a third of their size.
   Movement is proportional to magnification beyond 1, so `LensEngine` grows it with progress directly. The paper's own
   polar lens, out to the screen's edges, was tried first and dropped: it bent every row on screen, crushed icons far
   from the finger, and its reach turned sharply past the corners, making icons jump in size. Without Pro a chosen
@@ -159,7 +161,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 - Icons load once at 72dp (`LauncherAppsSource.ICON_SIZE_DP`), but the lens can draw them several times that. Past
   that size, `SharpIcons` draws them from copies rendered again at the size shown (`AppRepository.renderIcon`), in the
   background and kept in a cache of limited memory, with the loaded icon standing in until each is ready.
-- The settings preview uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
+- The settings preview shows as many items for its area as home shows on the whole screen (`homeItemCount`, from
+  `AppRepository.homeNodes`), so icon size, scale and the bubble look as they do on home; a fixed, denser grid
+  crowded large icons into a solid mass. It uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 
 ## Gotchas

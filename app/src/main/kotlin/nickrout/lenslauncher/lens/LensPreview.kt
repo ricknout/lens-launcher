@@ -20,15 +20,21 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import nickrout.lenslauncher.data.settings.IconShape
 
 /**
- * A live preview of the lens over about [itemCount] items in the chosen icon shape, with the lens fully raised. The lens rests in the
- * center and follows a drag, springing back on release.
+ * A live preview of the lens in the chosen icon shape, with the lens fully raised. The lens rests in the center and
+ * follows a drag, springing back on release.
+ *
+ * It shows as many items for its area as home shows its [homeItemCount] items on the whole screen, so icon size, scale
+ * and the bubble's size look as they do on home: icons are drawn at their real size, and a denser grid than home's
+ * would crowd them into each other at settings home never does.
  */
 @Composable
 fun LensPreview(
@@ -36,7 +42,7 @@ fun LensPreview(
     color: Color,
     contentDescription: String,
     modifier: Modifier = Modifier,
-    itemCount: Int = 100,
+    homeItemCount: Int,
 ) {
     val engine = remember { LensEngine() }
     val scope = rememberCoroutineScope()
@@ -48,8 +54,14 @@ fun LensPreview(
     // One path at the shape's native size, scaled into each item's rect so drawing allocates nothing per frame.
     val shapePath = rememberShapePath(style.iconShape, IconShape.VIEWPORT)
 
-    // A full rectangle of dots, with no partly empty last row.
-    val count = remember(size, itemCount) { LensCalculator.fullGridCount(size.width, size.height, itemCount) }
+    // Home's density over the preview's area, in a full rectangle of dots with no partly empty last row.
+    val window = LocalWindowInfo.current.containerSize
+    val count = remember(size, window, homeItemCount) {
+        val homeArea = window.width.toFloat() * window.height
+        val share = if (homeArea > 0f) size.width.toFloat() * size.height / homeArea else 1f
+        val target = (homeItemCount * share).roundToInt().coerceAtLeast(MIN_ITEMS)
+        LensCalculator.fullGridCount(size.width, size.height, target)
+    }
 
     Canvas(
         modifier
@@ -86,3 +98,6 @@ fun LensPreview(
         }
     }
 }
+
+/** Enough items that the lens shows at all, however few apps home has. */
+private const val MIN_ITEMS = 9

@@ -430,7 +430,7 @@ class LensGridTest {
     @Test
     fun screenshot_preview() {
         compose.setContent {
-            LensPreview(style, Color.Black, "preview", Modifier.fillMaxSize())
+            LensPreview(style, Color.Black, "preview", Modifier.fillMaxSize(), homeItemCount = 100)
         }
         compose.onRoot().captureRoboImage("src/test/screenshots/lens_preview.png")
     }
@@ -443,6 +443,7 @@ class LensGridTest {
                 Color.Black,
                 "preview",
                 Modifier.fillMaxSize(),
+                homeItemCount = 100,
             )
         }
         compose.onRoot().captureRoboImage("src/test/screenshots/lens_preview_four_sided_cookie.png")
