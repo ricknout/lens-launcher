@@ -107,9 +107,12 @@ object LensCalculator {
     /**
      * Moves the point ([x], [y]) away from the focus ([focusX], [focusY]) by the polar transformation (Sarkar & Brown,
      * equation 11), writing the result into [out]'s first two values. Its distance r from the focus becomes
-     * r_max · G(r / r_max), with G the function [shiftPoint] applies to each axis, and its direction is kept. r_max is
-     * the distance from the focus to the edge of the [width] × [height] surface in that direction; points at or past
-     * it don't move.
+     * r_max · G(r / r_max), with G the function [shiftPoint] applies to each axis, and its direction is kept.
+     *
+     * The paper takes r_max to the screen's edge along each ray, but that turns sharply where rays pass a corner, and an
+     * item and its corner either side of the turn change size in jumps. Instead r_max follows an ellipse through the
+     * reach [shiftPoint] uses on each axis, the distance to the farther edge, so it changes smoothly with direction and
+     * along the axes matches the full-screen lens. Like [shiftPoint], it can move points past the near edges.
      */
     fun polarShift(
         focusX: Float,
@@ -127,20 +130,12 @@ object LensCalculator {
         val vy = y - focusY
         val r = sqrt(vx * vx + vy * vy)
         if (r == 0f || distortionFactor <= 0f) return
-        // How many times v reaches from the focus to the edge.
-        var reach = Float.POSITIVE_INFINITY
-        if (vx > 0f) {
-            reach = min(reach, (width - focusX) / vx)
-        } else if (vx < 0f) {
-            reach = min(reach, -focusX / vx)
-        }
-        if (vy > 0f) {
-            reach = min(reach, (height - focusY) / vy)
-        } else if (vy < 0f) {
-            reach = min(reach, -focusY / vy)
-        }
-        val rMax = reach * r
-        if (!(rMax > r)) return
+        val reachX = max(focusX, width - focusX)
+        val reachY = max(focusY, height - focusY)
+        if (reachX <= 0f || reachY <= 0f) return
+        val cos = vx / r / reachX
+        val sin = vy / r / reachY
+        val rMax = 1f / sqrt(cos * cos + sin * sin)
         val n = r / rMax
         val shifted = rMax * ((1f + distortionFactor) * n) / (1f + distortionFactor * n)
         val k = shifted / r
