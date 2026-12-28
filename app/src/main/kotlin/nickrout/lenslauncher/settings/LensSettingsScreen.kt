@@ -97,16 +97,42 @@ fun LensSettingsScreen(
                 onValueChangeFinished = { v -> onUpdate { it.copy(iconSizeDp = v.roundToInt().toFloat()) } },
             )
         }
-        item(key = "distortion") {
-            SliderItem(
-                title = stringResource(R.string.setting_distortion),
-                value = settings.distortionFactor,
-                range = LauncherSettings.DISTORTION_RANGE,
-                step = 0.1f,
-                valueLabel = { stringResource(R.string.value_factor, it.oneDecimal()) },
-                onValueChange = { draft = draft.copy(distortionFactor = it) },
-                onValueChangeFinished = { v -> onUpdate { it.copy(distortionFactor = v.tenthStep()) } },
-            )
+        // Distortion shapes the full-screen lens only; the bubble has its own size and magnification instead.
+        if (bubble) {
+            item(key = "bubble-size") {
+                SliderItem(
+                    title = stringResource(R.string.setting_bubble_size),
+                    value = settings.bubbleRadiusDp,
+                    range = LauncherSettings.BUBBLE_RADIUS_RANGE,
+                    step = BUBBLE_RADIUS_STEP_DP,
+                    valueLabel = { stringResource(R.string.value_dp, it.roundToInt().toString()) },
+                    onValueChange = { draft = draft.copy(bubbleRadiusDp = it) },
+                    onValueChangeFinished = { v -> onUpdate { it.copy(bubbleRadiusDp = v.roundToInt().toFloat()) } },
+                )
+            }
+            item(key = "bubble-magnification") {
+                SliderItem(
+                    title = stringResource(R.string.setting_bubble_magnification),
+                    value = settings.bubbleMagnification,
+                    range = LauncherSettings.BUBBLE_MAGNIFICATION_RANGE,
+                    step = 0.1f,
+                    valueLabel = { stringResource(R.string.value_factor, it.oneDecimal()) },
+                    onValueChange = { draft = draft.copy(bubbleMagnification = it) },
+                    onValueChangeFinished = { v -> onUpdate { it.copy(bubbleMagnification = v.tenthStep()) } },
+                )
+            }
+        } else {
+            item(key = "distortion") {
+                SliderItem(
+                    title = stringResource(R.string.setting_distortion),
+                    value = settings.distortionFactor,
+                    range = LauncherSettings.DISTORTION_RANGE,
+                    step = 0.1f,
+                    valueLabel = { stringResource(R.string.value_factor, it.oneDecimal()) },
+                    onValueChange = { draft = draft.copy(distortionFactor = it) },
+                    onValueChangeFinished = { v -> onUpdate { it.copy(distortionFactor = v.tenthStep()) } },
+                )
+            }
         }
         item(key = "scale") {
             SliderItem(
@@ -132,6 +158,8 @@ fun LensSettingsScreen(
         }
     }
 }
+
+private const val BUBBLE_RADIUS_STEP_DP = 10f
 
 private fun Float.tenthStep(): Float = (this * 10).roundToInt() / 10f
 

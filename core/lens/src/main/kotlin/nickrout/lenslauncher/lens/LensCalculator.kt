@@ -105,23 +105,23 @@ object LensCalculator {
     }
 
     /**
-     * Moves the point ([x], [y]) away from the focus ([focusX], [focusY]) by the polar transformation (Sarkar & Brown,
-     * equation 11), writing the result into [out]'s first two values. Its distance r from the focus becomes
-     * r_max · G(r / r_max), with G the function [shiftPoint] applies to each axis, and its direction is kept.
+     * Moves the point ([x], [y]) away from the focus ([focusX], [focusY]) within a bubble of [radius], writing the
+     * result into [out]'s first two values. Its direction from the focus is kept, and its distance r becomes
+     * radius · h(r / radius), where h(t) = mt + (2 − 2m)t² + (m − 1)t³ for the [magnification] m: h spreads the middle
+     * of the bubble m times apart, and at the rim h(1) = 1 and h′(1) = 1, so the bubble meets the still grid around it
+     * with no ring of squeezed icons. h stays increasing for m below 4. Points at or past the rim don't move.
      *
-     * The paper takes r_max to the screen's edge along each ray, but that turns sharply where rays pass a corner, and an
-     * item and its corner either side of the turn change size in jumps. Instead r_max follows an ellipse through the
-     * reach [shiftPoint] uses on each axis, the distance to the farther edge, so it changes smoothly with direction and
-     * along the axes matches the full-screen lens. Like [shiftPoint], it can move points past the near edges.
+     * This bounds the polar transformation of Sarkar & Brown (equation 11), whose reach to the screen's edge bent
+     * every row on screen and squeezed icons far from the finger. Each point moves (m − 1) · radius · t(1 − t)² from
+     * where it rests, in proportion to m − 1, so growing m from 1 grows the bubble evenly.
      */
     fun polarShift(
         focusX: Float,
         focusY: Float,
         x: Float,
         y: Float,
-        width: Float,
-        height: Float,
-        distortionFactor: Float,
+        radius: Float,
+        magnification: Float,
         out: FloatArray,
     ) {
         out[0] = x
@@ -129,16 +129,10 @@ object LensCalculator {
         val vx = x - focusX
         val vy = y - focusY
         val r = sqrt(vx * vx + vy * vy)
-        if (r == 0f || distortionFactor <= 0f) return
-        val reachX = max(focusX, width - focusX)
-        val reachY = max(focusY, height - focusY)
-        if (reachX <= 0f || reachY <= 0f) return
-        val cos = vx / r / reachX
-        val sin = vy / r / reachY
-        val rMax = 1f / sqrt(cos * cos + sin * sin)
-        val n = r / rMax
-        val shifted = rMax * ((1f + distortionFactor) * n) / (1f + distortionFactor * n)
-        val k = shifted / r
+        if (r == 0f || r >= radius || magnification == 1f) return
+        val t = r / radius
+        val h = magnification * t + (2f - 2f * magnification) * t * t + (magnification - 1f) * t * t * t
+        val k = radius * h / r
         out[0] = focusX + vx * k
         out[1] = focusY + vy * k
     }

@@ -96,13 +96,17 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 
 - `:core:lens` is pure Kotlin and matches the legacy algorithm, checked by golden tests against
   `LegacyLensOracle.java`. Don't change `shiftPoint` or `scalePoint`.
-- Two lens types (`LensType`), both from Sarkar & Brown's paper (`resources/graphical_fisheye_views.pdf`). The full
-  screen lens (free) is its cartesian transformation: `shiftPoint` and `scalePoint`, x and y each distorted out to the
-  screen's edges. The bubble lens (Pro, `LensLayout.polarLayout`) is its polar transformation (equation 11):
-  `polarShift` applies the same curve to the distance from the finger along each ray, and sizes items from their far
-  corner as the paper does. The paper's reach, to the edge along each ray, turns sharply past the corners and made
-  icons jump in size, so the reach follows an ellipse through the full-screen lens's per-axis reach instead. Without Pro a chosen bubble stays saved but the
-  lens is full screen. A bubble limited to a radius was tried and dropped: icons just inside its rim shrink to specks.
+- Two lens types (`LensType`). The full-screen lens (free) is Sarkar & Brown's cartesian transformation
+  (`resources/graphical_fisheye_views.pdf`): `shiftPoint` and `scalePoint`, x and y each distorted out to the screen's
+  edges. The bubble lens (Pro, `LensLayout.polarLayout`) is their polar transformation (equation 11) bounded to a
+  radius: `polarShift` spreads points along each ray from the finger by a cubic that magnifies the middle and meets the
+  still grid around it with the same position and slope, so nothing outside moves and nothing near the rim is crushed.
+  Items are sized from their far corner as the paper does, with the scale factor fading to none at the rim. It has its
+  own size and magnification settings in place of Distortion; magnification must stay below 4, or the cubic folds.
+  Movement is proportional to magnification beyond 1, so `LensEngine` grows it with progress directly. The paper's own
+  polar lens, out to the screen's edges, was tried first and dropped: it bent every row on screen, crushed icons far
+  from the finger, and its reach turned sharply past the corners, making icons jump in size. Without Pro a chosen
+  bubble stays saved but the lens is full screen.
 - The home lens animates a **visual progress** value, not raw strength. `LensEngine.compute` converts it with
   `LensCalculator.distortionForProgress`, so the largest icon shift is proportional to progress. Springs are in
   `lens/LensMotion.kt`:

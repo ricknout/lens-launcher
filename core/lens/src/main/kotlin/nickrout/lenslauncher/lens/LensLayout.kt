@@ -1,5 +1,7 @@
 package nickrout.lenslauncher.lens
 
+import kotlin.math.sqrt
+
 /**
  * Lays out [Grid] items under the lens. Reuses one buffer between frames so drawing allocates nothing.
  *
@@ -48,10 +50,7 @@ class LensLayout {
                 if (hasLens && config.type == LensType.BUBBLE) {
                     val centerX = (left + right) / 2f
                     val centerY = (top + bottom) / 2f
-                    val size = polarLayout(
-                        centerX, centerY, right - left, viewWidth, viewHeight, touchX, touchY,
-                        multiplier, config,
-                    )
+                    val size = polarLayout(centerX, centerY, right - left, touchX, touchY, multiplier, config)
                     if (!size.isNaN()) {
                         left = point[0] - size / 2f
                         top = point[1] - size / 2f
@@ -130,27 +129,34 @@ class LensLayout {
      * Lays out one item of the bubble lens: leaves its new center in [point] and returns its size, or NaN to leave it
      * as it is. The size follows the paper's method, as [LensCalculator.scalePoint] does for the cartesian lens: the
      * corner farthest from the focus, scaled out from the center, is moved too, and the square fits between the two.
+     * Items outside the bubble keep their own size, so the scale factor fades to none at the rim, or icons there would
+     * change size in a jump as they crossed it.
      */
     private fun polarLayout(
         centerX: Float,
         centerY: Float,
         width: Float,
-        viewWidth: Float,
-        viewHeight: Float,
         touchX: Float,
         touchY: Float,
         multiplier: Float,
         config: LensConfig,
     ): Float {
-        val distortion = multiplier * config.distortionFactor
-        LensCalculator.polarShift(touchX, touchY, centerX, centerY, viewWidth, viewHeight, distortion, point)
-        if (config.distortionFactor <= 0f) return Float.NaN
+        val radius = config.bubbleRadiusPx
+        val magnification = 1f + (config.bubbleMagnification - 1f) * multiplier
+        LensCalculator.polarShift(touchX, touchY, centerX, centerY, radius, magnification, point)
+        if (radius <= 0f || magnification <= 1f) return Float.NaN
+        val dx = centerX - touchX
+        val dy = centerY - touchY
+        val distance = sqrt(dx * dx + dy * dy)
+        if (distance >= radius) return width
         if (config.scaleFactor == 0f) return width
-        val scale = LensConfig.MIN_SCALE_FACTOR + (config.scaleFactor - LensConfig.MIN_SCALE_FACTOR) * multiplier
+        val fade = (1f - distance / radius).let { it * it }
+        val scale = LensConfig.MIN_SCALE_FACTOR +
+            (config.scaleFactor - LensConfig.MIN_SCALE_FACTOR) * multiplier * fade
         val half = scale * width / 2f
         val cornerX = if (touchX > centerX) centerX - half else centerX + half
         val cornerY = if (touchY > centerY) centerY - half else centerY + half
-        LensCalculator.polarShift(touchX, touchY, cornerX, cornerY, viewWidth, viewHeight, distortion, corner)
+        LensCalculator.polarShift(touchX, touchY, cornerX, cornerY, radius, magnification, corner)
         return LensCalculator.squareScaledSize(corner[0], point[0], corner[1], point[1])
     }
 

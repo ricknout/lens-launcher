@@ -26,7 +26,7 @@ Everything above is free. Lens Launcher Pro is a one-time in-app purchase that a
 • Gestures and search: two-finger swipes for notifications and search, without touching the lens
 • Folders and groups: group apps by category or work profile, or into folders of your own
 • Notification counts: see how many notifications each app has, not just a dot
-• Bubble lens: a lens that bends the grid into circles around your finger
+• Bubble lens: magnify a bubble around your finger, and leave the rest of your apps still
 
 With TalkBack, every app can be browsed and opened without the lens gesture.
 

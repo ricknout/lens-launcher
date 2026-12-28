@@ -55,16 +55,28 @@ class LensEngine {
         style: LensStyle,
     ): Int {
         // At rest keep the layout's own no-lens path; otherwise apply progress through the config at full strength.
+        // A bubble moves icons in proportion to its magnification beyond 1, so progress scales that directly. Its
+        // radius is in the icons' own scale, so a grid drawn smaller than icons are keeps the bubble in proportion.
         val shown = progress > 0f
+        val bubbleRadiusPx = style.bubbleRadius.value * iconSizePx / style.iconSize.value
         val config = if (shown) {
             LensConfig(
                 iconSizePx,
                 LensCalculator.distortionForProgress(progress, style.distortionFactor),
                 LensConfig.MIN_SCALE_FACTOR + (style.scaleFactor - LensConfig.MIN_SCALE_FACTOR) * progress,
                 style.lensType,
+                bubbleRadiusPx,
+                1f + (style.bubbleMagnification - 1f) * progress,
             )
         } else {
-            LensConfig(iconSizePx, style.distortionFactor, style.scaleFactor, style.lensType)
+            LensConfig(
+                iconSizePx,
+                style.distortionFactor,
+                style.scaleFactor,
+                style.lensType,
+                bubbleRadiusPx,
+                style.bubbleMagnification,
+            )
         }
         return layout.compute(
             grid = grid(count, size, insets, iconSizePx),

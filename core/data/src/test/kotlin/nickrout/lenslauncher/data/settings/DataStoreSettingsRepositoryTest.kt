@@ -37,6 +37,8 @@ class DataStoreSettingsRepositoryTest {
             it.copy(
                 distortionFactor = 4f,
                 lensType = LensType.BUBBLE,
+                bubbleRadiusDp = 200f,
+                bubbleMagnification = 3f,
                 hapticOnHover = true,
                 background = BackgroundMode.COLOR,
                 backgroundColor = Color.RED,
@@ -50,6 +52,8 @@ class DataStoreSettingsRepositoryTest {
         val s = repository.settings.first()
         assertThat(s.distortionFactor).isEqualTo(4f)
         assertThat(s.lensType).isEqualTo(LensType.BUBBLE)
+        assertThat(s.bubbleRadiusDp).isEqualTo(200f)
+        assertThat(s.bubbleMagnification).isEqualTo(3f)
         assertThat(s.hapticOnHover).isTrue()
         assertThat(s.background).isEqualTo(BackgroundMode.COLOR)
         assertThat(s.backgroundColor).isEqualTo(Color.RED)
@@ -63,13 +67,22 @@ class DataStoreSettingsRepositoryTest {
     @Test
     fun update_clampsOutOfRangeValues() = testScope.runTest {
         repository.update {
-            it.copy(iconSizeDp = 500f, distortionFactor = 0f, scaleFactor = 99f, animationDurationMs = 1)
+            it.copy(
+                iconSizeDp = 500f,
+                distortionFactor = 0f,
+                scaleFactor = 99f,
+                animationDurationMs = 1,
+                bubbleRadiusDp = 9999f,
+                bubbleMagnification = 9f,
+            )
         }
         val s = repository.settings.first()
         assertThat(s.iconSizeDp).isEqualTo(LauncherSettings.ICON_SIZE_RANGE.endInclusive)
         assertThat(s.distortionFactor).isEqualTo(LauncherSettings.DISTORTION_RANGE.start)
         assertThat(s.scaleFactor).isEqualTo(LauncherSettings.SCALE_RANGE.endInclusive)
         assertThat(s.animationDurationMs).isEqualTo(LauncherSettings.ANIMATION_DURATION_RANGE.first)
+        assertThat(s.bubbleRadiusDp).isEqualTo(LauncherSettings.BUBBLE_RADIUS_RANGE.endInclusive)
+        assertThat(s.bubbleMagnification).isEqualTo(LauncherSettings.BUBBLE_MAGNIFICATION_RANGE.endInclusive)
     }
 
     @Test

@@ -57,6 +57,10 @@ data class LauncherSettings(
     val animationDurationMs: Int = DEFAULT_ANIMATION_DURATION_MS,
     /** How the lens moves icons: across the whole screen, or as a bubble around the finger (Pro). */
     val lensType: LensType = LensType.FULL_SCREEN,
+    /** How far the bubble lens reaches from the finger. */
+    val bubbleRadiusDp: Float = DEFAULT_BUBBLE_RADIUS_DP,
+    /** How many times apart the bubble lens spreads the apps under the finger. */
+    val bubbleMagnification: Float = DEFAULT_BUBBLE_MAGNIFICATION,
     val hapticOnHover: Boolean = false,
     val hapticOnLaunch: Boolean = true,
     val showNameOnHover: Boolean = true,
@@ -103,6 +107,8 @@ data class LauncherSettings(
     fun normalized(): LauncherSettings = copy(
         iconSizeDp = iconSizeDp.coerceIn(ICON_SIZE_RANGE),
         distortionFactor = distortionFactor.coerceIn(DISTORTION_RANGE),
+        bubbleRadiusDp = bubbleRadiusDp.coerceIn(BUBBLE_RADIUS_RANGE),
+        bubbleMagnification = bubbleMagnification.coerceIn(BUBBLE_MAGNIFICATION_RANGE),
         scaleFactor = scaleFactor.coerceIn(SCALE_RANGE),
         animationDurationMs = animationDurationMs.coerceIn(ANIMATION_DURATION_RANGE),
         holdDelayMs = holdDelayMs.coerceIn(HOLD_DELAY_RANGE),
@@ -115,6 +121,8 @@ data class LauncherSettings(
         scaleFactor = DEFAULT_SCALE_FACTOR,
         animationDurationMs = DEFAULT_ANIMATION_DURATION_MS,
         lensType = LensType.FULL_SCREEN,
+        bubbleRadiusDp = DEFAULT_BUBBLE_RADIUS_DP,
+        bubbleMagnification = DEFAULT_BUBBLE_MAGNIFICATION,
     )
 
     /** Restores the appearance settings only: theme, background, colors, icon shape, icon pack and monochrome. */
@@ -167,11 +175,17 @@ data class LauncherSettings(
         const val DEFAULT_DISTORTION_FACTOR = 2.5f
         const val DEFAULT_SCALE_FACTOR = 1f
         const val DEFAULT_ANIMATION_DURATION_MS = 200
+        const val DEFAULT_BUBBLE_RADIUS_DP = 300f
+        const val DEFAULT_BUBBLE_MAGNIFICATION = 2.5f
 
         val ICON_SIZE_RANGE = 10f..55f
         val DISTORTION_RANGE = 0.5f..5f
         val SCALE_RANGE = 1f..3.5f
         val ANIMATION_DURATION_RANGE = 100..400
+        val BUBBLE_RADIUS_RANGE = 100f..400f
+
+        /** From 4 the bubble would fold over itself near its rim (see LensCalculator.polarShift). */
+        val BUBBLE_MAGNIFICATION_RANGE = 1.5f..3.5f
         const val DEFAULT_HOLD_DELAY_MS = 500
         val HOLD_DELAY_RANGE = 300..1000
 

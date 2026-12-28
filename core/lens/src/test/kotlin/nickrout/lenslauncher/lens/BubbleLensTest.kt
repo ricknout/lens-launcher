@@ -4,15 +4,17 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sin
 import org.junit.Test
 
 class BubbleLensTest {
 
     private val out = FloatArray(2)
 
-    private fun shift(fx: Float, fy: Float, x: Float, y: Float, d: Float = 2.5f): Pair<Float, Float> {
-        LensCalculator.polarShift(fx, fy, x, y, W, H, d, out)
+    private fun shift(fx: Float, fy: Float, x: Float, y: Float, m: Float = M, radius: Float = R): Pair<Float, Float> {
+        LensCalculator.polarShift(fx, fy, x, y, radius, m, out)
         return out[0] to out[1]
     }
 
@@ -20,79 +22,70 @@ class BubbleLensTest {
     private val points = (0..12).flatMap { i -> (0..24).map { j -> W * i / 12 to H * j / 24 } }
 
     @Test
-    fun polarShift_withoutDistortion_movesNothing() {
-        for ((fx, fy) in foci) for ((x, y) in points) assertThat(shift(fx, fy, x, y, d = 0f)).isEqualTo(x to y)
+    fun polarShift_withoutMagnification_movesNothing() {
+        for ((fx, fy) in foci) for ((x, y) in points) assertThat(shift(fx, fy, x, y, m = 1f)).isEqualTo(x to y)
     }
 
     @Test
-    fun polarShift_keepsTheFocusAndEveryDirection() {
+    fun polarShift_keepsTheFocusAndEveryDirection_andMovesPointsOutward() {
         for ((fx, fy) in foci) {
             assertThat(shift(fx, fy, fx, fy)).isEqualTo(fx to fy)
             for ((x, y) in points) {
                 if (x == fx && y == fy) continue
                 val (sx, sy) = shift(fx, fy, x, y)
-                assertWithMessage("($fx, $fy) → ($x, $y)").that(sx.isFinite() && sy.isFinite()).isTrue()
                 assertThat(atan2(sy - fy, sx - fx)).isWithin(1e-4f).of(atan2(y - fy, x - fx))
+                assertThat(hypot(sx - fx, sy - fy)).isAtLeast(hypot(x - fx, y - fy) - 1e-3f)
             }
         }
     }
 
     @Test
-    fun polarShift_keepsTheOrderAlongEachRay() {
-        for ((fx, fy) in foci) {
-            for (angle in 0 until 360 step 15) {
-                val dx = kotlin.math.cos(Math.toRadians(angle.toDouble())).toFloat()
-                val dy = kotlin.math.sin(Math.toRadians(angle.toDouble())).toFloat()
-                var last = -1f
-                for (step in 1..200) {
-                    val x = fx + dx * step * 10
-                    val y = fy + dy * step * 10
-                    if (x !in 0f..W || y !in 0f..H) break
-                    val (sx, sy) = shift(fx, fy, x, y)
-                    val r = hypot(sx - fx, sy - fy)
-                    assertThat(r).isAtLeast(last)
-                    last = r
-                }
-            }
-        }
-    }
-
-    /**
-     * Up to a distortion of 3.5. At the most, 5, the elliptical reach lets neighbors overlap a little at a few finger
-     * positions (about 3% of them, by up to a sixth of an icon), which the paper's reach to the edge didn't.
-     */
-    @Test
-    fun bubble_layoutsDontOverlap() {
-        val layout = LensLayout()
-        for ((count, size) in listOf(120 to 47.25f, 37 to 120f, 300 to 30f)) {
-            val grid = LensCalculator.calculateGrid(W.toInt(), H.toInt(), count, size)
-            for ((tx, ty) in foci.filter { it.first > 0f && it.second > 0f } +
-                points.filterIndexed { i, _ -> i % 7 == 0 }) {
-                for (d in listOf(1f, 2.5f, 3.5f)) {
-                    val config = LensConfig(size, d, 1f, LensType.BUBBLE)
-                    layout.compute(grid, W, H, 0f, 0f, tx, ty, 1f, config)
-                    assertNoOverlap(layout, "$count items, d $d, at ($tx, $ty)")
-                }
-            }
-        }
-    }
-
-    @Test
-    fun polarShift_alongTheAxes_matchesTheFullScreenLens() {
+    fun polarShift_leavesEverythingOutsideTheBubbleStill_andStaysInsideIt() {
         for ((fx, fy) in foci) {
             for ((x, y) in points) {
-                if (y == fy && x != fx) {
-                    assertThat(
-                        shift(fx, fy, x, y).first,
-                    ).isWithin(0.05f).of(LensCalculator.shiftPoint(fx, x, W, 1f, 2.5f))
-                }
-                if (x == fx && y != fy) {
-                    assertThat(
-                        shift(fx, fy, x, y).second,
-                    ).isWithin(0.05f).of(LensCalculator.shiftPoint(fy, y, H, 1f, 2.5f))
+                val r = hypot(x - fx, y - fy)
+                val (sx, sy) = shift(fx, fy, x, y)
+                if (r >= R) {
+                    assertThat(sx to sy).isEqualTo(x to y)
+                } else {
+                    assertThat(hypot(sx - fx, sy - fy)).isAtMost(R + 1e-2f)
                 }
             }
         }
+    }
+
+    @Test
+    fun polarShift_keepsTheOrderAlongEachRay_upToTheMostMagnification() {
+        for (m in listOf(1.5f, 2.5f, 3.5f)) {
+            for (angle in 0 until 360 step 15) {
+                val dx = cos(Math.toRadians(angle.toDouble())).toFloat()
+                val dy = sin(Math.toRadians(angle.toDouble())).toFloat()
+                var last = -1f
+                for (step in 1..200) {
+                    val r = step * R / 180f
+                    val (sx, sy) = shift(W / 2, H / 2, W / 2 + dx * r, H / 2 + dy * r, m)
+                    val shifted = hypot(sx - W / 2, sy - H / 2)
+                    assertThat(shifted).isAtLeast(last)
+                    last = shifted
+                }
+            }
+        }
+    }
+
+    /** Points just inside the rim barely move, so the bubble meets the grid around it without a seam. */
+    @Test
+    fun polarShift_meetsTheStillGridSmoothlyAtTheRim() {
+        val (sx, _) = shift(0f, 0f, R - 1f, 0f)
+        assertThat(sx).isWithin(0.01f).of(R - 1f)
+    }
+
+    /** Points move in proportion to the magnification beyond 1, so growing it from 1 grows the bubble evenly. */
+    @Test
+    fun polarShift_movesPointsInProportionToTheMagnification() {
+        val rest = 300f
+        val full = shift(0f, 0f, rest, 0f, m = 3f).first - rest
+        val half = shift(0f, 0f, rest, 0f, m = 2f).first - rest
+        assertThat(half).isWithin(1e-3f).of(full / 2)
     }
 
     /** As the finger moves a few pixels, no item changes size by more than a small part of itself. */
@@ -100,21 +93,64 @@ class BubbleLensTest {
     fun bubble_sizesChangeSmoothly_asTheFingerMoves() {
         val size = 47.25f
         val grid = LensCalculator.calculateGrid(W.toInt(), H.toInt(), 120, size)
-        val config = LensConfig(size, 2.5f, 1f, LensType.BUBBLE)
+        for (scale in listOf(1f, 2f, 3.5f)) {
+            val config = LensConfig(size, 2.5f, scale, LensType.BUBBLE, R, M)
+            val layout = LensLayout()
+            var previous: FloatArray? = null
+            for (step in 0 until 400) {
+                layout.compute(grid, W, H, 0f, 0f, 100f + step * 2, 300f + step * 4, 1f, config)
+                val rects = layout.rects.copyOf(grid.itemCount * 4)
+                previous?.let { before ->
+                    for (i in 0 until grid.itemCount) {
+                        val o = i * 4
+                        val change = abs((rects[o + 2] - rects[o]) - (before[o + 2] - before[o]))
+                        assertWithMessage("scale $scale, item $i at step $step").that(change)
+                            .isLessThan(0.2f * size)
+                    }
+                }
+                previous = rects
+            }
+        }
+    }
+
+    @Test
+    fun bubble_layoutsDontOverlap() {
         val layout = LensLayout()
-        var previous: FloatArray? = null
-        for (step in 0 until 400) {
-            layout.compute(grid, W, H, 0f, 0f, 100f + step * 2, 300f + step * 4, 1f, config)
-            val rects = layout.rects.copyOf(grid.itemCount * 4)
-            previous?.let { before ->
-                for (i in 0 until grid.itemCount) {
-                    val o = i * 4
-                    val change = abs((rects[o + 2] - rects[o]) - (before[o + 2] - before[o]))
-                    assertWithMessage("item $i at step $step").that(change).isLessThan(0.15f * size)
+        for ((count, size) in listOf(120 to 47.25f, 37 to 120f, 300 to 30f)) {
+            val grid = LensCalculator.calculateGrid(W.toInt(), H.toInt(), count, size)
+            val touches = foci.filter { it.first > 0f && it.second > 0f } + points.filterIndexed { i, _ -> i % 7 == 0 }
+            for ((tx, ty) in touches) {
+                for (radius in listOf(260f, R, 1050f)) {
+                    for (m in listOf(1.5f, 2.5f, 3.5f)) {
+                        val config = LensConfig(size, 2.5f, 1f, LensType.BUBBLE, radius, m)
+                        layout.compute(grid, W, H, 0f, 0f, tx, ty, 1f, config)
+                        assertNoOverlap(layout, "$count items, radius $radius, magnification $m, at ($tx, $ty)")
+                    }
                 }
             }
-            previous = rects
         }
+    }
+
+    @Test
+    fun bubble_leavesItemsOutsideItAlone() {
+        val grid = LensCalculator.calculateGrid(W.toInt(), H.toInt(), 120, 47.25f)
+        val rest = LensLayout().apply { compute(grid, W, H, 0f, 0f, -1f, -1f, 0f, LensConfig(47.25f, 2.5f, 2f)) }
+        val layout = LensLayout()
+        val (tx, ty) = W / 2 to H / 2
+        layout.compute(grid, W, H, 0f, 0f, tx, ty, 1f, LensConfig(47.25f, 2.5f, 2f, LensType.BUBBLE, R, M))
+        var moved = 0
+        for (i in 0 until grid.itemCount) {
+            val o = i * 4
+            val cx = (rest.rects[o] + rest.rects[o + 2]) / 2
+            val cy = (rest.rects[o + 1] + rest.rects[o + 3]) / 2
+            val same = (0..3).all { rest.rects[o + it] == layout.rects[o + it] }
+            if (hypot(cx - tx, cy - ty) >= R) {
+                assertThat(same).isTrue()
+            } else if (!same) {
+                moved++
+            }
+        }
+        assertThat(moved).isGreaterThan(0)
     }
 
     @Test
@@ -138,5 +174,9 @@ class BubbleLensTest {
     private companion object {
         const val W = 1080f
         const val H = 2400f
+
+        /** 300dp at 2.625 pixels per dp, the default. */
+        const val R = 787.5f
+        const val M = 2.5f
     }
 }

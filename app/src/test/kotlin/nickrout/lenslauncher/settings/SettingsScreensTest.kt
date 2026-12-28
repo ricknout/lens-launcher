@@ -165,6 +165,20 @@ class SettingsScreensTest {
     }
 
     @Test
+    fun lens_bubbleLens_showsItsSizeAndMagnification_inPlaceOfDistortion() {
+        var settings by mutableStateOf(LauncherSettings())
+        themed { LensSettingsScreen(settings, onUpdate = { settings = it(settings) }, onReset = {}, onBack = {}) }
+        compose.onNodeWithText("Distortion").assertExists()
+        compose.onNodeWithText("Bubble size").assertDoesNotExist()
+        compose.onNodeWithText("Bubble lens").performClick()
+        compose.onNodeWithText("Distortion").assertDoesNotExist()
+        compose.onNodeWithText("Bubble size").assertExists()
+        compose.onNodeWithText("300 dp").assertExists()
+        compose.onNodeWithText("Magnification").assertExists()
+        compose.onNodeWithText("2.5×").assertExists()
+    }
+
+    @Test
     fun lens_bubbleLens_opensPro_whenLocked_andShowsOff() {
         var locked: ProFeature? = null
         themed {

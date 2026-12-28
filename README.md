@@ -36,7 +36,7 @@ development:
 - **Gestures and search**: two-finger swipes for notifications and search, without touching the lens
 - **Folders and groups**: group apps by category or work profile, or into folders of your own
 - **Notification counts**: see how many notifications each app has, not just a dot
-- **Bubble lens**: a lens that bends the grid into circles around your finger
+- **Bubble lens**: magnify a bubble around your finger, and leave the rest of your apps still
 
 Lens Launcher stays open source under the [Apache License 2.0](LICENSE.md), Pro included. The license doesn't grant
 use of the Lens Launcher name or icon (section 6), so a published fork needs its own name and icon.
