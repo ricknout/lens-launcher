@@ -138,6 +138,22 @@ object LensCalculator {
     }
 
     /**
+     * How much [polarShift] enlarges a small square at [distance] from the focus, for a bubble of [radius] and
+     * [magnification]: the lesser of its stretch outward, h′(t), and around, h(t) / t, since a square must fit both.
+     * It's [magnification] at the focus and 1 at and past the rim, and never below m − 4(m − 1) / 3, at two thirds of
+     * the way out.
+     */
+    fun polarMagnification(distance: Float, radius: Float, magnification: Float): Float {
+        if (distance >= radius) return 1f
+        val t = distance / radius
+        val m = magnification
+        val outward = m - 4f * (m - 1f) * t + 3f * (m - 1f) * t * t
+        if (t == 0f) return m
+        val around = m + (2f - 2f * m) * t + (m - 1f) * t * t
+        return min(outward, around)
+    }
+
+    /**
      * The distortion that shows [progress] of a lens with [distortionFactor], measured by how far it moves icons.
      *
      * [shiftPoint] maps an item's relative distance x to (1 + d)x / (1 + dx), an effect that saturates in d: with a

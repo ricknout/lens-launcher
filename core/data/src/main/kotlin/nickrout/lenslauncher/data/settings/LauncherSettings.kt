@@ -184,8 +184,11 @@ data class LauncherSettings(
         val ANIMATION_DURATION_RANGE = 100..400
         val BUBBLE_RADIUS_RANGE = 100f..400f
 
-        /** From 4 the bubble would fold over itself near its rim (see LensCalculator.polarShift). */
-        val BUBBLE_MAGNIFICATION_RANGE = 1.5f..3.5f
+        /**
+         * Above 3 the icons two thirds of the way out shrink below a third of their size; the bubble would fold over
+         * itself from 4 (see LensCalculator.polarMagnification).
+         */
+        val BUBBLE_MAGNIFICATION_RANGE = 1.5f..3f
         const val DEFAULT_HOLD_DELAY_MS = 500
         val HOLD_DELAY_RANGE = 300..1000
 

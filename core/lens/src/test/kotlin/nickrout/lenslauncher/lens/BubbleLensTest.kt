@@ -56,7 +56,7 @@ class BubbleLensTest {
 
     @Test
     fun polarShift_keepsTheOrderAlongEachRay_upToTheMostMagnification() {
-        for (m in listOf(1.5f, 2.5f, 3.5f)) {
+        for (m in listOf(1.5f, 2.5f, 3f)) {
             for (angle in 0 until 360 step 15) {
                 val dx = cos(Math.toRadians(angle.toDouble())).toFloat()
                 val dy = sin(Math.toRadians(angle.toDouble())).toFloat()
@@ -121,7 +121,7 @@ class BubbleLensTest {
             val touches = foci.filter { it.first > 0f && it.second > 0f } + points.filterIndexed { i, _ -> i % 7 == 0 }
             for ((tx, ty) in touches) {
                 for (radius in listOf(260f, R, 1050f)) {
-                    for (m in listOf(1.5f, 2.5f, 3.5f)) {
+                    for (m in listOf(1.5f, 2.5f, 3f)) {
                         val config = LensConfig(size, 2.5f, 1f, LensType.BUBBLE, radius, m)
                         layout.compute(grid, W, H, 0f, 0f, tx, ty, 1f, config)
                         assertNoOverlap(layout, "$count items, radius $radius, magnification $m, at ($tx, $ty)")
@@ -151,6 +151,31 @@ class BubbleLensTest {
             }
         }
         assertThat(moved).isGreaterThan(0)
+    }
+
+    /** Icons shrink no further than the bubble squeezes: a third of their size at 3, half at 2.5. */
+    @Test
+    fun bubble_iconsNeverShrinkBelowTheBubblesSqueeze() {
+        val size = 47.25f
+        val grid = LensCalculator.calculateGrid(W.toInt(), H.toInt(), 120, size)
+        val layout = LensLayout()
+        for ((m, least) in listOf(2.5f to 0.5f, 3f to 1f / 3f)) {
+            val config = LensConfig(size, 2.5f, 1f, LensType.BUBBLE, R, m)
+            for ((tx, ty) in points.filterIndexed { i, _ -> i % 5 == 0 }) {
+                layout.compute(grid, W, H, 0f, 0f, tx, ty, 1f, config)
+                for (i in 0 until grid.itemCount) {
+                    val o = i * 4
+                    assertThat(layout.rects[o + 2] - layout.rects[o]).isAtLeast(size * least - 0.01f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun polarMagnification_isTheMagnificationAtTheFocus_andOneFromTheRim() {
+        assertThat(LensCalculator.polarMagnification(0f, R, M)).isEqualTo(M)
+        assertThat(LensCalculator.polarMagnification(R, R, M)).isEqualTo(1f)
+        assertThat(LensCalculator.polarMagnification(R - 0.01f, R, M)).isWithin(1e-3f).of(1f)
     }
 
     @Test
