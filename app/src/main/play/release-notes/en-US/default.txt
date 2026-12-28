@@ -1,4 +1,4 @@
-Lens Launcher 5.2.2:
+Lens Launcher 5.3.0:
 
-Free:
-• Widgets switch between light and dark with the system, without waiting for home to restart
+Pro:
+• Bubble lens: a new lens, from the same 1993 paper as the original, that bends the grid into circles around your finger. Turn it on in Settings → Lens
