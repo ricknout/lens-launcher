@@ -1,6 +1,7 @@
 package nickrout.lenslauncher.data.settings
 
 import androidx.annotation.ColorInt
+import nickrout.lenslauncher.lens.LensType
 
 enum class BackgroundMode { WALLPAPER, COLOR }
 
@@ -54,6 +55,8 @@ data class LauncherSettings(
     val distortionFactor: Float = DEFAULT_DISTORTION_FACTOR,
     val scaleFactor: Float = DEFAULT_SCALE_FACTOR,
     val animationDurationMs: Int = DEFAULT_ANIMATION_DURATION_MS,
+    /** How the lens moves icons: across the whole screen, or as a bubble around the finger (Pro). */
+    val lensType: LensType = LensType.FULL_SCREEN,
     val hapticOnHover: Boolean = false,
     val hapticOnLaunch: Boolean = true,
     val showNameOnHover: Boolean = true,
@@ -111,6 +114,7 @@ data class LauncherSettings(
         distortionFactor = DEFAULT_DISTORTION_FACTOR,
         scaleFactor = DEFAULT_SCALE_FACTOR,
         animationDurationMs = DEFAULT_ANIMATION_DURATION_MS,
+        lensType = LensType.FULL_SCREEN,
     )
 
     /** Restores the appearance settings only: theme, background, colors, icon shape, icon pack and monochrome. */

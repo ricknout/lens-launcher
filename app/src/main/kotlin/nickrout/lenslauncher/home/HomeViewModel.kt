@@ -39,6 +39,7 @@ import nickrout.lenslauncher.data.settings.SettingsRepository
 import nickrout.lenslauncher.data.widgets.HomeWidget
 import nickrout.lenslauncher.data.widgets.WidgetRepository
 import nickrout.lenslauncher.lens.LensItem
+import nickrout.lenslauncher.lens.LensType
 import nickrout.lenslauncher.lens.NotificationIndicator
 
 data class HomeUiState(
@@ -62,6 +63,8 @@ data class HomeUiState(
     val swipeUpToSearch: Boolean = false,
     /** Swiping down with two fingers on home opens the notifications: it's on, and Pro is owned. */
     val swipeDownForNotifications: Boolean = false,
+    /** How the lens moves icons: the chosen type with Pro, otherwise the full-screen lens. */
+    val lensType: LensType = LensType.FULL_SCREEN,
     /** What apps with notifications show: dots once they're on, numbers only with Pro. */
     val notificationIndicator: NotificationIndicator = NotificationIndicator.NONE,
     /** The user's folders while apps are grouped by them (which needs Pro), for Move to folder; otherwise null. */
@@ -153,6 +156,7 @@ class HomeViewModel @Inject constructor(
             swipeUpToSearch = settings.swipeUpToSearch && proState.isPro,
             swipeDownForNotifications = settings.swipeDownForNotifications && proState.isPro,
             notificationIndicator = indicator,
+            lensType = settings.lensType.takeIf { proState.isPro } ?: LensType.FULL_SCREEN,
             folders = folders.takeIf { settings.grouping == GroupingType.FOLDERS && proState.isPro },
         )
     }.filterNotNull().stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), HomeUiState())

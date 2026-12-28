@@ -15,6 +15,7 @@ enum class ProFeature(@StringRes val title: Int, @StringRes val summary: Int, @D
         R.string.pro_feature_notification_counts_summary,
         R.drawable.ic_notifications,
     ),
+    BUBBLE_LENS(R.string.pro_feature_bubble_lens, R.string.pro_feature_bubble_lens_summary, R.drawable.ic_bubble_chart),
     LENS_APP_MENU(R.string.pro_feature_lens_menu, R.string.pro_feature_lens_menu_summary, R.drawable.ic_touch_app),
     LOCKED_APPS(R.string.pro_feature_locked_apps, R.string.pro_feature_locked_apps_summary, R.drawable.ic_lock),
     GESTURES(R.string.pro_feature_gestures, R.string.pro_feature_gestures_summary, R.drawable.ic_search),

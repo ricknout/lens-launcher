@@ -96,6 +96,12 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
 
 - `:core:lens` is pure Kotlin and matches the legacy algorithm, checked by golden tests against
   `LegacyLensOracle.java`. Don't change `shiftPoint` or `scalePoint`.
+- Two lens types (`LensType`), both from Sarkar & Brown's paper (`resources/graphical_fisheye_views.pdf`). The full
+  screen lens (free) is its cartesian transformation: `shiftPoint` and `scalePoint`, x and y each distorted out to the
+  screen's edges. The bubble lens (Pro, `LensLayout.polarLayout`) is its polar transformation (equation 11):
+  `polarShift` applies the same curve to the distance from the finger along each ray, out to the edge in that
+  direction, and sizes items from their far corner as the paper does. Without Pro a chosen bubble stays saved but the
+  lens is full screen. A bubble limited to a radius was tried and dropped: icons just inside its rim shrink to specks.
 - The home lens animates a **visual progress** value, not raw strength. `LensEngine.compute` converts it with
   `LensCalculator.distortionForProgress`, so the largest icon shift is proportional to progress. Springs are in
   `lens/LensMotion.kt`:

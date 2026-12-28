@@ -61,9 +61,10 @@ class LensEngine {
                 iconSizePx,
                 LensCalculator.distortionForProgress(progress, style.distortionFactor),
                 LensConfig.MIN_SCALE_FACTOR + (style.scaleFactor - LensConfig.MIN_SCALE_FACTOR) * progress,
+                style.lensType,
             )
         } else {
-            LensConfig(iconSizePx, style.distortionFactor, style.scaleFactor)
+            LensConfig(iconSizePx, style.distortionFactor, style.scaleFactor, style.lensType)
         }
         return layout.compute(
             grid = grid(count, size, insets, iconSizePx),

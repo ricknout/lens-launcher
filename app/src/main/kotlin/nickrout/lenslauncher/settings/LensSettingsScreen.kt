@@ -21,12 +21,14 @@ import kotlinx.coroutines.launch
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.lens.LensPreview
+import nickrout.lenslauncher.lens.LensType
 import nickrout.lenslauncher.lens.toLensStyle
 import nickrout.lenslauncher.settings.components.GridUnit
 import nickrout.lenslauncher.settings.components.PageMargin
 import nickrout.lenslauncher.settings.components.ResetDefaultsButton
 import nickrout.lenslauncher.settings.components.SettingsScaffold
 import nickrout.lenslauncher.settings.components.SliderItem
+import nickrout.lenslauncher.settings.pro.ProFeature
 
 @Composable
 fun LensSettingsScreen(
@@ -34,7 +36,11 @@ fun LensSettingsScreen(
     onUpdate: ((LauncherSettings) -> LauncherSettings) -> Unit,
     onReset: () -> Unit,
     onBack: () -> Unit,
+    proLocked: Boolean = false,
+    onLocked: (ProFeature) -> Unit = {},
 ) {
+    // Without Pro, a chosen bubble lens stays saved but the lens is full screen, so that's what the preview shows.
+    val bubble = settings.lensType == LensType.BUBBLE && !proLocked
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resetMessage = stringResource(R.string.reset_done)
@@ -58,13 +64,26 @@ fun LensSettingsScreen(
         item(key = "preview") {
             // No container: the dots, in primary, sit straight on the page between the margins.
             LensPreview(
-                style = draft.toLensStyle(MaterialTheme.colorScheme),
+                style = draft.toLensStyle(MaterialTheme.colorScheme)
+                    .copy(lensType = if (bubble) LensType.BUBBLE else LensType.FULL_SCREEN),
                 color = MaterialTheme.colorScheme.primary,
                 contentDescription = stringResource(R.string.lens_preview_description),
                 modifier = Modifier
                     .padding(start = PageMargin, end = PageMargin, bottom = GridUnit * 3)
                     .fillMaxWidth()
                     .height(GridUnit * 40),
+            )
+        }
+        item(key = "bubble-lens") {
+            ProSwitch(
+                title = stringResource(R.string.setting_bubble_lens),
+                summary = stringResource(R.string.setting_bubble_lens_summary),
+                checked = bubble,
+                locked = proLocked,
+                onCheckedChange = { v ->
+                    onUpdate { it.copy(lensType = if (v) LensType.BUBBLE else LensType.FULL_SCREEN) }
+                },
+                onLocked = { onLocked(ProFeature.BUBBLE_LENS) },
             )
         }
         item(key = "icon-size") {

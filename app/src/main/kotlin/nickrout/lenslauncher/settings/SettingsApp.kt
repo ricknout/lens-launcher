@@ -115,7 +115,14 @@ fun SettingsApp(
             entry<LensRoute> { key ->
                 Screen(key) {
                     settings?.let { s ->
-                        LensSettingsScreen(s, settingsViewModel::update, settingsViewModel::resetLens, back)
+                        LensSettingsScreen(
+                            s,
+                            settingsViewModel::update,
+                            settingsViewModel::resetLens,
+                            back,
+                            proLocked = proState?.state?.isPro != true,
+                            onLocked = showPro,
+                        )
                     }
                 }
             }

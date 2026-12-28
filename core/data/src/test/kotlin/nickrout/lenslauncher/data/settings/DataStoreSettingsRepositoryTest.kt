@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import nickrout.lenslauncher.lens.LensType
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -35,6 +36,7 @@ class DataStoreSettingsRepositoryTest {
         repository.update {
             it.copy(
                 distortionFactor = 4f,
+                lensType = LensType.BUBBLE,
                 hapticOnHover = true,
                 background = BackgroundMode.COLOR,
                 backgroundColor = Color.RED,
@@ -47,6 +49,7 @@ class DataStoreSettingsRepositoryTest {
         }
         val s = repository.settings.first()
         assertThat(s.distortionFactor).isEqualTo(4f)
+        assertThat(s.lensType).isEqualTo(LensType.BUBBLE)
         assertThat(s.hapticOnHover).isTrue()
         assertThat(s.background).isEqualTo(BackgroundMode.COLOR)
         assertThat(s.backgroundColor).isEqualTo(Color.RED)

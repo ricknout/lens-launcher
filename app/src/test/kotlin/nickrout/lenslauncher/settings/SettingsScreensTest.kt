@@ -48,6 +48,7 @@ import nickrout.lenslauncher.data.settings.SortType
 import nickrout.lenslauncher.data.settings.ThemeMode
 import nickrout.lenslauncher.fakeApp
 import nickrout.lenslauncher.fakeIconPack
+import nickrout.lenslauncher.lens.LensType
 import nickrout.lenslauncher.settings.components.ColorPickerDialog
 import nickrout.lenslauncher.settings.components.IconPackList
 import nickrout.lenslauncher.settings.pro.ProFeature
@@ -144,6 +145,48 @@ class SettingsScreensTest {
         }
         compose.onNodeWithText("Notification counts").performScrollTo().performClick()
         assertThat(locked).isEqualTo(ProFeature.NOTIFICATION_COUNTS)
+    }
+
+    @Test
+    fun lens_bubbleLens_switchesTheType_andResetRestoresFullScreen() {
+        var settings by mutableStateOf(LauncherSettings())
+        themed {
+            LensSettingsScreen(
+                settings,
+                onUpdate = { settings = it(settings) },
+                onReset = { settings = settings.withDefaultLens() },
+                onBack = {},
+            )
+        }
+        compose.onNodeWithText("Bubble lens").assertIsOff().performClick()
+        assertThat(settings.lensType).isEqualTo(LensType.BUBBLE)
+        compose.onNodeWithText("Bubble lens").assertIsOn()
+        assertThat(settings.withDefaultLens().lensType).isEqualTo(LensType.FULL_SCREEN)
+    }
+
+    @Test
+    fun lens_bubbleLens_opensPro_whenLocked_andShowsOff() {
+        var locked: ProFeature? = null
+        themed {
+            LensSettingsScreen(
+                LauncherSettings(lensType = LensType.BUBBLE),
+                onUpdate = {},
+                onReset = {},
+                onBack = {},
+                proLocked = true,
+                onLocked = { locked = it },
+            )
+        }
+        compose.onNodeWithText("Bubble lens").performClick()
+        assertThat(locked).isEqualTo(ProFeature.BUBBLE_LENS)
+    }
+
+    @Test
+    fun screenshot_lens_bubble() {
+        themed {
+            LensSettingsScreen(LauncherSettings(lensType = LensType.BUBBLE), onUpdate = {}, onReset = {}, onBack = {})
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_lens_bubble.png")
     }
 
     @Test

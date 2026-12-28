@@ -20,6 +20,8 @@ data class LensStyle(
     val distortionFactor: Float = LauncherSettings.DEFAULT_DISTORTION_FACTOR,
     val scaleFactor: Float = LauncherSettings.DEFAULT_SCALE_FACTOR,
     val animationDurationMs: Int = LauncherSettings.DEFAULT_ANIMATION_DURATION_MS,
+    /** How the lens moves icons. */
+    val lensType: LensType = LensType.FULL_SCREEN,
     val showNameOnHover: Boolean = true,
     /** Which items always show their names beneath them. */
     val lensNames: LensNames = LensNames.NONE,
