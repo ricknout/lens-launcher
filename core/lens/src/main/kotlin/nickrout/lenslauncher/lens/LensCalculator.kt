@@ -105,6 +105,50 @@ object LensCalculator {
     }
 
     /**
+     * Moves the point ([x], [y]) away from the focus ([focusX], [focusY]) by the polar transformation (Sarkar & Brown,
+     * equation 11), writing the result into [out]'s first two values. Its distance r from the focus becomes
+     * r_max · G(r / r_max), with G the function [shiftPoint] applies to each axis, and its direction is kept. r_max is
+     * the distance from the focus to the edge of the [width] × [height] surface in that direction; points at or past
+     * it don't move.
+     */
+    fun polarShift(
+        focusX: Float,
+        focusY: Float,
+        x: Float,
+        y: Float,
+        width: Float,
+        height: Float,
+        distortionFactor: Float,
+        out: FloatArray,
+    ) {
+        out[0] = x
+        out[1] = y
+        val vx = x - focusX
+        val vy = y - focusY
+        val r = sqrt(vx * vx + vy * vy)
+        if (r == 0f || distortionFactor <= 0f) return
+        // How many times v reaches from the focus to the edge.
+        var reach = Float.POSITIVE_INFINITY
+        if (vx > 0f) {
+            reach = min(reach, (width - focusX) / vx)
+        } else if (vx < 0f) {
+            reach = min(reach, -focusX / vx)
+        }
+        if (vy > 0f) {
+            reach = min(reach, (height - focusY) / vy)
+        } else if (vy < 0f) {
+            reach = min(reach, -focusY / vy)
+        }
+        val rMax = reach * r
+        if (!(rMax > r)) return
+        val n = r / rMax
+        val shifted = rMax * ((1f + distortionFactor) * n) / (1f + distortionFactor * n)
+        val k = shifted / r
+        out[0] = focusX + vx * k
+        out[1] = focusY + vy * k
+    }
+
+    /**
      * The distortion that shows [progress] of a lens with [distortionFactor], measured by how far it moves icons.
      *
      * [shiftPoint] maps an item's relative distance x to (1 + d)x / (1 + dx), an effect that saturates in d: with a

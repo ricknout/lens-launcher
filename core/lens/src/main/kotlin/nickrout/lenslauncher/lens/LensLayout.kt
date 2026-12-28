@@ -45,7 +45,21 @@ class LensLayout {
                 var top = insetTop + (row + 1) * grid.spacingVertical + row * grid.itemSize
                 var right = left + grid.itemSize
                 var bottom = top + grid.itemSize
-                if (hasLens) {
+                if (hasLens && config.type == LensType.BUBBLE) {
+                    val centerX = (left + right) / 2f
+                    val centerY = (top + bottom) / 2f
+                    val size = polarLayout(
+                        centerX, centerY, right - left, viewWidth, viewHeight, touchX, touchY,
+                        multiplier, config,
+                    )
+                    if (!size.isNaN()) {
+                        left = point[0] - size / 2f
+                        top = point[1] - size / 2f
+                        right = point[0] + size / 2f
+                        bottom = point[1] + size / 2f
+                    }
+                    if (touchX in left..right && touchY in top..bottom) selected = index
+                } else if (hasLens) {
                     val centerX = (left + right) / 2f
                     val centerY = (top + bottom) / 2f
                     val width = right - left
@@ -107,6 +121,37 @@ class LensLayout {
             }
         }
         return selected
+    }
+
+    private val point = FloatArray(2)
+    private val corner = FloatArray(2)
+
+    /**
+     * Lays out one item of the bubble lens: leaves its new center in [point] and returns its size, or NaN to leave it
+     * as it is. The size follows the paper's method, as [LensCalculator.scalePoint] does for the cartesian lens: the
+     * corner farthest from the focus, scaled out from the center, is moved too, and the square fits between the two.
+     */
+    private fun polarLayout(
+        centerX: Float,
+        centerY: Float,
+        width: Float,
+        viewWidth: Float,
+        viewHeight: Float,
+        touchX: Float,
+        touchY: Float,
+        multiplier: Float,
+        config: LensConfig,
+    ): Float {
+        val distortion = multiplier * config.distortionFactor
+        LensCalculator.polarShift(touchX, touchY, centerX, centerY, viewWidth, viewHeight, distortion, point)
+        if (config.distortionFactor <= 0f) return Float.NaN
+        if (config.scaleFactor == 0f) return width
+        val scale = LensConfig.MIN_SCALE_FACTOR + (config.scaleFactor - LensConfig.MIN_SCALE_FACTOR) * multiplier
+        val half = scale * width / 2f
+        val cornerX = if (touchX > centerX) centerX - half else centerX + half
+        val cornerY = if (touchY > centerY) centerY - half else centerY + half
+        LensCalculator.polarShift(touchX, touchY, cornerX, cornerY, viewWidth, viewHeight, distortion, corner)
+        return LensCalculator.squareScaledSize(corner[0], point[0], corner[1], point[1])
     }
 
     /** Index of the item containing ([x], [y]) after the last [compute], or -1. Last match wins, as when drawing. */
