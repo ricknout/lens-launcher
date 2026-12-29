@@ -188,6 +188,7 @@ class StoreScreenshots {
                     widgetsPage = pro,
                     searchButton = pro,
                     settingsButton = pro,
+                    googleButton = pro,
                     monochromeIcons = monochrome,
                     notificationDots = notifications.isNotEmpty(),
                     notificationCounts = notifications.isNotEmpty(),
@@ -307,7 +308,13 @@ class StoreScreenshots {
                 .getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             val density = home.resources.displayMetrics.density
             // Home's bottom menu shows with any of Pro's pages or buttons, and raises the grid's bottom edge.
-            val menu = if (settings.widgetsPage || settings.searchButton) HomeIndicatorHeight.value * density else 0f
+            val menu = if (settings.widgetsPage || settings.googleButton || settings.searchButton ||
+                settings.settingsButton
+            ) {
+                HomeIndicatorHeight.value * density
+            } else {
+                0f
+            }
             val engine = LensEngine()
             val screen = IntSize(root.width, root.height)
             val lensInsets = LensInsets(
