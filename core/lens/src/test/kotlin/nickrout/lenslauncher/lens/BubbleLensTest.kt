@@ -113,6 +113,41 @@ class BubbleLensTest {
         }
     }
 
+    /**
+     * As the finger moves a pixel, no item changes size by more than about two pixels: not even one crossing the bubble's
+     * rim, which shrinks as it enters and grows back as it leaves, with no jump.
+     */
+    @Test
+    fun bubble_itemsCrossTheRimWithoutAJump() {
+        val layout = LensLayout()
+        for ((count, size) in listOf(120 to 47.25f, 37 to 120f)) {
+            val grid = LensCalculator.calculateGrid(W.toInt(), H.toInt(), count, size)
+            for (radius in listOf(262.5f, R)) {
+                for (m in listOf(2.5f, 3f)) {
+                    for (scale in listOf(1f, 2f)) {
+                        val config = LensConfig(size, 2.5f, scale, LensType.BUBBLE, radius, m)
+                        var previous: FloatArray? = null
+                        var largest = 0f
+                        for (step in 0 until 600) {
+                            layout.compute(grid, W, H, 0f, 0f, 240f + step, 900f + step / 2f, 1f, config)
+                            val rects = layout.rects.copyOf(grid.itemCount * 4)
+                            previous?.let { before ->
+                                for (i in 0 until grid.itemCount) {
+                                    val o = i * 4
+                                    val change = abs((rects[o + 2] - rects[o]) - (before[o + 2] - before[o]))
+                                    largest = maxOf(largest, change)
+                                }
+                            }
+                            previous = rects
+                        }
+                        assertWithMessage("$count items of $size, radius $radius, magnification $m, scale $scale")
+                            .that(largest).isLessThan(2.5f)
+                    }
+                }
+            }
+        }
+    }
+
     @Test
     fun bubble_layoutsDontOverlap() {
         val layout = LensLayout()
@@ -131,6 +166,10 @@ class BubbleLensTest {
         }
     }
 
+    /**
+     * Items wholly outside the bubble don't change. Those reaching into it from outside shrink to fit its squeeze, but
+     * stay where they are.
+     */
     @Test
     fun bubble_leavesItemsOutsideItAlone() {
         val grid = LensCalculator.calculateGrid(W.toInt(), H.toInt(), 120, 47.25f)
@@ -144,8 +183,12 @@ class BubbleLensTest {
             val cx = (rest.rects[o] + rest.rects[o + 2]) / 2
             val cy = (rest.rects[o + 1] + rest.rects[o + 3]) / 2
             val same = (0..3).all { rest.rects[o + it] == layout.rects[o + it] }
-            if (hypot(cx - tx, cy - ty) >= R) {
+            val distance = hypot(cx - tx, cy - ty)
+            if (distance >= R + 47.25f * 0.7071068f) {
                 assertThat(same).isTrue()
+            } else if (distance >= R) {
+                assertThat((layout.rects[o] + layout.rects[o + 2]) / 2).isWithin(1e-3f).of(cx)
+                assertThat((layout.rects[o + 1] + layout.rects[o + 3]) / 2).isWithin(1e-3f).of(cy)
             } else if (!same) {
                 moved++
             }

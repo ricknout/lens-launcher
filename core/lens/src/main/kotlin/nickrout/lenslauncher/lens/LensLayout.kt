@@ -131,8 +131,10 @@ class LensLayout {
      * across the item at rest, so a large item fits where the bubble squeezes most under it, and none shrinks further
      * than the bubble squeezes. The paper's way, moving the item's far corner as
      * [LensCalculator.scalePoint] does, mixes the bubble's outward squeeze and sideways stretch for items at angles
-     * between the axes and shrank them to nothing near the rim. Items outside the bubble keep their own size, so the
-     * scale factor fades to none at the rim, or icons there would change size in a jump as they crossed it.
+     * between the axes and shrank them to nothing near the rim. An item is sized this way while any of it is within
+     * the bubble, even with its center outside: sized only by its center, an item just inside the rim, reaching into the
+     * squeeze within, jumped back to its own size as its center crossed. Items wholly outside keep their own size, and
+     * the scale factor fades to none at the rim, so sizes change smoothly as items cross it.
      */
     private fun polarLayout(
         centerX: Float,
@@ -150,13 +152,14 @@ class LensLayout {
         val dx = centerX - touchX
         val dy = centerY - touchY
         val distance = sqrt(dx * dx + dy * dy)
-        if (distance >= radius || config.scaleFactor == 0f) return width
-        val fade = (1f - distance / radius).let { it * it }
+        if (config.scaleFactor == 0f) return width
+        val fade = if (distance < radius) (1f - distance / radius).let { it * it } else 0f
         val scale = LensConfig.MIN_SCALE_FACTOR +
             (config.scaleFactor - LensConfig.MIN_SCALE_FACTOR) * multiplier * fade
         // The enlargement falls from the focus to its least two thirds of the way out, then rises to 1 at the rim, so
         // across the item it's least at one of its ends or at that point.
         val reach = scale * width * HALF_DIAGONAL
+        if (distance - reach >= radius) return width
         val near = (distance - reach).coerceAtLeast(0f)
         val far = distance + reach
         val deepest = radius * DEEPEST_SQUEEZE

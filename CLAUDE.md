@@ -103,8 +103,10 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   still grid around it with the same position and slope, so nothing outside moves and nothing near the rim is crushed.
   Items are sized by the bubble's least enlargement across them (`polarMagnification`), not from their far corner as
   the paper does: around a bubble, the corner mixes the outward squeeze with the sideways stretch and shrank icons to
-  nothing near the rim. The scale factor fades to none at the rim. It has its own size and magnification settings in
-  place of Distortion; magnification stops at 3, where icons two thirds of the way out are a third of their size.
+  nothing near the rim. An item is sized so while any of it is within the bubble, not just its center, or it jumps
+  back to its own size as its center crosses the rim. The scale factor fades to none at the rim. It has its own size
+  and magnification settings in place of Distortion; magnification stops at 3, where icons two thirds of the way out
+  are a third of their size.
   Movement is proportional to magnification beyond 1, so `LensEngine` grows it with progress directly. The paper's own
   polar lens, out to the screen's edges, was tried first and dropped: it bent every row on screen, crushed icons far
   from the finger, and its reach turned sharply past the corners, making icons jump in size. Without Pro a chosen
