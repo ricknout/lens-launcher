@@ -59,10 +59,16 @@ data class HomeUiState(
     val searchButton: Boolean = false,
     /** A settings button after it: it's on, and Pro is owned. */
     val settingsButton: Boolean = false,
+    /** A Google button before the pages: it's on, Pro is owned, and the Google app is installed. */
+    val googleButton: Boolean = false,
     /** Swiping up with two fingers on home opens search: it's on, and Pro is owned. */
     val swipeUpToSearch: Boolean = false,
     /** Swiping down with two fingers on home opens the notifications: it's on, and Pro is owned. */
     val swipeDownForNotifications: Boolean = false,
+    /** Swiping right with two fingers on the lens opens Google: it's on, Pro is owned, and the Google app is installed. */
+    val swipeRightForGoogle: Boolean = false,
+    /** The Google app, which the Google button and swipe open, or null if it isn't installed. */
+    val googleKey: AppKey? = null,
     /** How the lens moves icons: the chosen type with Pro, otherwise the full-screen lens. */
     val lensType: LensType = LensType.FULL_SCREEN,
     /** What apps with notifications show: dots once they're on, numbers only with Pro. */
@@ -73,8 +79,8 @@ data class HomeUiState(
     /** Search can be opened at all, and so typing on a keyboard opens it too. */
     val search: Boolean get() = searchButton || swipeUpToSearch
 
-    /** The indicator below the lens shows: it has pages to choose, or a search or settings button. */
-    val indicator: Boolean get() = widgetsPage || searchButton || settingsButton
+    /** The indicator below the lens shows: it has pages to choose, or a Google, search or settings button. */
+    val indicator: Boolean get() = widgetsPage || googleButton || searchButton || settingsButton
 }
 
 sealed interface HomeEvent {
@@ -126,6 +132,7 @@ class HomeViewModel @Inject constructor(
             isNew(now),
             notifications = if (indicator == NotificationIndicator.NONE) 0 else badges[app.key.badgeKey] ?: 0,
         )
+        val google = GoogleApp.keyIn(apps.orEmpty())
         HomeUiState(
             loading = nodes == null,
             items = nodes.orEmpty().map { node ->
@@ -155,6 +162,9 @@ class HomeViewModel @Inject constructor(
             settingsButton = settings.settingsButton && proState.isPro,
             swipeUpToSearch = settings.swipeUpToSearch && proState.isPro,
             swipeDownForNotifications = settings.swipeDownForNotifications && proState.isPro,
+            googleKey = google,
+            googleButton = settings.googleButton && proState.isPro && google != null,
+            swipeRightForGoogle = settings.swipeRightForGoogle && proState.isPro && google != null,
             notificationIndicator = indicator,
             lensType = settings.lensType.takeIf { proState.isPro } ?: LensType.FULL_SCREEN,
             folders = folders.takeIf { settings.grouping == GroupingType.FOLDERS && proState.isPro },

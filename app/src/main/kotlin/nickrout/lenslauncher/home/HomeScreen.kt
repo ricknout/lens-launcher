@@ -46,6 +46,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource.Companion.UserI
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -134,6 +135,8 @@ fun HomeScreen(
     onSearchOpen: suspend (LensItem) -> Boolean = { true },
     onNotifications: () -> Unit = {},
     onSettings: () -> Unit = {},
+    /** Opens the Google app, from the Google button or a two-finger swipe right on the lens. */
+    onGoogle: () -> Unit = {},
     /** An app's icon at a size in pixels, so the lens can draw the icons it magnifies sharp. */
     renderIcon: (suspend (AppKey, Int) -> Bitmap?)? = null,
 ) {
@@ -225,15 +228,28 @@ fun HomeScreen(
     // Two-finger swipes work on both pages: the lens finds them itself, and the widgets page through a detector.
     val swipeUp: (() -> Unit)? = if (state.swipeUpToSearch) ({ onSearchChange("") }) else null
     val swipeDown: (() -> Unit)? = if (state.swipeDownForNotifications) onNotifications else null
+    // Google sits to the lens's left, as a page would: pulling the lens right past its edge with two fingers opens it,
+    // with the same tick as the other swipes.
+    val haptics = LocalHapticFeedback.current
+    val tick = state.settings.hapticOnLaunch
+    val googleNow by rememberUpdatedState(onGoogle)
+    val swipeRight: (() -> Unit)? = if (state.swipeRightForGoogle) {
+        remember(tick) { { confirm(tick, haptics) { googleNow() } } }
+    } else {
+        null
+    }
     // Two fingers drag the pages sideways on either page, as one finger does on the widgets page, stretching past the
     // ends. With no widgets page, they only stretch the lens, when two-finger swipes are on.
     val overscroll = rememberOverscrollEffect()
     val flingVelocity = with(density) { PAGE_FLING_VELOCITY.toPx() }
-    val pageDrag = if (state.widgetsPage || swipeUp != null || swipeDown != null) {
+    val pullDistance = LocalWindowInfo.current.containerSize.width * GOOGLE_PULL_SHARE
+    val pageDrag = if (state.widgetsPage || swipeUp != null || swipeDown != null || swipeRight != null) {
         remember(pager, overscroll, scope, flingVelocity) { PagerDrag(pager, overscroll, scope, flingVelocity) }
     } else {
         null
     }
+    pageDrag?.onPullRight = swipeRight
+    pageDrag?.pullDistance = pullDistance
     val scrim = if (LocalWallpaperContent.current.darkContent) Color.White else Color.Black
     Box(modifier.fillMaxSize().lensBackground(style, scrim)) {
         HorizontalPager(
@@ -284,6 +300,8 @@ fun HomeScreen(
                 current = current,
                 onSelect = ::show,
                 pages = state.widgetsPage,
+                onGoogle = if (state.googleButton) onGoogle else null,
+                googleIcon = state.googleKey?.let { state.entries[it]?.app?.icon },
                 onSearch = if (state.searchButton) ({ onSearchChange("") }) else null,
                 onSettings = if (state.settingsButton) onSettings else null,
                 // Home's background is the theme's own color, which the current page's pill would vanish on.
@@ -396,9 +414,14 @@ private fun HomeWidgetsPage(
 /** How fast two fingers must be moving sideways as they lift to turn the page, rather than settle on the nearest. */
 private val PAGE_FLING_VELOCITY = 400.dp
 
+/** How far, as a share of the window's width, two fingers pull the lens right to open Google without a fling. */
+private const val GOOGLE_PULL_SHARE = 1f / 3f
+
 /**
  * Drags [pager] by two fingers: through [overscroll], so it stretches past the first and last page as a one-finger
- * drag does, then on release settles on the page the fling points to, or the nearest.
+ * drag does, then on release settles on the page the fling points to, or the nearest. Past the first page, the lens,
+ * is Google: a drag from the lens that flings right, or pulls it right by [pullDistance], calls [onPullRight] instead,
+ * where it's set.
  */
 private class PagerDrag(
     private val pager: PagerState,
@@ -406,10 +429,19 @@ private class PagerDrag(
     private val scope: CoroutineScope,
     private val flingVelocity: Float,
 ) : PageDrag {
+    var onPullRight: (() -> Unit)? = null
+    var pullDistance: Float = Float.POSITIVE_INFINITY
     private var from: Int? = null
 
+    /** How far the fingers have moved right since the drag began, less how far they've moved left. */
+    private var pulled = 0f
+
     override fun onDrag(dx: Float) {
-        if (from == null) from = pager.settledPage
+        if (from == null) {
+            from = pager.settledPage
+            pulled = 0f
+        }
+        pulled += dx
         // The overscroll takes drags in the fingers' direction; the pager scrolls forward as they move left.
         val scroll = { delta: Offset -> Offset(-pager.dispatchRawDelta(-delta.x), 0f) }
         // What's left unconsumed at an end is the overscroll's to show, not anything to act on here.
@@ -423,6 +455,8 @@ private class PagerDrag(
     override fun onRelease(velocityX: Float) {
         val start = from ?: pager.settledPage
         from = null
+        val google = onPullRight
+        if (google != null && start == 0 && (velocityX > flingVelocity || pulled > pullDistance)) google()
         val target = when {
             velocityX < -flingVelocity -> start + 1
             velocityX > flingVelocity -> start - 1

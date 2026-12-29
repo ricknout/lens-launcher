@@ -23,6 +23,7 @@ import nickrout.lenslauncher.data.iconpack.IconPackRepository
 import nickrout.lenslauncher.data.launcher.HomeRole
 import nickrout.lenslauncher.data.settings.LauncherSettings
 import nickrout.lenslauncher.data.settings.SettingsRepository
+import nickrout.lenslauncher.home.GoogleApp
 
 /** Backs the preference screens: home, lens, appearance and feedback. */
 @HiltViewModel
@@ -40,6 +41,11 @@ class SettingsViewModel @Inject constructor(
     /** How many items home's lens shows, groups counting once, so the lens preview can match its density. */
     val homeItemCount: StateFlow<Int?> = appRepository.homeNodes.map { it?.size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Whether the Google app is installed, for home's Google button and swipe. Assumed so until apps are listed. */
+    val googleAvailable: StateFlow<Boolean> = appRepository.apps
+        .map { apps -> apps == null || GoogleApp.keyIn(apps) != null }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     private val iconPackRefresh = MutableSharedFlow<Unit>(replay = 1).apply { tryEmit(Unit) }
 

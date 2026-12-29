@@ -170,6 +170,7 @@ class HomeActivity : FragmentActivity() {
                         onSearchOpen = { item -> openFromSearch(item.key) },
                         onNotifications = { NotificationShade.open(this) },
                         onSettings = ::openSettings,
+                        onGoogle = ::openGoogle,
                         renderIcon = viewModel::renderIcon,
                     )
                 }
@@ -386,6 +387,16 @@ class HomeActivity : FragmentActivity() {
         } else {
             startActivity(Intent(this, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
+    }
+
+    /**
+     * Opens the Google app, whose home is the Discover feed: through the gate in case it's locked, and counted as
+     * opening it. It opens as any app does: Android ignores a launcher's own animation for another app's task, so it
+     * can't slide in from the left as a page would.
+     */
+    private fun openGoogle() {
+        val key = viewModel.uiState.value.googleKey ?: return
+        gated(key) { viewModel.launch(key, null, null) }
     }
 
     /** Opens [key] from search, once the gate lets it. @return whether it opened */

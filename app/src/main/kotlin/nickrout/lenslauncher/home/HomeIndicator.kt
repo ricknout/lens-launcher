@@ -1,8 +1,10 @@
 package nickrout.lenslauncher.home
 
+import android.graphics.Bitmap
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -21,20 +23,29 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import nickrout.lenslauncher.R
 import nickrout.lenslauncher.settings.components.GridUnit
+import nickrout.lenslauncher.settings.components.IconSize
 import nickrout.lenslauncher.settings.components.Symbol
 import nickrout.lenslauncher.widgets.LocalWallpaperContent
 import nickrout.lenslauncher.widgets.OnWallpaper
@@ -56,7 +67,8 @@ val HomeIndicatorHeight = GridUnit * 7
  * Launcher's theme, the current page's symbol sits in a pill of the settings page's background, in primary; elsewhere,
  * and on a background of the theme's own color ([invertPill]), the pill takes the other symbols' color. The pill
  * fades between pages. Pages change only from here, so the lens and widgets keep every drag. With [pages] false
- * there's only the lens, and no choice to show. [onSearch] adds a search button after them, and [onSettings] a
+ * there's only the lens, and no choice to show. [onGoogle] adds a Google button before them, since Google sits to the
+ * lens's left, showing the Google app's own G, or its [googleIcon] where it has none. [onSearch] adds a search button after them, and [onSettings] a
  * settings button last, so Settings is a tap away without finding Lens Launcher on the lens.
  */
 @Composable
@@ -65,6 +77,8 @@ fun HomeIndicator(
     onSelect: (HomePage) -> Unit,
     modifier: Modifier = Modifier,
     pages: Boolean = true,
+    onGoogle: (() -> Unit)? = null,
+    googleIcon: Bitmap? = null,
     onSearch: (() -> Unit)? = null,
     onSettings: (() -> Unit)? = null,
     invertPill: Boolean = false,
@@ -74,15 +88,46 @@ fun HomeIndicator(
         horizontalArrangement = Arrangement.spacedBy(GridUnit),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onGoogle != null) GoogleButton(googleIcon, onGoogle)
         if (pages) PageTabs(current, onSelect, invertPill)
         if (onSearch != null) IndicatorButton(R.drawable.ic_search, stringResource(R.string.search_apps), onSearch)
         if (onSettings != null) IndicatorButton(R.drawable.ic_settings, stringResource(R.string.settings), onSettings)
     }
 }
 
+/**
+ * The Google button: the Google app's G, from its icon's monochrome layer, tinted as the other symbols are. Lens
+ * Launcher doesn't bundle Google's logo. Where the icon has no such layer (before Android 13), it shows [icon], the
+ * app's icon as the lens draws it, in its own colors.
+ */
+@Composable
+private fun GoogleButton(icon: Bitmap?, onClick: () -> Unit) {
+    val context = LocalContext.current
+    val sizePx = with(LocalDensity.current) { IconSize.roundToPx() }
+    // Rendered again when the app's icon changes, as it does when the Google app updates.
+    val glyph by produceState<ImageBitmap?>(null, icon, sizePx) {
+        value = withContext(Dispatchers.Default) { GoogleApp.glyph(context, sizePx)?.asImageBitmap() }
+    }
+    IndicatorButton(stringResource(R.string.home_google), onClick) {
+        val g = glyph
+        when {
+            g != null -> Icon(BitmapPainter(g), contentDescription = null, Modifier.size(IconSize), tint = OnWallpaper)
+
+            // As large as a symbol's glyph, which leaves a margin within its box, so it doesn't look larger.
+            icon != null -> Image(icon.asImageBitmap(), contentDescription = null, Modifier.size(GridUnit * 2.5f))
+        }
+    }
+}
+
 /** An action beside the page tabs, the size of a tab, its symbol on the wallpaper like a tab that isn't chosen. */
 @Composable
 private fun IndicatorButton(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    IndicatorButton(label, onClick) { Symbol(icon, contentDescription = null, tint = OnWallpaper) }
+}
+
+/** An action beside the page tabs, the size of a tab, showing [content] like a tab that isn't chosen. */
+@Composable
+private fun IndicatorButton(label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     val interactions = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -96,7 +141,7 @@ private fun IndicatorButton(@DrawableRes icon: Int, label: String, onClick: () -
             Modifier.pill().indication(interactions, ripple(color = OnWallpaper)),
             contentAlignment = Alignment.Center,
         ) {
-            Symbol(icon, contentDescription = null, tint = OnWallpaper)
+            content()
         }
     }
 }

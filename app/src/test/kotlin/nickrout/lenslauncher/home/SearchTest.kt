@@ -53,6 +53,7 @@ class SearchTest {
     private var searchShown: String? = null
     private var settingsOpened = 0
     private var notificationsOpened = 0
+    private var googleOpened = 0
     private val shown = mutableListOf<String>()
     private val hidden = mutableListOf<String>()
 
@@ -63,6 +64,8 @@ class SearchTest {
     private fun home(
         searchButton: Boolean = true,
         settingsButton: Boolean = false,
+        googleButton: Boolean = false,
+        swipeRight: Boolean = false,
         widgetsPage: Boolean = false,
         swipes: Boolean = false,
         onBackground: WallpaperContent? = null,
@@ -89,6 +92,9 @@ class SearchTest {
                                 widgetsPage = widgetsPage,
                                 searchButton = searchButton,
                                 settingsButton = settingsButton,
+                                googleButton = googleButton,
+                                swipeRightForGoogle = swipeRight,
+                                googleKey = if (googleButton || swipeRight) items[0].key else null,
                                 swipeUpToSearch = swipes,
                                 swipeDownForNotifications = swipes,
                                 appMenu = appMenu,
@@ -105,6 +111,7 @@ class SearchTest {
                             onSearchOpen = { item -> opens.also { opened += item.label } },
                             onSettings = { settingsOpened++ },
                             onNotifications = { notificationsOpened++ },
+                            onGoogle = { googleOpened++ },
                         )
                     }
                 }
@@ -145,6 +152,79 @@ class SearchTest {
         compose.onNodeWithContentDescription("Lens").assertDoesNotExist()
         compose.onNodeWithContentDescription("Settings").performClick()
         assertThat(settingsOpened).isEqualTo(1)
+    }
+
+    @Test
+    fun googleButton_comesBeforeThePages_andOpensGoogle() {
+        home(searchButton = true, widgetsPage = true, googleButton = true)
+        val google = compose.onNodeWithContentDescription("Google").fetchSemanticsNode().boundsInRoot
+        val lens = compose.onNodeWithContentDescription("Lens").fetchSemanticsNode().boundsInRoot
+        assertThat(google.right).isAtMost(lens.left)
+        compose.onNodeWithContentDescription("Google").performClick()
+        assertThat(googleOpened).isEqualTo(1)
+    }
+
+    @Test
+    fun googleButton_isOnlyThereWhenOn() {
+        home(searchButton = true, widgetsPage = true)
+        compose.onNodeWithContentDescription("Google").assertDoesNotExist()
+    }
+
+    @Test
+    fun twoFingersRight_onTheLens_openGoogle() {
+        home(widgetsPage = true, swipeRight = true)
+        twoFingerDrag(dx = 600f)
+        assertThat(googleOpened).isEqualTo(1)
+        compose.onNodeWithContentDescription("Lens").assertIsSelected()
+    }
+
+    /** Without the widgets page, there are no pages, but the lens still pulls right into Google. */
+    @Test
+    fun twoFingersRight_withoutTheWidgetsPage_openGoogle() {
+        home(searchButton = false, swipeRight = true)
+        twoFingerDrag(dx = 600f)
+        assertThat(googleOpened).isEqualTo(1)
+    }
+
+    @Test
+    fun twoFingersRight_fromTheWidgetsPage_onlyReturnToTheLens() {
+        home(widgetsPage = true, swipeRight = true)
+        twoFingerDrag(dx = -600f)
+        twoFingerDrag(dx = 600f)
+        compose.onNodeWithContentDescription("Lens").assertIsSelected()
+        assertThat(googleOpened).isEqualTo(0)
+    }
+
+    @Test
+    fun twoFingersRight_aShortSlowPull_onlyStretches() {
+        home(widgetsPage = true, swipeRight = true)
+        compose.onRoot().performTouchInput {
+            down(0, center)
+            down(1, center + Offset(120f, 0f))
+            repeat(10) {
+                advanceEventTime(100)
+                updatePointerBy(0, Offset(8f, 0f))
+                updatePointerBy(1, Offset(8f, 0f))
+                move()
+            }
+            up(0)
+            up(1)
+        }
+        compose.waitForIdle()
+        assertThat(googleOpened).isEqualTo(0)
+    }
+
+    @Test
+    fun twoFingersRight_withTheSwipeOff_doNothing() {
+        home(widgetsPage = true)
+        twoFingerDrag(dx = 600f)
+        assertThat(googleOpened).isEqualTo(0)
+    }
+
+    @Test
+    fun screenshot_indicatorWithGoogle() {
+        home(searchButton = true, widgetsPage = true, settingsButton = true, googleButton = true)
+        compose.onRoot().captureRoboImage("src/test/screenshots/home_indicator_google.png")
     }
 
     @Test

@@ -43,6 +43,7 @@ class HomeSettingsScreenTest {
         proLocked: Boolean,
         initial: LauncherSettings = LauncherSettings(),
         notificationsAvailable: Boolean = true,
+        googleAvailable: Boolean = true,
     ) {
         settings = initial
         compose.setContent {
@@ -55,6 +56,7 @@ class HomeSettingsScreenTest {
                     onBack = {},
                     onReset = { resets++ },
                     notificationsAvailable = notificationsAvailable,
+                    googleAvailable = googleAvailable,
                 )
             }
         }
@@ -70,7 +72,12 @@ class HomeSettingsScreenTest {
         compose.onNodeWithText("Search button").performClick()
         compose.onNodeWithText("Settings button").performClick()
         // Below the Gestures heading, further down than the page shows at once.
-        for (title in listOf("Swipe up to search", "Swipe down for notifications")) {
+        for (title in listOf(
+            "Google button",
+            "Swipe up to search",
+            "Swipe down for notifications",
+            "Swipe right for Google",
+        )) {
             compose.onNode(hasScrollAction()).performScrollToNode(hasText(title))
             compose.onNodeWithText(title).performClick()
         }
@@ -78,6 +85,25 @@ class HomeSettingsScreenTest {
         assertThat(settings.settingsButton).isTrue()
         assertThat(settings.swipeUpToSearch).isTrue()
         assertThat(settings.swipeDownForNotifications).isTrue()
+        assertThat(settings.googleButton).isTrue()
+        assertThat(settings.swipeRightForGoogle).isTrue()
+    }
+
+    @Test
+    fun google_withoutPro_opensPro() {
+        screen(proLocked = true)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Swipe right for Google"))
+        compose.onNodeWithText("Swipe right for Google").performClick()
+        assertThat(locked).isEqualTo(ProFeature.GESTURES)
+        assertThat(settings.swipeRightForGoogle).isFalse()
+    }
+
+    @Test
+    fun google_isOnlyOfferedWithTheGoogleApp() {
+        screen(proLocked = false, googleAvailable = false)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Swipe down for notifications"))
+        compose.onNodeWithText("Google button").assertDoesNotExist()
+        compose.onNodeWithText("Swipe right for Google").assertDoesNotExist()
     }
 
     /** Shading isn't Pro: it switches off without it. */
@@ -100,6 +126,7 @@ class HomeSettingsScreenTest {
     @Test
     fun searchAndGestures_withoutPro_openPro() {
         screen(proLocked = true)
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Swipe up to search"))
         compose.onNodeWithText("Swipe up to search").performClick()
         assertThat(locked).isEqualTo(ProFeature.GESTURES)
         assertThat(settings.swipeUpToSearch).isFalse()
@@ -145,8 +172,8 @@ class HomeSettingsScreenTest {
     @Config(qualifiers = "w411dp-h1200dp-xhdpi")
     fun withoutPro_theMenuRowOpensPro() {
         screen(proLocked = true)
-        // A chip on each row: widgets page, app menu, search and settings buttons, and the two swipes.
-        compose.onAllNodesWithText("Pro").assertCountEquals(6)
+        // A chip on each row: widgets page, app menu, the Google, search and settings buttons, and the three swipes.
+        compose.onAllNodesWithText("Pro").assertCountEquals(8)
         compose.onNodeWithText("Hold for app menu").performClick()
         assertThat(locked).isEqualTo(ProFeature.LENS_APP_MENU)
     }

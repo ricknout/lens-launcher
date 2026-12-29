@@ -24,7 +24,8 @@ import nickrout.lenslauncher.settings.pro.ProFeature
  * Settings → Home: how the home screen behaves beyond the lens itself: the widgets page, the app menu on the lens,
  * search and two-finger gestures, all Pro features. Without Pro each row carries a Pro chip and opens the Pro sheet
  * ([onLocked]). The swipe for notifications is offered only where Android lets it open them
- * ([notificationsAvailable]).
+ * ([notificationsAvailable]), and the Google button and swipe only where the Google app is installed
+ * ([googleAvailable]).
  */
 @Composable
 fun HomeSettingsScreen(
@@ -35,6 +36,7 @@ fun HomeSettingsScreen(
     onBack: () -> Unit,
     onReset: () -> Unit = {},
     notificationsAvailable: Boolean = NotificationShade.available,
+    googleAvailable: Boolean = true,
 ) {
     val buttonsHeader = stringResource(R.string.group_home_buttons)
     val gesturesHeader = stringResource(R.string.group_gestures)
@@ -113,6 +115,18 @@ fun HomeSettingsScreen(
                 onLocked = { onLocked(ProFeature.GESTURES) },
             )
         }
+        if (googleAvailable) {
+            item(key = "google-button") {
+                ProSwitch(
+                    title = stringResource(R.string.setting_google_button),
+                    summary = stringResource(R.string.setting_google_button_summary),
+                    checked = settings.googleButton,
+                    locked = proLocked,
+                    onCheckedChange = { v -> onUpdate { it.copy(googleButton = v) } },
+                    onLocked = { onLocked(ProFeature.GESTURES) },
+                )
+            }
+        }
         item(key = "settings-button") {
             ProSwitch(
                 title = stringResource(R.string.setting_settings_button),
@@ -142,6 +156,18 @@ fun HomeSettingsScreen(
                     checked = settings.swipeDownForNotifications,
                     locked = proLocked,
                     onCheckedChange = { v -> onUpdate { it.copy(swipeDownForNotifications = v) } },
+                    onLocked = { onLocked(ProFeature.GESTURES) },
+                )
+            }
+        }
+        if (googleAvailable) {
+            item(key = "swipe-right") {
+                ProSwitch(
+                    title = stringResource(R.string.setting_swipe_right),
+                    summary = stringResource(R.string.setting_swipe_right_summary),
+                    checked = settings.swipeRightForGoogle,
+                    locked = proLocked,
+                    onCheckedChange = { v -> onUpdate { it.copy(swipeRightForGoogle = v) } },
                     onLocked = { onLocked(ProFeature.GESTURES) },
                 )
             }

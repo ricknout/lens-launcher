@@ -97,10 +97,14 @@ data class LauncherSettings(
     val searchButton: Boolean = false,
     /** A settings button below the lens opens Settings. A Pro feature. */
     val settingsButton: Boolean = false,
+    /** A Google button below the lens, before the pages, opens the Google app. A Pro feature. */
+    val googleButton: Boolean = false,
     /** Swiping up with two fingers on home opens search. A Pro feature. */
     val swipeUpToSearch: Boolean = false,
     /** Swiping down with two fingers on home opens the notifications. A Pro feature. */
     val swipeDownForNotifications: Boolean = false,
+    /** Swiping right with two fingers on the lens opens the Google app. A Pro feature. */
+    val swipeRightForGoogle: Boolean = false,
 ) {
 
     /** Clamps every ranged value into its allowed range. */
@@ -139,8 +143,8 @@ data class LauncherSettings(
     }
 
     /**
-     * Restores the home settings only: the widgets page, the app menu on the lens, single-app groups, the scrim, search
-     * and gestures.
+     * Restores the home settings only: the widgets page, the app menu on the lens, single-app groups, the scrim, the
+     * buttons and gestures.
      */
     fun withDefaultHome(): LauncherSettings = LauncherSettings().let { d ->
         copy(
@@ -151,8 +155,10 @@ data class LauncherSettings(
             wallpaperScrim = d.wallpaperScrim,
             searchButton = d.searchButton,
             settingsButton = d.settingsButton,
+            googleButton = d.googleButton,
             swipeUpToSearch = d.swipeUpToSearch,
             swipeDownForNotifications = d.swipeDownForNotifications,
+            swipeRightForGoogle = d.swipeRightForGoogle,
         )
     }
 

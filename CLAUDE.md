@@ -115,13 +115,24 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   - `lensSpring` first arrives at its target after exactly the configured duration.
   - The home grow uses `LENS_GROWTH_DAMPING_RATIO` (medium bouncy).
   - The settings preview uses `LENS_DAMPING_RATIO` (low bouncy).
-- Two-finger swipes (search, notifications) count only when the second finger lands within `TWO_FINGER_WINDOW_MS`
-  of the first and before the lens rises; any other second finger is ignored as before, so they never take a lens
+- Two-finger swipes (search, notifications, Google) count only when the second finger lands within
+  `TWO_FINGER_WINDOW_MS` of the first and before the lens rises; any other second finger is ignored as before, so they never take a lens
   drag. `TwoFingerGesture` locks them to an axis at touch slop: up or down swipes, sideways drags home's pager
   (`PageDrag`) through the pager's own overscroll effect, so it stretches at the ends like a one-finger drag. On the widgets page, `twoFingerSwipes` (`lens/TwoFingerSwipe.kt`) watches touches before the widgets do,
   and takes the touch from them once two fingers land together. The notification shade opens through a hidden API by reflection (`NotificationShade`), and its setting hides
   where Android blocks it. `adb shell input` can't send two fingers: on an emulator that allows root, write
-  multi-touch events with `sendevent`, including a pressure value, or a finger doesn't count as down.
+  multi-touch events with `sendevent`, including a pressure value, or a finger doesn't count as down. On a Play Store
+  image, which doesn't, SELinux blocks `sendevent` and the emulator console's `event send` doesn't reach the
+  touchscreen: inject `MotionEvent`s through `UiAutomation.injectInputEvent` from an instrumented test, installed
+  with `installDebug installDebugAndroidTest` and run with `adb shell am instrument -w -e class ...`, since
+  `connectedDebugAndroidTest` uninstalls the app afterwards.
+- **Google** (Pro): a Google button before the page tabs, and a two-finger swipe right on the lens (`PagerDrag`: a
+  fling right, or a pull past a third of the screen, from the lens), open the Google app, whose home is Discover
+  (`home/GoogleApp.kt`). Pixel Launcher shows Discover as a page, but there's no public API: other launchers used a
+  sideloaded "debuggable" companion app, which Play doesn't accept and Google app 17.82 blocked. The button's G is the
+  Google app's own monochrome icon layer, tinted like the other symbols, so Lens Launcher bundles no Google logo; below
+  Android 13 it's the app's icon. Both hide when the Google app isn't installed. Android ignores a launcher's custom
+  animation for another app's task, so Google opens as any app does rather than sliding in from the left.
 - Anything drawn straight on home's background (the widgets page's own controls) uses `OnWallpaper` and
   `OnWallpaperFill`, never plain white: `LocalWallpaperContent` takes them from the current theme's background and
   primary: the light one of the two, or, over a light background color or a wallpaper Android says suits dark text,
@@ -195,9 +206,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   consuming a change, since a consumed change reports no movement.
   An app's widgets are removed only when it's uninstalled (`WidgetCleanup`), never because it isn't installed: after
   a restore, Play installs apps after Lens Launcher's data returns, and their widgets wait as "Tap to add again".
-- Every way Lens Launcher opens an app (the lens, the Apps screen, app shortcuts, and search when it comes) must go
-  through `AppGate.mayOpen` (`apps/AppLock.kt`), or a locked app opens without asking. The gate's prompt is a
-  `BiometricPrompt`, which is why both activities are `FragmentActivity`. It asks on every open.
+- Every way Lens Launcher opens an app (the lens, the Apps screen, app shortcuts, search, and the Google button and
+  swipe) must go through `AppGate.mayOpen` (`apps/AppLock.kt`), or a locked app opens without asking. The gate's
+  prompt is a `BiometricPrompt`, which is why both activities are `FragmentActivity`. It asks on every open.
 - Pro is sold through Play as the one-time product `pro_lifetime` (`PlayProRepository.PRODUCT_ID`). Never change the
   ID: Play can't rename or reuse it, and past purchases are under it. `PRO_FOR_SALE` in `app/build.gradle.kts` turns
   Pro off in release builds (nothing mentions it, and it's never unlocked); debug builds always show it, unlocked

@@ -37,6 +37,10 @@
     <string name="setting_search_button_summary">Below the lens, or type to search</string>
     <string name="setting_settings_button">Settings button</string>
     <string name="setting_settings_button_summary">Below the lens</string>
+    <string name="setting_google_button">Google button</string>
+    <string name="setting_google_button_summary">Below the lens, to open Google</string>
+    <string name="setting_swipe_right">Swipe right for Google</string>
+    <string name="setting_swipe_right_summary">With two fingers on the lens</string>
     <string name="setting_swipe_up">Swipe up to search</string>
     <string name="setting_swipe_down">Swipe down for notifications</string>
     <string name="setting_two_fingers_summary">With two fingers on home</string>
@@ -50,6 +54,7 @@
     <string name="setting_widgets_page_summary">A page of widgets beside the lens</string>
     <string name="home_page_lens">Lens</string>
     <string name="home_page_widgets">Widgets</string>
+    <string name="home_google">Google</string>
     <string name="widgets_title">Widgets</string>
     <string name="widgets_empty">Your widgets go here</string>
     <string name="add_widget">Add widget</string>
@@ -97,10 +102,10 @@
     <string name="pro_feature_folders_summary">Group apps by category or work profile, or into folders of your own</string>
     <string name="pro_feature_locked_apps">Locked apps</string>
     <string name="pro_feature_locked_apps_summary">Open chosen apps only with your fingerprint, face or PIN</string>
-    <string name="pro_feature_gestures">Gestures and search</string>
+    <string name="pro_feature_gestures">Gestures, search and Google</string>
     <string name="pro_feature_notification_counts">Notification counts</string>
     <string name="pro_feature_notification_counts_summary">See how many notifications each app has, not just a dot</string>
-    <string name="pro_feature_gestures_summary">Two-finger swipes for notifications and search, without touching the lens</string>
+    <string name="pro_feature_gestures_summary">Two-finger swipes for notifications, search and Google, without touching the lens</string>
     <string name="debug_pro">Unlock Pro</string>
     <string name="debug_pro_summary">Debug builds can\'t buy it</string>
     <string name="reset_defaults">Reset to defaults</string>

@@ -21,6 +21,7 @@ import nickrout.lenslauncher.FakeProRepository
 import nickrout.lenslauncher.FakeSettingsRepository
 import nickrout.lenslauncher.FakeWidgetRepository
 import nickrout.lenslauncher.data.apps.AppEntry
+import nickrout.lenslauncher.data.apps.AppKey
 import nickrout.lenslauncher.data.notifications.BadgeNotification
 import nickrout.lenslauncher.data.notifications.NotificationBadges
 import nickrout.lenslauncher.data.notifications.badgeKey
@@ -166,6 +167,54 @@ class HomeViewModelTest {
             pro.state.value = ProState.PRO
             assertThat(awaitItem().lensType).isEqualTo(LensType.BUBBLE)
         }
+    }
+
+    @Test
+    fun google_onlyWithPro_andTheGoogleAppInstalled() = runTest {
+        val google = fakeApp(
+            1,
+        ).copy(key = AppKey(GoogleApp.PACKAGE, "com.google.android.googlequicksearchbox.SearchActivity", 0))
+        repository.apps.value = listOf(AppEntry(fakeApp(0)))
+        settings.update { it.copy(googleButton = true, swipeRightForGoogle = true) }
+        val vm = viewModel()
+        vm.uiState.test {
+            with(expectMostRecentItem()) {
+                assertThat(googleKey).isNull()
+                assertThat(googleButton).isFalse()
+            }
+            pro.state.value = ProState.PRO
+            with(awaitItem()) {
+                // Pro, but no Google app.
+                assertThat(googleButton).isFalse()
+                assertThat(swipeRightForGoogle).isFalse()
+                assertThat(indicator).isFalse()
+            }
+            repository.apps.value = listOf(AppEntry(fakeApp(0)), AppEntry(google))
+            with(expectMostRecentItem()) {
+                assertThat(googleKey).isEqualTo(google.key)
+                assertThat(googleButton).isTrue()
+                assertThat(swipeRightForGoogle).isTrue()
+                assertThat(indicator).isTrue()
+            }
+            pro.state.value = ProState.FREE
+            with(expectMostRecentItem()) {
+                assertThat(googleButton).isFalse()
+                assertThat(swipeRightForGoogle).isFalse()
+            }
+        }
+    }
+
+    @Test
+    fun google_ignoresAWorkProfilesCopy() = runTest {
+        val work = fakeApp(
+            1,
+        ).copy(
+            key = AppKey(GoogleApp.PACKAGE, "com.google.android.googlequicksearchbox.SearchActivity", 10),
+            isWorkProfile = true,
+        )
+        repository.apps.value = listOf(AppEntry(work))
+        val vm = viewModel()
+        vm.uiState.test { assertThat(expectMostRecentItem().googleKey).isNull() }
     }
 
     @Test

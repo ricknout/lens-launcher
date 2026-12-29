@@ -116,8 +116,10 @@ class DataStoreSettingsRepositoryTest {
             it.copy(
                 searchButton = true,
                 settingsButton = true,
+                googleButton = true,
                 swipeUpToSearch = true,
                 swipeDownForNotifications = true,
+                swipeRightForGoogle = true,
                 wallpaperScrim = false,
             )
         }
@@ -126,6 +128,8 @@ class DataStoreSettingsRepositoryTest {
         assertThat(s.settingsButton).isTrue()
         assertThat(s.swipeUpToSearch).isTrue()
         assertThat(s.swipeDownForNotifications).isTrue()
+        assertThat(s.googleButton).isTrue()
+        assertThat(s.swipeRightForGoogle).isTrue()
         assertThat(s.wallpaperScrim).isFalse()
         with(s.withDefaultHome()) {
             assertThat(wallpaperScrim).isTrue()
@@ -133,6 +137,8 @@ class DataStoreSettingsRepositoryTest {
             assertThat(settingsButton).isFalse()
             assertThat(swipeUpToSearch).isFalse()
             assertThat(swipeDownForNotifications).isFalse()
+            assertThat(googleButton).isFalse()
+            assertThat(swipeRightForGoogle).isFalse()
         }
     }
 

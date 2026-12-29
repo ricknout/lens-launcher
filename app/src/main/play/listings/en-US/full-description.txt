@@ -23,7 +23,7 @@ Everything above is free. Lens Launcher Pro is a one-time in-app purchase that a
 • Names and icons: rename any app, or give it an icon from your photos
 • App menu on the lens: hold on an app in the lens for its shortcuts and actions
 • Locked apps: open chosen apps only with your fingerprint, face or PIN
-• Gestures and search: two-finger swipes for notifications and search, without touching the lens
+• Gestures, search and Google: two-finger swipes for notifications, search and Google, without touching the lens
 • Folders and groups: group apps by category or work profile, or into folders of your own
 • Notification counts: see how many notifications each app has, not just a dot
 • Bubble lens: magnify a bubble around your finger, and leave the rest of your apps still

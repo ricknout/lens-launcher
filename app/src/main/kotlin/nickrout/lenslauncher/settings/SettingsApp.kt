@@ -73,6 +73,7 @@ fun SettingsApp(
     val isDefaultHome by settingsViewModel.isDefaultHome.collectAsStateWithLifecycle()
     val iconPacks by settingsViewModel.iconPacks.collectAsStateWithLifecycle()
     val homeItemCount by settingsViewModel.homeItemCount.collectAsStateWithLifecycle()
+    val googleAvailable by settingsViewModel.googleAvailable.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         settingsViewModel.refreshDefaultHome()
         settingsViewModel.refreshIconPacks()
@@ -186,6 +187,7 @@ fun SettingsApp(
                             onLocked = showPro,
                             onBack = back,
                             onReset = settingsViewModel::resetHome,
+                            googleAvailable = googleAvailable,
                         )
                     }
                 }
