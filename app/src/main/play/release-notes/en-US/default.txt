@@ -1,4 +1,4 @@
-Lens Launcher 5.4.0:
+Lens Launcher 5.4.1:
 
 Pro:
-• Google: open the Google app and its Discover feed with a new Google button below the lens, or by swiping right on the lens with two fingers. Turn them on in Settings → Home
+• Bubble lens: apps ease in and out of size as they cross the bubble's edge, instead of jumping
