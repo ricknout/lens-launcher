@@ -177,7 +177,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   background and kept in a cache of limited memory, with the loaded icon standing in until each is ready.
 - The settings preview shows as many items for its area as home shows on the whole screen (`homeItemCount`, from
   `AppRepository.homeNodes`), so icon size, scale and the bubble look as they do on home; a fixed, denser grid
-  crowded large icons into a solid mass. It uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
+  crowded large icons into a solid mass. It uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle.
+  The store screenshots set the count to `TYPICAL_HOME_ITEM_COUNT` through `LensPreviewDensity`, since their emulators
+  have too few apps for a typical preview. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 
 ## Gotchas

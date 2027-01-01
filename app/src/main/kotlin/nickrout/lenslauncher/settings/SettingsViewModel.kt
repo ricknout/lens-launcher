@@ -32,15 +32,20 @@ class SettingsViewModel @Inject constructor(
     private val homeRole: HomeRole,
     private val iconPackRepository: IconPackRepository,
     appRepository: AppRepository,
+    previewDensity: LensPreviewDensity = LensPreviewDensity(),
 ) : ViewModel() {
 
     /** Null until the stored settings are read, so screens never flash defaults. */
     val settings: StateFlow<LauncherSettings?> = repository.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** How many items home's lens shows, groups counting once, so the lens preview can match its density. */
-    val homeItemCount: StateFlow<Int?> = appRepository.homeNodes.map { it?.size }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /**
+     * How many items home's lens shows, groups counting once, so the lens preview can match its density. The store
+     * screenshots set it through [LensPreviewDensity].
+     */
+    val homeItemCount: StateFlow<Int?> = combine(appRepository.homeNodes, previewDensity.homeItemCount) { nodes, set ->
+        set ?: nodes?.size
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Whether the Google app is installed, for home's Google button and swipe. Assumed so until apps are listed. */
     val googleAvailable: StateFlow<Boolean> = appRepository.apps
