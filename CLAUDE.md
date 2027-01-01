@@ -48,9 +48,10 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   Android's default blue (its palette with no wallpaper colors) below that. Every Material color role maps onto
   these three, so use `MaterialTheme.colorScheme` roles and never hard-code another color. The one exception is the
   dark theme's menu shade (see Menus).
-- **Two text styles**: `TitleStyle` (Google Sans Flex semi-bold, 40/48sp, slightly expanded) for page titles,
-  and `BodyStyle` (18/24sp) for everything else. Display and headline roles map to Title; every other role maps
-  to Body. Roundness (`ROND`) is 0, so strokes end flat.
+- **Two text styles**, in Inter, as on ricknout.dev: `TitleStyle` (semi-bold at Inter's display optical size,
+  40/48sp, tracked −0.02em) for page titles, and `BodyStyle` (medium, 18/24sp, tracked −0.01em) for everything
+  else. Display and headline roles map to Title; every other role maps to Body. Titles and subtitles keep their
+  normal case: only the website sets titles in lowercase.
 - **8dp grid.** The page margin is 24dp, icons are 24dp with a 16dp gap to their text, rows have 16dp vertical
   padding, and groups have a 40dp gap above them. Trailing buttons are inset so their content lands on the margin.
 - **No containers** except buttons and chips. Rows sit directly on the background (`SettingRow`,

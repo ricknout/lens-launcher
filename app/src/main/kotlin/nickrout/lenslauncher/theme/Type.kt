@@ -15,24 +15,27 @@ import androidx.compose.ui.unit.sp
 import nickrout.lenslauncher.R
 
 /*
- * Google Sans Flex, the variable version of Pixel's own typeface, with its roundness axis at 0 so strokes end flat.
- * The bundled file is subset to Latin with slant pinned upright, width limited to 100–125 and weight to 300–800.
+ * Inter, as on ricknout.dev: a Helvetica-like grotesk whose optical size axis gives titles its tighter display cut.
+ * The bundled file is subset to Latin, with weight limited to 400–700 and optical size kept at its full 14–32.
  */
-
-private fun googleSansFlex(weight: FontWeight, vararg axes: FontVariation.Setting) = FontFamily(
+private fun inter(weight: FontWeight, opticalSize: Float) = FontFamily(
     Font(
-        R.font.google_sans_flex,
+        R.font.inter,
         weight = weight,
-        variationSettings = FontVariation.Settings(weight, FontStyle.Normal, FontVariation.Setting("ROND", 0f), *axes),
+        variationSettings = FontVariation.Settings(
+            weight,
+            FontStyle.Normal,
+            FontVariation.Setting("opsz", opticalSize),
+        ),
     ),
 )
 
 /**
  * The two text styles the app uses. Both run a size above Material's defaults, on line heights that are multiples
- * of the 8dp grid. Title is semi-bold, slightly expanded and tightly tracked; body is regular at the normal width.
+ * of the 8dp grid. Title is semi-bold at Inter's display size, tracked tight; body is medium, tracked a touch tight.
  */
 val TitleStyle = TextStyle(
-    fontFamily = googleSansFlex(FontWeight.SemiBold, FontVariation.width(112f), FontVariation.opticalSizing(40.sp)),
+    fontFamily = inter(FontWeight.SemiBold, opticalSize = 32f),
     fontWeight = FontWeight.SemiBold,
     fontSize = 40.sp,
     lineHeight = 48.sp,
@@ -40,11 +43,11 @@ val TitleStyle = TextStyle(
 )
 
 val BodyStyle = TextStyle(
-    fontFamily = googleSansFlex(FontWeight.Normal),
-    fontWeight = FontWeight.Normal,
+    fontFamily = inter(FontWeight.Medium, opticalSize = 18f),
+    fontWeight = FontWeight.Medium,
     fontSize = 18.sp,
     lineHeight = 24.sp,
-    letterSpacing = 0.em,
+    letterSpacing = (-0.01).em,
 )
 
 /**
