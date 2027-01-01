@@ -48,9 +48,10 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   Android's default blue (its palette with no wallpaper colors) below that. Every Material color role maps onto
   these three, so use `MaterialTheme.colorScheme` roles and never hard-code another color. The one exception is the
   dark theme's menu shade (see Menus).
-- **Two text styles**: `TitleStyle` (Google Sans Flex semi-bold, 40/48sp, slightly expanded) for page titles,
-  and `BodyStyle` (18/24sp) for everything else. Display and headline roles map to Title; every other role maps
-  to Body. Roundness (`ROND`) is 0, so strokes end flat.
+- **Two text styles**, in Inter, as on ricknout.dev: `TitleStyle` (semi-bold at Inter's display optical size,
+  40/48sp, tracked −0.02em) for page titles, and `BodyStyle` (medium, 18/24sp, tracked −0.01em) for everything
+  else. Display and headline roles map to Title; every other role maps to Body. Titles and subtitles keep their
+  normal case: only the website sets titles in lowercase.
 - **8dp grid.** The page margin is 24dp, icons are 24dp with a 16dp gap to their text, rows have 16dp vertical
   padding, and groups have a 40dp gap above them. Trailing buttons are inset so their content lands on the margin.
 - **No containers** except buttons and chips. Rows sit directly on the background (`SettingRow`,
@@ -176,7 +177,9 @@ Settings is deliberately minimal. Keep new UI within these rules. Tokens live in
   background and kept in a cache of limited memory, with the loaded icon standing in until each is ready.
 - The settings preview shows as many items for its area as home shows on the whole screen (`homeItemCount`, from
   `AppRepository.homeNodes`), so icon size, scale and the bubble look as they do on home; a fixed, denser grid
-  crowded large icons into a solid mass. It uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle. It clips to
+  crowded large icons into a solid mass. It uses `LensCalculator.fullGridCount`, so its grid is always a full rectangle.
+  The store screenshots set the count to `TYPICAL_HOME_ITEM_COUNT` through `LensPreviewDensity`, since their emulators
+  have too few apps for a typical preview. It clips to
   its bounds, because outer items spill past the edge when the lens is near it.
 
 ## Gotchas

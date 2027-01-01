@@ -263,7 +263,7 @@ fun LensGrid(
     }
     DisposableEffect(sharpIcons) { onDispose { sharpIcons?.clear() } }
     val textMeasurer = rememberTextMeasurer()
-    // The settings body style (Google Sans Flex, 18sp), white with a soft shadow to read over any wallpaper.
+    // The settings body style (Inter, 18sp), white with a soft shadow to read over any wallpaper.
     val labelStyle = BodyStyle.copy(
         color = Color.White,
         shadow = Shadow(

@@ -1,4 +1,4 @@
-Lens Launcher 5.4.1:
+Lens Launcher 5.5.0:
 
-Pro:
-• Bubble lens: apps ease in and out of size as they cross the bubble's edge, instead of jumping
+Free:
+• A new typeface: Inter, across settings, the names on the lens and the widgets page

@@ -164,7 +164,7 @@ fun LensSettingsScreen(
 private const val BUBBLE_RADIUS_STEP_DP = 10f
 
 /** What the preview assumes home shows until it knows: a phone with a fair number of apps. */
-private const val TYPICAL_HOME_ITEM_COUNT = 120
+internal const val TYPICAL_HOME_ITEM_COUNT = 120
 
 private fun Float.tenthStep(): Float = (this * 10).roundToInt() / 10f
 

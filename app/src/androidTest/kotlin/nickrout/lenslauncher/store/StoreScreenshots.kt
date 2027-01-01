@@ -49,6 +49,7 @@ import nickrout.lenslauncher.lens.LensEngine
 import nickrout.lenslauncher.lens.LensInsets
 import nickrout.lenslauncher.lens.groupPanel
 import nickrout.lenslauncher.lens.toLensStyle
+import nickrout.lenslauncher.settings.TYPICAL_HOME_ITEM_COUNT
 import nickrout.lenslauncher.ui.SettingsActivity
 import nickrout.lenslauncher.widgets.WidgetHost
 import org.junit.Before
@@ -125,10 +126,13 @@ class StoreScreenshots {
 
     @Test
     fun settingsLens_4() {
+        // The emulators have about 20 apps, so the preview would show only a few; this shows a typical phone's.
+        app.lensPreviewDensity().homeItemCount.value = TYPICAL_HOME_ITEM_COUNT
         settings()
         tap(By.text("Lens"), shows = By.text("Icon size"))
         settle()
         capture("4-settings_lens")
+        app.lensPreviewDensity().homeItemCount.value = null
     }
 
     @Test

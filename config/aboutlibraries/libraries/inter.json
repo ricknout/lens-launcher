@@ -1,0 +1,15 @@
+{
+  "uniqueId": "rsms:inter",
+  "name": "Inter",
+  "description": "The variable typeface used for all text, subset to Latin with its weight limited to 400–700.",
+  "website": "https://rsms.me/inter/",
+  "developers": [
+    {
+      "name": "The Inter Project Authors"
+    }
+  ],
+  "licenses": [
+    "OFL-1.1"
+  ],
+  "tag": "font"
+}
