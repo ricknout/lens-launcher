@@ -34,4 +34,6 @@ Notification dots need notification access, which Lens Launcher uses only to cou
 
 The fisheye lens is derived from methods proposed by Manojit Sarkar and Marc H. Brown in their 1993 paper, Graphical Fisheye Views.
 
+Featured on Experiments with Google in the Android Experiments collection since May 2016.
+
 Lens Launcher is open source: github.com/ricknout/lens-launcher

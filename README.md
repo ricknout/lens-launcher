@@ -19,6 +19,8 @@ With a long list of apps, group them by first letter: each group sits on the len
 
 The fisheye lens is derived from methods proposed by Manojit Sarkar and Marc H. Brown in their 1993 paper, [Graphical Fisheye Views](resources/graphical_fisheye_views.pdf).
 
+Featured on [Experiments with Google](https://experiments.withgoogle.com/lens-launcher) in the Android Experiments collection since May 2016.
+
 Written by Nick Rout, with major contributions from Rish Bhardwaj.
 
 <a href="https://play.google.com/store/apps/details?id=nickrout.lenslauncher" target="_blank" rel="noopener noreferrer"><img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="80" /></a>
